@@ -1,0 +1,26 @@
+# Left out of the release zip (scripts/build.ps1, P7).
+/.claude
+/.git
+/.github
+/docs
+/node_modules
+/scripts
+/tests
+/build
+.distignore
+.editorconfig
+.gitattributes
+.gitignore
+.ignore
+.wp-env.json
+AGENTS.md
+CLAUDE.md
+README.md
+composer.json
+composer.lock
+package.json
+package-lock.json
+phpcs.xml.dist
+phpstan.neon.dist
+phpunit-unit.xml.dist
+phpunit-integration.xml.dist

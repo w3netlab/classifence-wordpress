@@ -1,0 +1,921 @@
+openapi: 3.1.0
+info:
+  title: Classifence API
+  version: 2.0.0
+  description: |
+    Detects disposable (throwaway) email addresses and domains.
+
+    Checks against our blocklist of disposable email domains, which refreshes
+    every 12 hours and is checked entirely in memory.
+    No manual seed lists or heuristics are used.
+
+    Set `check_dns` to also ask whether the domain can receive email: an MX
+    lookup, then A/AAAA when there is no MX. It is off by default; without it a
+    check makes no network calls. Answers are cached, so most checks stay fast;
+    the first check of an unfamiliar domain adds a DNS lookup (about 20 ms on
+    average, at most about 1.5 seconds before it gives up with `unknown`).
+
+    ### Verdicts
+    | verdict | meaning | suggested action |
+    |---|---|---|
+    | `clean` | absent from our blocklist (and, with `check_dns`, not shown undeliverable) | normal email verification |
+    | `disposable` | domain or a parent is in our blocklist | block / ask for another address |
+    | `undeliverable` | `check_dns` only: the domain does not exist, has no MX, A or AAAA records, or publishes a null MX | reject / ask for a corrected address |
+    | `invalid` | invalid input syntax | reject |
+
+    A DNS failure (timeout, resolver error, too many lookups) never makes a
+    result `undeliverable`: the verdict stays `clean` with confidence `low` and
+    `dns.outcome` `unknown`.
+
+    `POST /v1/ip/lookup` gives the approximate location of an IP address from
+    the free DB-IP IP to City Lite database (IP Geolocation by
+    [DB-IP](https://db-ip.com), CC BY 4.0), held in memory and refreshed monthly.
+
+    Disposable checks use in-memory blocklist matching.
+    Message analysis (spam, ticket classification, sender insights and
+    language) asks the AI model typed questions in at most one call and decides
+    every field with fixed rules, so the fields are categories, yes/no values
+    and probabilities, never generated text.
+
+    The API is three products, each with its own tier, rate limit and monthly
+    quota: **Email** (`/v1/check`, `/v1/check/batch`, `/v1/domains/{domain}`,
+    counted per address checked), **IP** (`/v1/ip/lookup`,
+    `/v1/ip/lookup/batch`, counted per address looked up) and **Messages**
+    (`/v1/messages/analyze`, counted per analysis that reaches the AI). The
+    tiers are free, pro, business and enterprise; a Bundle gives one tier to
+    all three. `/v1/analyze` uses the products its selected features need.
+    The Messages tier also sets the AI features, the AI rate limit and how
+    much message text is analyzed. `GET /v1/plan` shows each product's tier,
+    limits, quota and month-to-date usage.
+
+    ### Custom profiles
+    Every key analyzes messages with the **Default profile**, which nobody
+    edits. Paid Messages plans add **Custom profiles**, written in the
+    customer portal. A profile starts as a copy of Default and is used in its
+    place, whole: its business context (whose inbox this is), its own wording
+    of the questions behind `spam`, `ticket` and `sender_insights` (its
+    own ticket teams and intents among them), and its own yes/no, choice and
+    scale questions, answered in the same call under `custom` with the
+    profile's name and version. A profile may also let
+    sales offers to the business through: the `unsolicited_pitch` signal is
+    still reported but no longer makes a message spam, and `bulk_promotion`
+    counts only from 0.7; phishing, scams and clear mass promotions still do. Each key has a
+    profile, Default unless one is chosen in the portal; a request can name
+    another with `"profile": "returns-desk"`, or `"profile": "default"`. Profile changes reach the API within
+    about a minute.
+
+    Quotas reset at the start of each UTC month. When a product's quota is
+    used up, its routes return 429 `quota_exceeded` until then; other products
+    keep working. A batch is allowed while any quota is left and counts every
+    address, and server instances share their counts only about once a
+    minute, so the quota is a soft limit.
+    List refresh requires an admin key whenever keys are configured.
+
+servers:
+  - url: https://api.classifence.com
+    description: Production
+  - url: http://localhost:8080
+    description: Local development
+security:
+  - bearerAuth: []
+paths:
+  /v1/messages/analyze:
+    post:
+      summary: Detect spam and optionally classify a non-spam support message and its language
+      description: |
+        The Messages product. Requires an API key when keys are configured.
+        Makes at most one AI call. The key's Messages tier must include every
+        requested feature (403 otherwise, before any paid work), and each request
+        draws on the tier's request and AI rate limits and its monthly quota (429
+        rate_limited or quota_exceeded). Message text longer than the tier's
+        max_input_chars is trimmed from the end. Ticket classification and sender
+        insights are skipped for spam; language detection is not.
+
+        With a Custom profile (paid Messages plans; the key's profile, or the one
+        `profile` names) the analysis uses that profile in place of Default: its
+        business context, its wording of the spam, ticket and insight questions
+        (its ticket teams and intents among them), and its own questions,
+        answered in the same call under `custom`, spam or not. One analysis
+        still counts as one. The AI service must be configured in the service
+        runtime.
+      operationId: analyzeMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageAnalysisRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/AnalysisResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/FeatureNotInPlan' }
+        '413': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/AnalysisFailure' }
+        '503': { $ref: '#/components/responses/AnalysisFailure' }
+        '504': { $ref: '#/components/responses/AnalysisFailure' }
+  /v1/analyze:
+    post:
+      summary: Combine explicitly selected disposable and message checks
+      description: Validates all selected inputs before dispatch. Ticket classification and insights require spam_detection; language_detection needs only a message. Unrequested inputs are rejected. Useful partial results return 200; inspect status and each component. AI features must be included in the key's Messages tier (403 otherwise). After validation the request passes the rate limit of every product it uses (Email for disposable_email, IP for ip_location, Messages for the AI features, plus the AI rate limit); 429 rate_limited fails the whole request. A product whose monthly quota is used up fails only its own components with quota_exceeded (http_status 429), and the others still answer; when every requested component is out of quota the response is a 429 with error code quota_exceeded.
+      operationId: analyzeCombined
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CombinedAnalysisRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/AnalysisResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/FeatureNotInPlan' }
+        '413': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/AnalysisFailure' }
+        '503': { $ref: '#/components/responses/AnalysisFailure' }
+        '504': { $ref: '#/components/responses/AnalysisFailure' }
+  /v1/check:
+    post:
+      summary: Check one email address or domain
+      operationId: check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckRequest'
+            examples:
+              email:
+                value: { email: "someone@mailinator.com" }
+              domainOnly:
+                summary: Domain only (no personal data sent)
+                value: { domain: "example.org" }
+              withDNS:
+                summary: Also check that the domain can receive email
+                value: { email: "someone@example.org", check_dns: true }
+      responses:
+        '200':
+          description: Check result. Syntax errors are returned here with verdict `invalid`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckResponse'
+              example:
+                input: someone@mailinator.com
+                domain: mailinator.com
+                verdict: disposable
+                disposable: true
+                score: 100
+                confidence: high
+                reasons:
+                  - { code: BLOCKLIST_MATCH, weight: 100, detail: "mailinator.com is listed in our blocklist." }
+                canonical: someone@mailinator.com
+                list_version: 3f1c0e9a2b7d4c18e5a6f0b9d2c7e1a4b8f3d6c0e9a2b5d8f1c4e7a0b3d6c9f2
+                dns: null
+                request_id: req_0123456789abcdef
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/check/batch:
+    post:
+      summary: Check up to 100 email addresses
+      description: With `check_dns`, distinct domains are looked up in parallel and the whole batch's DNS work ends within a few seconds; domains still pending then get `dns.outcome` `unknown`.
+      operationId: checkBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        '200':
+          description: Results in the same order as the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/domains/{domain}:
+    get:
+      summary: Check a domain
+      operationId: checkDomain
+      parameters:
+        - { name: domain, in: path, required: true, schema: { type: string }, example: mailinator.com }
+        - { name: check_dns, in: query, required: false, schema: { type: boolean, default: false }, description: "Also check that the domain can receive email (MX, then A/AAAA)." }
+      responses:
+        '200':
+          description: Check result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/ip/lookup:
+    post:
+      summary: Locate an IP address (DB-IP IP to City Lite)
+      description: |
+        Approximate city-level location of an IPv4 or IPv6 address from the free
+        DB-IP IP to City Lite database, refreshed monthly. The address travels in
+        the body, never the URL, because IP addresses are personal data.
+        Private, loopback, link-local, multicast and other non-public addresses
+        return `found: false` without a lookup. Coordinates are DB-IP's
+        approximate city coordinates, not the device's position.
+
+        Right after the service wakes from idle, a call can take up to 12
+        seconds while the data loads; set client timeouts above that.
+
+        **Attribution:** IP Geolocation by [DB-IP](https://db-ip.com), licensed
+        under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted
+        from DB-IP IP to City Lite, with continent and country names added. If you
+        show this data to your own users, keep the credit and link. Every response
+        carries an `attribution` object for this.
+      operationId: lookupIP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IPLookupRequest' }
+            example: { ip: "8.8.8.8" }
+      responses:
+        '200':
+          description: Lookup result; `found` is false when no location is known.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/IPLocation' }
+                  - type: object
+                    properties:
+                      request_id: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/GeoUnavailable' }
+  /v1/ip/lookup/batch:
+    post:
+      summary: Locate up to 100 IP addresses
+      description: Every address is checked against one snapshot. One invalid address fails the whole request with 400, naming its position.
+      operationId: lookupIPBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IPLookupBatchRequest' }
+      responses:
+        '200':
+          description: Results in the same order as the request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/IPLocation' }
+                  request_id: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/GeoUnavailable' }
+  /v1/feedback:
+    post:
+      summary: Report a false positive or false negative
+      description: Only the domain is stored (never the local part).
+      operationId: feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+      responses:
+        '202':
+          description: Accepted for review.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: accepted }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/lists/refresh:
+    post:
+      summary: Refresh the GitHub blocklist now
+      description: Downloads and atomically replaces the cache. Checks continue using the previous list during refresh. When any API key is configured, only keys from ADMIN_API_KEYS may call this route.
+      operationId: refreshLists
+      parameters:
+        - name: rebuild
+          in: query
+          schema: { type: boolean, default: false }
+          description: Bypass conditional HTTP caching and rebuild from a complete download.
+      responses:
+        '200': { description: Refreshed; returns the same metadata as GET /v1/lists/version. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: "A refresh is already running, or in-process refresh is disabled." }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { description: Refresh failed; previous blocklist remains active. }
+  /v1/lists/version:
+    get:
+      summary: Current list snapshot version and sizes
+      operationId: listsVersion
+      responses:
+        '200':
+          description: Snapshot info.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: string, description: SHA-256 of the loaded domain list. }
+                  loaded_at: { type: string, format: date-time }
+                  checked_at: { type: string, format: date-time }
+                  downloaded_at: { type: string, format: date-time }
+                  auto_refresh: { type: boolean }
+                  refresh_interval_seconds: { type: integer, example: 43200 }
+                  blocklist_domains: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/plan:
+    get:
+      summary: The caller's tier, limits, quota and usage per product
+      description: Returns, for each product, the effective tier behind the API key and where it comes from, its rate limit and monthly quota, and the usage counted so far this UTC month. A static key (API_KEYS or ADMIN_API_KEYS) applies its tier to every product. Without configured keys, every caller gets the business tier on every product.
+      operationId: plan
+      responses:
+        '200':
+          description: Each product's tier and usage.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [products, period, request_id]
+                properties:
+                  products:
+                    type: object
+                    additionalProperties: false
+                    required: [email, ip, messages]
+                    properties:
+                      email: { $ref: '#/components/schemas/ProductPlan' }
+                      ip: { $ref: '#/components/schemas/ProductPlan' }
+                      messages:
+                        allOf:
+                          - { $ref: '#/components/schemas/ProductPlan' }
+                          - required: [ai, ai_input_tokens_this_month]
+                  period:
+                    type: object
+                    additionalProperties: false
+                    required: [start, end]
+                    description: The UTC month the usage covers; quotas reset at end.
+                    properties:
+                      start: { type: string, format: date-time, example: '2026-11-01T00:00:00Z' }
+                      end: { type: string, format: date-time, example: '2026-12-01T00:00:00Z' }
+                  request_id: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /health:
+    get:
+      summary: Liveness probe and build identity
+      security: []
+      responses:
+        '200':
+          description: Process is alive. Reports which build is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, version, commit, dirty, go_version]
+                properties:
+                  status: { type: string, const: ok }
+                  version: { type: string, example: v0.1.0, description: 'Release tag; `git describe` output such as v0.1.0-3-g1a2b3c4-dirty for untagged builds; "dev" when unknown.' }
+                  commit: { type: string, example: 8d2a60f40b0d6f24b479981ed0127cec00cbbdd0, description: 'Full Git commit, or "unknown".' }
+                  commit_time: { type: string, format: date-time, description: Present when the Go toolchain recorded it (local go build). }
+                  dirty: { type: boolean, description: true when built from a checkout with uncommitted changes. Never deploy a dirty build. }
+                  go_version: { type: string, example: go1.26.0 }
+  /ready:
+    get:
+      summary: Readiness probe
+      security: []
+      responses:
+        '200': { description: Lists are loaded. }
+        '503': { description: Lists not loaded yet. }
+  /metrics:
+    get:
+      summary: Prometheus-format counters
+      description: Requires an admin API key (ADMIN_API_KEYS) whenever keys are configured, because the counters cover all callers.
+      responses:
+        '200':
+          description: Text exposition format.
+          content:
+            text/plain:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        API key. Send `Authorization: Bearer <key>` (or `X-API-Key: <key>`).
+        If the server was started with no `API_KEYS` or `ADMIN_API_KEYS`, authentication
+        is disabled; that is only allowed on loopback unless `ALLOW_UNAUTHENTICATED=true`.
+        Failed authentication attempts count against the caller address's Free-tier rate limit.
+
+        Customer keys look like `clf_live_` followed by 43 characters, `_` and a
+        6-character checksum. On every route that takes a key, a key whose
+        account is suspended gets 403 `account_suspended`, and 503
+        `auth_unavailable` (with Retry-After) means keys cannot be checked right
+        now; retry shortly. A revoked key stops working within about a minute.
+
+        Call the API from your servers, never from your users' browsers, so
+        the key stays secret. The one site whose browser may call it is the
+        customer portal (app.classifence.com), where you try a profile with
+        your own key; it sends the key in `Authorization`.
+  responses:
+    AnalysisResult:
+      description: Complete or useful partial analysis. Always inspect each component status.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AnalysisResponse' }
+    AnalysisFailure:
+      description: No requested feature produced a useful result. The analysis envelope retains sanitized per-component errors; 503 indicates missing configuration or AI capacity or rate limits (ai_not_configured, ai_busy, ai_unavailable, ai_rate_limited, ai_configuration_error); 502 an invalid answer or unsuccessful upstream response (invalid_ai_output, ai_upstream_error); 504 an AI timeout (ai_timeout).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AnalysisResponse' }
+    BadRequest:
+      description: Malformed request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing, mistyped, unknown or revoked API key (error code unauthorized).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: The API key is valid but this operation requires an admin key (forbidden), or the key's account is suspended (account_suspended).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    FeatureNotInPlan:
+      description: The key's Messages tier does not include a requested AI feature, or the Custom profile the request names (error code feature_not_in_plan). No AI work was done.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: The rate limit is exceeded (error code rate_limited), or, on a product's routes, that product's monthly quota is used up (quota_exceeded; the message names the product). Retry-After gives the seconds to wait, for quota_exceeded until the next UTC month.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    GeoUnavailable:
+      description: No geolocation snapshot is loaded (error code geo_unavailable). Retry after the Retry-After interval, 5 seconds while the data is still loading after a 12-second wait, otherwise 60 seconds, answered at once.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    IPLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [ip]
+      properties:
+        ip: { type: string, description: An IPv4 or IPv6 address. IPv4-mapped IPv6 addresses are treated as IPv4. }
+    IPLookupBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [ips]
+      properties:
+        ips:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string }
+    IPLocation:
+      type: object
+      additionalProperties: false
+      required: [ip, found, continent_code, continent_name, country_code, country_name, region, city, latitude, longitude, accuracy, data_release, attribution]
+      properties:
+        ip: { type: string, description: The address in canonical form. }
+        found: { type: boolean, description: false for non-public addresses and addresses with no known location; the location fields are then null. }
+        continent_code: { type: [string, 'null'], enum: [AF, AN, AS, EU, NA, OC, SA, null] }
+        continent_name: { type: [string, 'null'] }
+        country_code: { type: [string, 'null'], description: "ISO 3166-1 alpha-2, plus XK for Kosovo." }
+        country_name: { type: [string, 'null'] }
+        region: { type: [string, 'null'], description: State or province; null when DB-IP has none. }
+        city: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'], description: "Approximate city latitude, 4 decimal places." }
+        longitude: { type: [number, 'null'] }
+        accuracy: { type: string, const: approximate }
+        data_release: { type: string, example: '2026-10', description: DB-IP release month. }
+        attribution: { $ref: '#/components/schemas/Attribution' }
+    Attribution:
+      type: object
+      additionalProperties: false
+      required: [text, url, license, license_url, changes]
+      description: Credit required by DB-IP's CC BY 4.0 licence. Keep it with the data if you display it.
+      properties:
+        text: { type: string, const: IP Geolocation by DB-IP }
+        url: { type: string, const: 'https://db-ip.com' }
+        license: { type: string, const: CC BY 4.0 }
+        license_url: { type: string, const: 'https://creativecommons.org/licenses/by/4.0/' }
+        changes: { type: string }
+    Message:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        subject: { type: string, description: At most 2000 UTF-8 bytes; the model receives at most the first 300 characters. }
+        text: { type: string, minLength: 1, description: "Non-blank UTF-8 text, at most 65536 bytes. Whitespace is collapsed and text beyond the Messages tier's max_input_chars is trimmed from the end before analysis." }
+    AnalysisOptions:
+      type: object
+      additionalProperties: false
+      description: Spam detection always runs on /v1/messages/analyze; these add to it.
+      properties:
+        ticket_classification: { type: boolean, default: false }
+        sender_insights: { type: boolean, default: false }
+        language_detection: { type: boolean, default: false }
+    CombinedOptions:
+      type: object
+      additionalProperties: false
+      properties:
+        check_dns: { type: boolean, default: false, description: Requires disposable_email; adds the DNS check to that component. }
+    MessageAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message: { $ref: '#/components/schemas/Message' }
+        options: { $ref: '#/components/schemas/AnalysisOptions' }
+        profile: { $ref: '#/components/schemas/ProfileName' }
+    ProfileName:
+      type: string
+      example: returns-desk
+      description: |
+        The Custom profile to analyze with (paid Messages plans): one of the
+        account's, by name, or default for the Default profile. Left out, the
+        key's profile is used, set in the customer portal (Default unless chosen).
+        An unknown name is 400 profile_not_found; one the key's Messages tier
+        does not cover is 403 feature_not_in_plan, before any AI work.
+    AnalysisFeatures:
+      type: object
+      additionalProperties: false
+      description: Select at least one feature. Ticket classification and sender insights require spam_detection; spam_detection and language_detection require message; ip_location requires ip.
+      properties:
+        disposable_email: { type: boolean, default: false }
+        spam_detection: { type: boolean, default: false }
+        ticket_classification: { type: boolean, default: false }
+        sender_insights: { type: boolean, default: false }
+        language_detection: { type: boolean, default: false }
+        ip_location: { type: boolean, default: false, description: "Locate `ip` (see /v1/ip/lookup). Right after the service wakes from idle, a request without AI features can wait up to 12 seconds for the data; a request with AI features does not wait, and this component may report geo_unavailable." }
+    CombinedAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [features]
+      properties:
+        email: { type: string, description: Exactly one of email/domain when disposable_email is selected. }
+        domain: { type: string }
+        ip: { type: string, description: Required exactly when ip_location is selected. }
+        message: { $ref: '#/components/schemas/Message' }
+        features: { $ref: '#/components/schemas/AnalysisFeatures' }
+        options: { $ref: '#/components/schemas/CombinedOptions' }
+        profile: { allOf: [{ $ref: '#/components/schemas/ProfileName' }], description: Requires spam_detection or language_detection. }
+    ComponentError:
+      type: [object, 'null']
+      additionalProperties: false
+      required: [code, message, http_status]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        http_status: { type: integer, minimum: 400, maximum: 599 }
+    AnalysisComponent:
+      type: object
+      additionalProperties: false
+      required: [status, data, error, skip_reason]
+      properties:
+        status: { type: string, enum: [ok, not_requested, skipped, error] }
+        data: {}
+        error: { $ref: '#/components/schemas/ComponentError' }
+        skip_reason:
+          type: [string, 'null']
+          enum: [spam_detected, spam_detection_failed, plan_required, null]
+          description: spam_detected and spam_detection_failed for ticket and sender_insights; plan_required for custom.
+    Probability:
+      type: number
+      minimum: 0
+      maximum: 1
+      description: Probability from the model, rounded to two decimals.
+    SpamResult:
+      type: object
+      additionalProperties: false
+      required: [is_spam, signals]
+      properties:
+        is_spam:
+          type: integer
+          enum: [0, 1]
+          description: |
+            Decided from the signals. The strongest of phishing, scam,
+            bulk_promotion and unsolicited_pitch at 0.7 or above means spam
+            unless customer_request is also 0.7 or above; between 0.3 and 0.7 it
+            means spam only when customer_request is below 0.3. With a Custom
+            profile that allows sales offers, unsolicited_pitch is left out and
+            bulk_promotion counts only from 0.7.
+        signals:
+          type: object
+          additionalProperties: false
+          required: [phishing, scam, bulk_promotion, unsolicited_pitch, customer_request]
+          description: Why the message was or was not judged spam. Use them to set your own cut-offs.
+          properties:
+            phishing: { $ref: '#/components/schemas/Probability' }
+            scam: { $ref: '#/components/schemas/Probability' }
+            bulk_promotion: { $ref: '#/components/schemas/Probability' }
+            unsolicited_pitch: { $ref: '#/components/schemas/Probability' }
+            customer_request: { $ref: '#/components/schemas/Probability' }
+    TicketResult:
+      type: object
+      additionalProperties: false
+      required: [team, urgent, frustration, churn_risk]
+      properties:
+        team:
+          type: [string, 'null']
+          example: billing
+          description: One of the profile's ticket teams; Default's are billing, technical, sales and account. Null when the sender is not a customer or needs nothing.
+        urgent: { type: boolean, description: The sender is blocked right now or asks for a reply or fix today. }
+        frustration: { type: string, enum: [calm, mildly_annoyed, frustrated, angry] }
+        churn_risk: { type: boolean, description: "The sender says they will cancel, leave or switch provider." }
+    SenderInsights:
+      type: object
+      additionalProperties: false
+      required: [sender_intent, sender_sentiment, priority, recommended_action, response_tone]
+      properties:
+        sender_intent:
+          type: [string, 'null']
+          example: fix_problem
+          description: One of the profile's intents; Default's are fix_problem, regain_access, refund_or_billing_fix, pricing_or_plan, cancel, how_to, account_change, feature_request and feedback. Null when the sender is not a customer.
+        sender_sentiment: { type: string, enum: [positive, neutral, negative, mixed] }
+        priority: { type: string, enum: [low, medium, high, critical], description: "Decided by fixed rules from impact, urgency, churn risk and frustration." }
+        recommended_action: { type: string, enum: [escalate_to_person, route_to_team, answer_from_docs, no_reply_needed], description: Decided by fixed rules. }
+        response_tone: { type: string, enum: [empathetic, professional, reassuring, direct], description: Decided by fixed rules. }
+    LanguageResult:
+      type: object
+      additionalProperties: false
+      required: [code, name, determined_by, probability]
+      properties:
+        code: { type: string, example: de, description: "ISO 639-1 code of the language the sender wrote message.text in, or und when undetermined." }
+        name: { type: string, example: German }
+        determined_by:
+          type: string
+          enum: [script, model, insufficient_text]
+          description: script means the alphabet names one language and no AI call was needed; model means the AI chose among the languages written in that alphabet; insufficient_text means fewer than 10 letters.
+        probability: { anyOf: [{ $ref: '#/components/schemas/Probability' }, { type: 'null' }], description: Set only when determined_by is model and a language was chosen. }
+    CustomResult:
+      type: object
+      additionalProperties: false
+      required: [profile, profile_version, answers]
+      properties:
+        profile: { type: string, example: returns-desk }
+        profile_version: { type: integer, minimum: 1, description: "Goes up with every change to the profile, so a result names the wording behind it." }
+        answers:
+          type: object
+          description: One answer per question of the profile, by the question's name.
+          additionalProperties: { $ref: '#/components/schemas/CustomAnswer' }
+          example:
+            has_order_number: { type: yes_no, value: true, probability: 0.91 }
+            product_line: { type: choice, value: boots, any_fits: 0.88, probabilities: { boots: 0.86, running_shoes: 0.14 } }
+            detail: { type: scale, value: 3, probabilities: { '1': 0.02, '2': 0.13, '3': 0.85 } }
+    CustomAnswer:
+      type: object
+      additionalProperties: false
+      required: [type, value]
+      properties:
+        type: { type: string, enum: [yes_no, choice, scale] }
+        value:
+          description: 'yes_no: true (probability 0.7 or more), false (0.3 or less) or null between. choice: the most probable option, or null when any_fits is below 0.3. scale: the most probable level, from 1 (the lowest).'
+          type: [boolean, string, integer, 'null']
+        probability: { $ref: '#/components/schemas/Probability' }
+        any_fits: { allOf: [{ $ref: '#/components/schemas/Probability' }], description: choice only. How likely it is that one of the options fits at all. }
+        probabilities:
+          type: object
+          description: 'choice: each option; scale: each level, from "1".'
+          additionalProperties: { $ref: '#/components/schemas/Probability' }
+    AnalysisResponse:
+      type: object
+      required: [schema_version, request_id, status, http_status, error, disposable_email, spam, ticket, sender_insights, language, ip_location, custom, ai_usage]
+      properties:
+        http_status: { type: integer, enum: [200, 429, 502, 503, 504] }
+        error: { $ref: '#/components/schemas/ComponentError' }
+        schema_version: { type: string, const: '2.0' }
+        request_id: { type: string }
+        status: { type: string, enum: [complete, partial, failed] }
+        disposable_email:
+          allOf:
+            - { $ref: '#/components/schemas/AnalysisComponent' }
+            - properties:
+                data: { anyOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }] }
+        spam:
+          allOf:
+            - { $ref: '#/components/schemas/AnalysisComponent' }
+            - properties:
+                data: { anyOf: [{ $ref: '#/components/schemas/SpamResult' }, { type: 'null' }] }
+        ticket:
+          allOf:
+            - { $ref: '#/components/schemas/AnalysisComponent' }
+            - properties:
+                data: { anyOf: [{ $ref: '#/components/schemas/TicketResult' }, { type: 'null' }] }
+        sender_insights:
+          allOf:
+            - { $ref: '#/components/schemas/AnalysisComponent' }
+            - properties:
+                data: { anyOf: [{ $ref: '#/components/schemas/SenderInsights' }, { type: 'null' }] }
+        language:
+          description: Never skipped for spam.
+          allOf:
+            - { $ref: '#/components/schemas/AnalysisComponent' }
+            - properties:
+                data: { anyOf: [{ $ref: '#/components/schemas/LanguageResult' }, { type: 'null' }] }
+        ip_location:
+          allOf:
+            - { $ref: '#/components/schemas/AnalysisComponent' }
+            - properties:
+                data: { anyOf: [{ $ref: '#/components/schemas/IPLocation' }, { type: 'null' }] }
+        custom:
+          description: |
+            The Custom profile the analysis used and its answers (paid Messages
+            plans; profiles are written in the customer portal). not_requested
+            with the Default profile; skipped with skip_reason plan_required
+            when the key's profile is beyond its Messages tier (the analysis
+            then uses the Default profile). Never skipped for spam.
+          allOf:
+            - { $ref: '#/components/schemas/AnalysisComponent' }
+            - properties:
+                data: { anyOf: [{ $ref: '#/components/schemas/CustomResult' }, { type: 'null' }] }
+        ai_usage:
+          type: object
+          additionalProperties: false
+          required: [calls, input_tokens, input_chars, input_truncated, questions, default_questions_version]
+          properties:
+            calls: { type: integer, minimum: 0, maximum: 1 }
+            input_tokens: { type: integer, minimum: 0, description: Tokens the AI provider billed for the call. }
+            input_chars: { type: integer, minimum: 0, description: Characters of message text sent to the model after compaction and trimming. }
+            input_truncated: { type: boolean, description: true when text beyond the Messages tier's max_input_chars was trimmed. }
+            questions: { type: integer, minimum: 0, description: Questions asked in the call; only those the requested features need. }
+            default_questions_version: { type: integer, minimum: 1, description: Version of the question wording and thresholds that produced this result. }
+    ProductPlan:
+      type: object
+      additionalProperties: false
+      required: [tier, source, rate_limit, quota_per_month, used_this_month]
+      properties:
+        tier: { type: string, enum: [free, pro, business, enterprise] }
+        source:
+          type: string
+          enum: [free, subscription, bundle, static]
+          description: Where the tier comes from. free, no subscription in force; subscription, the product's own subscription; bundle, the Bundle subscription; static, an API_KEYS or ADMIN_API_KEYS entry, or no authentication.
+        rate_limit: { $ref: '#/components/schemas/RateLimit' }
+        quota_per_month: { type: [integer, 'null'], description: Usage allowed per UTC month; null for no cap. }
+        used_this_month: { type: integer, minimum: 0, description: 'Usage counted so far this UTC month: addresses checked (email), addresses looked up (ip), or analyses that reached the AI (messages).' }
+        ai:
+          type: object
+          additionalProperties: false
+          description: Messages only.
+          required: [rate_limit, features, max_input_chars, profiles]
+          properties:
+            rate_limit: { $ref: '#/components/schemas/RateLimit' }
+            features:
+              type: array
+              items: { type: string, enum: [spam_detection, ticket_classification, sender_insights, language_detection] }
+              description: Empty for a tier without AI.
+            max_input_chars: { type: integer, description: Message characters sent to the model; 0 when the tier has no AI. }
+            profiles:
+              type: object
+              additionalProperties: false
+              description: How many Custom profiles the account may keep and how large each may be; all 0 on a tier without them (Free).
+              required: [profiles, questions, context_chars, text_chars]
+              properties:
+                profiles: { type: integer, minimum: 0, example: 3 }
+                questions: { type: integer, minimum: 0, example: 5, description: Custom questions per profile. }
+                context_chars: { type: integer, minimum: 0, example: 600, description: Characters of business context per profile. }
+                text_chars: { type: integer, minimum: 0, example: 6000, description: "Characters of text per profile, context and every question included." }
+        ai_input_tokens_this_month: { type: integer, minimum: 0, description: "Messages only. AI input tokens used so far this UTC month; reported, never capped." }
+    RateLimit:
+      type: object
+      additionalProperties: false
+      required: [rps, burst]
+      properties:
+        rps: { type: number, description: "Sustained requests per second per key, per instance." }
+        burst: { type: integer }
+    CheckRequest:
+      type: object
+      additionalProperties: false
+      description: Provide exactly one of `email` or `domain`.
+      properties:
+        email: { type: string, example: someone@example.com }
+        domain: { type: string, example: example.com }
+        check_dns: { type: boolean, default: false, description: "Also check that the domain can receive email (MX, then A/AAAA)." }
+    BatchRequest:
+      type: object
+      additionalProperties: false
+      required: [emails]
+      properties:
+        emails:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string }
+        check_dns: { type: boolean, default: false, description: Also check that each domain can receive email. }
+    Reason:
+      type: object
+      additionalProperties: false
+      required: [code, weight]
+      properties:
+        code:
+          type: string
+          description: |
+            BLOCKLIST_MATCH (domain or a parent is in our blocklist),
+            BAD_SYNTAX (invalid input), and with check_dns: NO_MAIL_ROUTE
+            (no such domain, or no MX, A or AAAA records), NULL_MX (the domain
+            publishes a null MX and accepts no email) or DNS_UNKNOWN (the
+            lookup timed out, failed, or was not attempted because too many
+            lookups were running; weight 0).
+        weight: { type: integer }
+        detail: { type: string }
+    Result:
+      type: object
+      additionalProperties: false
+      required: [input, domain, verdict, disposable, score, confidence, reasons, list_version, dns]
+      properties:
+        input: { type: string }
+        domain: { type: string, description: Normalized domain; empty for invalid input. }
+        verdict:
+          type: string
+          enum: [clean, disposable, undeliverable, invalid]
+          description: clean means absent from our blocklist (and not shown undeliverable when check_dns is set), not proof of a legitimate mailbox. undeliverable appears only with check_dns.
+        disposable: { type: boolean }
+        score: { type: integer, enum: [0, 100] }
+        confidence: { type: string, enum: [low, medium, high], description: low only when check_dns could not get a DNS answer. }
+        dns: { $ref: '#/components/schemas/DNSResult' }
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/Reason' }
+        canonical:
+          type: string
+          description: Dedupe form (plus-tag removed, Gmail dots removed). Email checks only.
+        list_version: { type: string, description: SHA-256 of the loaded domain list. }
+    DNSResult:
+      type: [object, 'null']
+      additionalProperties: false
+      required: [outcome, source, cached]
+      description: Null unless check_dns was set.
+      properties:
+        outcome:
+          type: string
+          enum: [deliverable, null_mx, no_mail_route, unknown, skipped]
+          description: |
+            deliverable: MX records, or no MX but an A/AAAA address.
+            null_mx: the domain publishes a null MX (RFC 7505) and accepts no email.
+            no_mail_route: the domain does not exist, or has no MX, A or AAAA records.
+            unknown: timeout, resolver failure, or too many lookups in progress; the verdict is unchanged.
+            skipped: not looked up because the input is invalid or already disposable.
+        source: { type: [string, 'null'], enum: [mx, a, aaaa, null], description: Record type that showed the domain is deliverable. }
+        cached: { type: boolean, description: The answer came from this server's DNS cache. }
+    CheckResponse:
+      allOf:
+        - $ref: '#/components/schemas/Result'
+        - type: object
+          properties:
+            request_id: { type: string }
+    BatchResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/Result' }
+        request_id: { type: string }
+    FeedbackRequest:
+      type: object
+      additionalProperties: false
+      required: [domain, expected]
+      properties:
+        domain: { type: string, example: example.com }
+        expected: { type: string, enum: [clean, disposable] }
+        note: { type: string, maxLength: 500 }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [schema_version, request_id, status, http_status, error]
+      properties:
+        schema_version: { type: string, const: '2.0' }
+        request_id: { type: string }
+        status: { type: string, const: failed }
+        http_status: { type: integer, minimum: 400, maximum: 599 }
+        error: { $ref: '#/components/schemas/ComponentError' }

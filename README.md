@@ -1,0 +1,53 @@
+# Classifence – AI Anti-Spam & Fake Sign-up Protection
+
+The WordPress plugin for [Classifence](https://classifence.com): it protects
+comments, logins, registrations and contact forms from spam and fake accounts.
+
+- **On the site, free, no account:** country rules, Cloudflare Turnstile, rate
+  limits, login protection, hidden traps, your own lists, the activity log,
+  monitor mode.
+- **With a Classifence key:** disposable email detection, AI spam detection and
+  smart routing of contact form messages; the key's plan sets how many checks a
+  month and whether Custom profiles are available.
+
+`readme.txt` is the WordPress.org page. This file is for development.
+
+## Status
+
+| Step | Contents | State |
+|---|---|---|
+| P1 Foundation | Settings, key and connection test, pipeline, visitor addresses behind proxies, log, privacy tools, Site Health, tooling and CI | This branch |
+| P2 Local protection | Country rules (DB-IP Lite), rate limit, login lockout, Turnstile, traps, lists, email rules | Next |
+| P3 WordPress and WooCommerce | Comments, login, registration, lost password | |
+| P4 Form plugins | Contact Form 7, WPForms, Elementor Pro, Fluent Forms, Forminator, `classifence_check()` | |
+| P5 Cloud checks | Disposable email, AI spam, smart routing, profile per form | |
+| P6 Admin experience | Log screen, CSV, dashboard widget, weekly report, SecureForm7 import | |
+| P7 Release | Readme, assets, translations, release zip, WordPress.org submission | |
+
+## Development
+
+Needs PHP 7.4+ (8.4 locally), Composer, Node 24 and Docker Desktop. In
+PowerShell 7:
+
+```powershell
+composer install
+npm install
+.\scripts\check.ps1                 # standards, static analysis, unit tests
+npx wp-env start                     # http://localhost:8888, admin / password
+.\scripts\check.ps1 -Integration     # also the tests inside WordPress
+npm run plugin-check                 # WordPress.org's Plugin Check
+```
+
+To develop against a local Classifence API, add to `.wp-env.override.json`
+(not committed):
+
+```json
+{ "config": { "CLASSIFENCE_API_URL": "http://host.docker.internal:8091" } }
+```
+
+The API contract the plugin follows is `docs/api-contract/openapi.yaml`;
+refresh it with `.\scripts\sync-api-contract.ps1` after the API changes.
+
+## Licence
+
+GPL-2.0-or-later, see `LICENSE`.

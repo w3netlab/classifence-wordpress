@@ -1,0 +1,48 @@
+/* Classifence settings page. WordPress's admin styles do the rest. */
+.classifence .classifence-card {
+	max-width: 960px;
+	margin-top: 16px;
+	padding: 4px 20px 16px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+}
+
+.classifence .classifence-actions {
+	display: flex;
+	gap: 8px;
+	margin: 12px 0;
+}
+
+.classifence .classifence-actions form {
+	margin: 0;
+}
+
+.classifence .classifence-status {
+	margin: 12px 0;
+	padding: 8px 12px;
+	border-left: 4px solid #72aee6;
+	background: #f6f7f7;
+}
+
+.classifence .classifence-status-ok {
+	border-left-color: #00a32a;
+}
+
+.classifence .classifence-status-error {
+	border-left-color: #d63638;
+}
+
+.classifence .classifence-status table {
+	max-width: 720px;
+}
+
+.classifence .classifence-indent {
+	margin-left: 24px;
+}
+
+.classifence .classifence-hint {
+	padding: 8px 12px;
+	border-left: 4px solid #dba617;
+	background: #fcf9e8;
+}
