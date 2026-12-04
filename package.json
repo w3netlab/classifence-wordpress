@@ -1,0 +1,16 @@
+{
+  "name": "classifence-wordpress",
+  "private": true,
+  "description": "Development tools for the Classifence WordPress plugin: a local WordPress in Docker (wp-env), its tests and Plugin Check.",
+  "license": "GPL-2.0-or-later",
+  "devDependencies": {
+    "@wordpress/env": "12.3.0"
+  },
+  "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "env:reset": "wp-env reset",
+    "test:integration": "wp-env run cli --env-cwd=wp-content/plugins/classifence vendor/bin/phpunit -c phpunit-integration.xml.dist",
+    "plugin-check": "wp-env run cli wp plugin check classifence --exclude-directories=vendor,node_modules,tests,docs,scripts,build,.github,.claude --exclude-files=.editorconfig,.gitattributes,.gitignore,.ignore,.distignore,.wp-env.json,.phpunit.result.cache,composer.json,composer.lock,package.json,package-lock.json,phpcs.xml.dist,phpstan.neon.dist,phpunit-unit.xml.dist,phpunit-integration.xml.dist,AGENTS.md,CLAUDE.md,README.md"
+  }
+}

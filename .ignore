@@ -1,0 +1,9 @@
+# Search tools (ripgrep, the Grep tool) skip these: secrets and dependencies.
+.env
+.env.*
+!.env.example
+.secrets/
+secrets/
+auth.json
+vendor/
+node_modules/

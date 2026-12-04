@@ -1,0 +1,87 @@
+# Classifence WordPress plugin: Claude Code guide
+
+@AGENTS.md
+
+The secret rules above are mandatory. `.claude/settings.json` backs them up with
+permission deny rules and a PreToolUse hook (`.claude/hooks/protect-secrets.mjs`,
+kept in step with classifence-api's). If the hook blocks you, change the
+approach; never edit the hook to unblock yourself.
+
+## What this is
+
+"Classifence – AI Anti-Spam & Fake Sign-up Protection", slug `classifence`, for
+the WordPress.org directory: one free plugin (GPL-2.0-or-later). The
+customer's Classifence plan is the "Pro": everything that runs on the site is
+free; everything the Classifence API does (disposable email, AI spam, routing,
+Custom profiles) is metered by the key's plan. No licence keys, no locked code
+(WordPress.org forbids trialware). The API itself lives in the private
+`w3netlab/classifence-api` repository; its contract is copied into
+`docs/api-contract/openapi.yaml` (`scripts/sync-api-contract.ps1`).
+
+Requires WordPress 6.6+ and PHP 7.4+: no PHP 8 syntax (no union types,
+`match`, named arguments, constructor promotion, `mixed`, nullsafe `?->`).
+PHPCS's PHPCompatibilityWP checks this.
+
+- `classifence.php`: header, constants, the PSR-4 autoloader for `src/`
+  (`Classifence\Api\Client` is `src/Api/Client.php`), activation hooks.
+- `src/Plugin.php`: wires everything; `pipeline()`, `client()`, `client_ip()`.
+- `src/Pipeline/`: `Submission` (what a visitor sent, the same shape for every
+  form), `Check` (inspect: a `Verdict` or null to pass on), `Verdict`
+  (allow, block, spam, hold), `Pipeline` (first decision wins; monitor mode
+  logs but lets through; a throwing check or log is skipped, never blocks a
+  visitor). Checks register with the `classifence_checks` filter. Integrations
+  (P3, P4) only extract fields and apply the verdict.
+- `src/Api/`: `Client` (wp_remote_request, Bearer key, 3 s for visitors, 10 s
+  for admins, TLS always verified, no site URL in the user agent,
+  `CLASSIFENCE_API_URL` for a local API) and `Response` (`is_unavailable()`:
+  the plugin then lets visitors through).
+- `src/Net/`: `ClientIp` (direct, Cloudflare (only from Cloudflare's
+  networks), or a custom header from trusted proxies, read right to left) and
+  `IpRange` (CIDR, IPv4 and IPv6).
+- `src/Options.php`: one option `classifence_settings`, saved per tab
+  (`TAB_FIELDS`, hidden `_tab`); the key in `classifence_api_key` (not
+  autoloaded) or the `CLASSIFENCE_API_KEY` constant, which wins.
+- `src/Connection.php`: Test connection (`/v1/plan`), remembered without the key.
+- `src/Log/Log.php`: the `{prefix}classifence_log` table (stopped
+  submissions, excerpt 1,000 chars, retention days, 100,000 rows max);
+  bump `DB_VERSION` when the table changes (`maybe_upgrade` reruns dbDelta).
+- `src/Privacy.php`, `src/Admin/SiteHealth.php`, `src/Admin/SettingsPage.php`,
+  `src/Uninstaller.php` (+ `uninstall.php`; deletes data only when asked).
+
+## Commands (PowerShell 7, from the repository root)
+
+```powershell
+composer install
+composer lint          # PHPCS: WordPress standards + PHP 7.4 compatibility
+composer analyse       # PHPStan level 8 with WordPress stubs
+composer test:unit     # PHPUnit + Brain Monkey, no WordPress needed
+node --test .claude/hooks/protect-secrets.test.mjs
+npm install
+npx wp-env start       # WordPress at http://localhost:8888 (admin / password), needs Docker
+npm run test:integration
+npm run plugin-check   # WordPress.org's Plugin Check, inside wp-env
+.\scripts\check.ps1 -Integration   # all of the above
+```
+
+- Integration tests run in wp-env's cli container with WordPress's own test
+  library and their own tables (`wptests_`, `tests/Integration/wp-tests-config.php`):
+  wp-env 12's default test config shares the development site's prefix, and the
+  test install would wipe it. If the local site lost its data anyway:
+  `npx wp-env reset`, then `npx wp-env run cli wp plugin activate classifence plugin-check`.
+- Fake every HTTP call: `pre_http_request` (integration, see
+  `tests/Integration/TestCase.php`) or Brain Monkey (unit). Never call the real
+  API, Cloudflare or DB-IP from tests; fixture keys only.
+- `phpcbf` (`composer fix`) also applies WordPress's capital_P_dangit to strings:
+  check that it did not change identifiers such as `'wordpress'`.
+
+## Working rules
+
+- The operator approves every commit, PR, tag, release and WordPress.org
+  submission, and merges PRs; work on a branch.
+- Everything a visitor sends is untrusted: sanitize on input, escape on output,
+  nonce plus `current_user_can( 'manage_options' )` on every admin action.
+- A failure of Classifence (timeout, 5xx, quota, rate limit, no key) never
+  blocks a visitor: comments go to moderation, forms go through, the log says why.
+- Every external service is listed in readme.txt's "External services" section
+  with what is sent and when; nothing is sent without a key and a switched-on check.
+- Text for people: plain, short, translatable (`classifence` text domain).
