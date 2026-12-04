@@ -51,7 +51,7 @@ class ProtectionTabs {
 	public function register() {
 		add_filter( 'classifence_settings_tabs', array( $this, 'add_tabs' ) );
 		add_filter( 'classifence_settings_notices', array( $this, 'add_notices' ) );
-		foreach ( array( 'protection', 'countries', 'rules', 'turnstile' ) as $tab ) {
+		foreach ( array( 'forms', 'protection', 'countries', 'rules', 'turnstile' ) as $tab ) {
 			add_action( 'classifence_settings_tab_' . $tab, array( $this, 'render_' . $tab ) );
 		}
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
@@ -73,6 +73,7 @@ class ProtectionTabs {
 		return array_merge(
 			$tabs,
 			array(
+				'forms'      => __( 'Forms', 'classifence' ),
 				'protection' => __( 'Protection', 'classifence' ),
 				'countries'  => __( 'Countries', 'classifence' ),
 				'rules'      => __( 'Rules', 'classifence' ),
@@ -151,6 +152,50 @@ class ProtectionTabs {
 	public function settings_added( $option, $value ) {
 		unset( $option );
 		$this->settings_saved( null, $value );
+	}
+
+	/**
+	 * The Forms tab: which forms are protected, and what happens to caught
+	 * comments.
+	 *
+	 * @return void
+	 */
+	public function render_forms() {
+		$this->form_start( 'forms' );
+
+		$this->row_start( __( 'WordPress', 'classifence' ) );
+		$this->checkbox( 'protect_comments', __( 'Comments', 'classifence' ) );
+		$this->checkbox( 'protect_login', __( 'Login (wp-login.php, and login forms that send to it)', 'classifence' ) );
+		$this->checkbox( 'protect_register', __( 'Registration', 'classifence' ) );
+		if ( ! get_option( 'users_can_register' ) ) {
+			$this->description( __( 'Registration is closed on this site (Settings → General → Anyone can register), so its form is not shown to anyone.', 'classifence' ) );
+		}
+		$this->checkbox( 'protect_lost_password', __( 'Lost password', 'classifence' ) );
+		$this->row_end();
+
+		$this->row_start( __( 'WooCommerce', 'classifence' ) );
+		$this->checkbox( 'protect_woocommerce', __( 'My Account login, registration and lost password forms', 'classifence' ) );
+		$this->description(
+			class_exists( 'WooCommerce' )
+				? __( 'Accounts created at checkout are never checked here, so a purchase is never refused.', 'classifence' )
+				: __( 'WooCommerce is not active on this site.', 'classifence' )
+		);
+		$this->row_end();
+
+		$this->row_start( __( 'Caught comments', 'classifence' ) );
+		$this->radios(
+			'comment_caught',
+			array(
+				'spam'   => __( 'Put them in the Spam folder, where you can rescue a mistake (recommended)', 'classifence' ),
+				'refuse' => __( 'Refuse them, showing the visitor your message', 'classifence' ),
+			)
+		);
+		$this->description( __( 'A comment refused by the country rule, the rate limit or Turnstile is always refused with a message, since the visitor can act on it.', 'classifence' ) );
+		$this->checkbox( 'comment_remove_url', __( 'Remove the website field from the comment form (spammers fill it with links)', 'classifence' ) );
+		$this->row_end();
+
+		$this->form_end();
+		echo '<p class="description">' . esc_html__( 'Each protected form gets the bot traps (Protection tab) and Turnstile where you turned it on (Turnstile tab). Contact form plugins come in the next version.', 'classifence' ) . '</p>';
 	}
 
 	/**

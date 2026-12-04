@@ -17,8 +17,8 @@ comments, logins, registrations and contact forms from spam and fake accounts.
 | Step | Contents | State |
 |---|---|---|
 | P1 Foundation | Settings, key and connection test, pipeline, visitor addresses behind proxies, log, privacy tools, Site Health, tooling and CI | Merged (#1) |
-| P2 Local protection | Country rules (DB-IP Lite), rate limit, login lockout, Turnstile, traps, lists, email rules | This branch |
-| P3 WordPress and WooCommerce | Comments, login, registration, lost password | |
+| P2 Local protection | Country rules (DB-IP Lite), rate limit, login lockout, Turnstile, traps, lists, email rules | Merged (#2) |
+| P3 WordPress and WooCommerce | Comments, login, registration, lost password | This branch |
 | P4 Form plugins | Contact Form 7, WPForms, Elementor Pro, Fluent Forms, Forminator, `classifence_check()` | |
 | P5 Cloud checks | Disposable email, AI spam, smart routing, profile per form | |
 | P6 Admin experience | Log screen, CSV, dashboard widget, weekly report, SecureForm7 import | |

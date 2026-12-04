@@ -62,6 +62,16 @@ PHPCS's PHPCompatibilityWP checks this.
   mount); `Resolver` falls back to the API's /v1/ip/lookup (cached a day)
   until the files exist; an unknown country is never blocked. Keep the DB-IP
   attribution on the Countries tab and in readme.txt.
+- `src/Integrations/`: one class per form family on `Integration`
+  (`check()` builds the Submission with the visitor's address, user and
+  tokens; `print_fields()`). Comments (`pre_comment_approved`; WordPress runs
+  it twice for a kept comment, so verdicts are remembered per comment; caught
+  = Spam folder unless the reason is rate_limit, country or Turnstile), Login
+  (`authenticate` at 25, only for wp-login.php posts with `log` or
+  WooCommerce's `woocommerce-login-nonce`: never XML-RPC, REST or
+  application passwords), Registration (`registration_errors`; WooCommerce
+  only with `woocommerce-register-nonce`, never checkout), LostPassword
+  (`lostpassword_post`). Logins skip the time trap (password managers).
 - `src/Privacy.php`, `src/Admin/SiteHealth.php`, `src/Admin/SettingsPage.php`,
   `src/Admin/ProtectionTabs.php` (Protection, Countries, Rules, Turnstile),
   `src/Uninstaller.php` (+ `uninstall.php`; deletes data only when asked).

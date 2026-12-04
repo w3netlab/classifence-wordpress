@@ -21,6 +21,10 @@ use Classifence\Checks\TurnstileCheck;
 use Classifence\Country\CountryDb;
 use Classifence\Country\Resolver;
 use Classifence\Country\Updater;
+use Classifence\Integrations\Comments;
+use Classifence\Integrations\Login;
+use Classifence\Integrations\LostPassword;
+use Classifence\Integrations\Registration;
 use Classifence\Log\Log;
 use Classifence\Net\ClientIp;
 use Classifence\Pipeline\Check;
@@ -99,6 +103,9 @@ class Plugin {
 		add_action( 'add_option_' . Options::OPTION, array( $this->options, 'flush' ) );
 
 		( new LoginLockout( $this->options, array( $this, 'client_ip' ) ) )->register();
+		foreach ( array( new Comments( $this ), new Login( $this ), new Registration( $this ), new LostPassword( $this ) ) as $integration ) {
+			$integration->register();
+		}
 		( new Privacy() )->register();
 		( new SiteHealth( $this->options ) )->register();
 		if ( is_admin() ) {

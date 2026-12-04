@@ -38,6 +38,7 @@ class Options {
 		'countries'  => array( 'country_mode', 'countries', 'country_areas' ),
 		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
 		'turnstile'  => array( 'turnstile_site_key', 'turnstile_areas', 'turnstile_theme', 'turnstile_size' ),
+		'forms'      => array( 'protect_comments', 'protect_login', 'protect_register', 'protect_lost_password', 'protect_woocommerce', 'comment_caught', 'comment_remove_url' ),
 	);
 
 	/**
@@ -82,6 +83,13 @@ class Options {
 		'turnstile_areas'          => array( 'areas' ),
 		'turnstile_theme'          => array( 'enum', array( 'auto', 'light', 'dark' ) ),
 		'turnstile_size'           => array( 'enum', array( 'flexible', 'normal', 'compact' ) ),
+		'protect_comments'         => array( 'bool' ),
+		'protect_login'            => array( 'bool' ),
+		'protect_register'         => array( 'bool' ),
+		'protect_lost_password'    => array( 'bool' ),
+		'protect_woocommerce'      => array( 'bool' ),
+		'comment_caught'           => array( 'enum', array( 'spam', 'refuse' ) ),
+		'comment_remove_url'       => array( 'bool' ),
 	);
 
 	/**
@@ -140,6 +148,13 @@ class Options {
 			'turnstile_areas'          => array( Areas::REGISTER, Areas::LOST_PASSWORD, Areas::COMMENT, Areas::FORM ),
 			'turnstile_theme'          => 'auto',
 			'turnstile_size'           => 'flexible',
+			'protect_comments'         => true,
+			'protect_login'            => true,
+			'protect_register'         => true,
+			'protect_lost_password'    => true,
+			'protect_woocommerce'      => true,
+			'comment_caught'           => 'spam',
+			'comment_remove_url'       => false,
 		);
 	}
 

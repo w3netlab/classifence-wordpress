@@ -5,6 +5,6 @@
  * @package Classifence
  */
 
-define( 'CLASSIFENCE_VERSION', '0.2.0' );
+define( 'CLASSIFENCE_VERSION', '0.3.0' );
 define( 'CLASSIFENCE_FILE', __DIR__ . '/../classifence.php' );
 define( 'CLASSIFENCE_DIR', __DIR__ . '/../' );

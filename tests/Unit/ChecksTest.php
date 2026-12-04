@@ -200,6 +200,17 @@ class ChecksTest extends TestCase {
 		$this->assertNull( ( new TrapCheck( $this->options( array( 'traps_enabled' => false ) ), $this->clock() ) )->inspect( $this->submission( array( 'tokens' => array( Traps::HONEYPOT => 'x' ) ) ) ) );
 	}
 
+	public function test_logins_skip_the_time_check_but_not_the_hidden_field() {
+		$check = new TrapCheck( $this->options( array( 'trap_min_seconds' => 3 ) ), $this->clock() );
+		$fast  = array(
+			'area'   => 'login',
+			'tokens' => array( Traps::TIMESTAMP => Traps::stamp( $this->now ) ),
+		);
+		$this->assertNull( $check->inspect( $this->submission( $fast ) ), 'A password manager sends at once.' );
+		$fast['tokens'][ Traps::HONEYPOT ] = 'bot';
+		$this->assertSame( 'honeypot', $check->inspect( $this->submission( $fast ) )->reason );
+	}
+
 	public function test_trap_fields_html() {
 		$html = Traps::fields( $this->now );
 		$this->assertStringContainsString( 'name="classifence_hp"', $html );

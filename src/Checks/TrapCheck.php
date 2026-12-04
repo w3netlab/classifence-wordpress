@@ -7,6 +7,7 @@
 
 namespace Classifence\Checks;
 
+use Classifence\Areas;
 use Classifence\Messages;
 use Classifence\Options;
 use Classifence\Pipeline\Check;
@@ -73,7 +74,8 @@ class TrapCheck implements Check {
 			return Verdict::block( 'honeypot', $message );
 		}
 		$stamp = $submission->token( Traps::TIMESTAMP );
-		if ( null === $stamp ) {
+		// Password managers fill in and send login forms at once: no time check there.
+		if ( null === $stamp || Areas::LOGIN === $submission->area ) {
 			return null;
 		}
 		$shown = Traps::read_stamp( $stamp );
