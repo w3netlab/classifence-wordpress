@@ -7,15 +7,29 @@
 
 namespace Classifence;
 
+use Classifence\Admin\ProtectionTabs;
 use Classifence\Admin\SettingsPage;
 use Classifence\Admin\SiteHealth;
 use Classifence\Api\Client;
+use Classifence\Checks\AllowlistCheck;
+use Classifence\Checks\ContentCheck;
+use Classifence\Checks\CountryCheck;
+use Classifence\Checks\ListCheck;
+use Classifence\Checks\RateLimitCheck;
+use Classifence\Checks\TrapCheck;
+use Classifence\Checks\TurnstileCheck;
+use Classifence\Country\CountryDb;
+use Classifence\Country\Resolver;
+use Classifence\Country\Updater;
 use Classifence\Log\Log;
 use Classifence\Net\ClientIp;
 use Classifence\Pipeline\Check;
 use Classifence\Pipeline\Pipeline;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
+use Classifence\Protection\LoginLockout;
+use Classifence\Protection\Traps;
+use Classifence\Protection\Turnstile;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -79,13 +93,17 @@ class Plugin {
 
 		add_action( 'plugins_loaded', array( $this, 'maybe_upgrade' ) );
 		add_action( self::CRON_DAILY, array( $this, 'daily' ) );
+		add_action( Updater::UPDATE_ACTION, array( $this, 'update_countries' ) );
+		add_filter( 'classifence_checks', array( $this, 'default_checks' ), 5 );
 		add_action( 'update_option_' . Options::OPTION, array( $this->options, 'flush' ) );
 		add_action( 'add_option_' . Options::OPTION, array( $this->options, 'flush' ) );
 
+		( new LoginLockout( $this->options, array( $this, 'client_ip' ) ) )->register();
 		( new Privacy() )->register();
 		( new SiteHealth( $this->options ) )->register();
 		if ( is_admin() ) {
 			( new SettingsPage( $this->options ) )->register();
+			( new ProtectionTabs( $this->options ) )->register();
 		}
 	}
 
@@ -120,6 +138,70 @@ class Plugin {
 			$this->options->trusted_proxies(),
 			(array) apply_filters( 'classifence_cloudflare_networks', ClientIp::CLOUDFLARE_NETWORKS )
 		);
+	}
+
+	/**
+	 * Turnstile, with the site's keys.
+	 *
+	 * @return Turnstile
+	 */
+	public function turnstile() {
+		return new Turnstile( $this->options );
+	}
+
+	/**
+	 * The fields every protected form adds: the traps, and Turnstile's widget
+	 * when it is on for the area. Integrations print this inside the form.
+	 *
+	 * @param string $area   An area.
+	 * @param string $action Turnstile's action name.
+	 * @return string HTML.
+	 */
+	public function form_fields( $area, $action = '' ) {
+		$html = $this->options->get( 'traps_enabled' ) ? Traps::fields() : '';
+		return $html . $this->turnstile()->widget( $area, $action );
+	}
+
+	/**
+	 * The protection fields a form sent back, for a Submission's tokens.
+	 *
+	 * @param array<string, mixed> $post The posted values ($_POST).
+	 * @return array<string, string>
+	 */
+	public static function request_tokens( array $post ) {
+		return array_merge( Traps::tokens( $post ), Turnstile::tokens( $post ) );
+	}
+
+	/**
+	 * The built-in checks, cheapest first: allowlist, rate limit, traps,
+	 * country, lists, content, then Turnstile (it calls Cloudflare). Later
+	 * steps add the Classifence API's checks after them.
+	 *
+	 * @param Check[] $checks Checks added before (none, normally).
+	 * @return Check[]
+	 */
+	public function default_checks( $checks ) {
+		$client = '' === $this->options->api_key() ? null : $this->client();
+		$own    = array(
+			new AllowlistCheck( $this->options ),
+			new RateLimitCheck( $this->options ),
+			new TrapCheck( $this->options ),
+			new CountryCheck( $this->options, new Resolver( new CountryDb( CountryDb::default_dir() ), $client ) ),
+			new ListCheck( $this->options ),
+			new ContentCheck( $this->options ),
+			new TurnstileCheck( $this->options, $this->turnstile() ),
+		);
+		return array_merge( $own, is_array( $checks ) ? $checks : array() );
+	}
+
+	/**
+	 * Download the country database now (scheduled when country rules are
+	 * switched on, and from the Countries tab).
+	 *
+	 * @return void
+	 */
+	public function update_countries() {
+		( new Updater() )->update( time() );
 	}
 
 	/**
@@ -185,11 +267,18 @@ class Plugin {
 	}
 
 	/**
-	 * The daily job: delete log entries older than the retention.
+	 * The daily job: delete log entries older than the retention, and keep the
+	 * country database current while country rules are on.
 	 *
 	 * @return void
 	 */
 	public function daily() {
 		Log::purge( (int) $this->options->get( 'log_retention_days' ) );
+		if ( 'off' !== $this->options->get( 'country_mode' ) ) {
+			$updater = new Updater();
+			if ( $updater->due( time() ) ) {
+				$updater->update( time() );
+			}
+		}
 	}
 }

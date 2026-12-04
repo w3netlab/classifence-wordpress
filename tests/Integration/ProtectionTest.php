@@ -1,0 +1,318 @@
+<?php
+/**
+ * P2's local protection on a real site.
+ *
+ * @package Classifence
+ */
+
+namespace Classifence\Tests\Integration;
+
+use Classifence\Admin\ProtectionTabs;
+use Classifence\Admin\SettingsPage;
+use Classifence\Country\CountryDb;
+use Classifence\Country\Updater;
+use Classifence\Log\Log;
+use Classifence\Options;
+use Classifence\Pipeline\Submission;
+use Classifence\Pipeline\Verdict;
+use Classifence\Plugin;
+use Classifence\Protection\LoginLockout;
+use Classifence\Protection\Turnstile;
+use Classifence\Tests\Fixtures\CountryCsv;
+use Classifence\Uninstaller;
+
+/**
+ * Login lockout, the country rule end to end, the download, the tabs and
+ * Turnstile's key test. Every HTTP request is answered by the test.
+ */
+class ProtectionTest extends TestCase {
+
+	/**
+	 * $_SERVER before the test.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private $server = array();
+
+	public function set_up() {
+		parent::set_up();
+		$this->server           = $_SERVER;
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.50';
+		delete_option( Options::TURNSTILE_SECRET_OPTION );
+	}
+
+	public function tear_down() {
+		$_SERVER = $this->server;
+		( new Updater() )->remove();
+		parent::tear_down();
+	}
+
+	/**
+	 * Save settings as the settings page would.
+	 *
+	 * @param array<string, mixed> $values Settings.
+	 * @return void
+	 */
+	private function settings( array $values ) {
+		update_option( Options::OPTION, array_merge( Options::defaults(), $values ) );
+		Plugin::instance()->options()->flush();
+	}
+
+	/**
+	 * The log's rows.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function log_rows() {
+		global $wpdb;
+		return (array) $wpdb->get_results( 'SELECT * FROM ' . Log::table() . ' ORDER BY id', ARRAY_A );
+	}
+
+	public function test_the_checks_run_cheapest_first() {
+		$this->assertSame(
+			array( 'allowlist', 'rate_limit', 'traps', 'country', 'lists', 'content', 'turnstile' ),
+			Plugin::instance()->pipeline()->check_ids()
+		);
+	}
+
+	public function test_failed_logins_lock_the_address_out_even_with_the_right_password() {
+		$this->settings( array( 'login_max_failures' => 3 ) );
+		self::factory()->user->create(
+			array(
+				'user_login' => 'editor1',
+				'user_pass'  => 'right-password-fixture',
+			)
+		);
+		for ( $i = 0; $i < 3; $i++ ) {
+			$this->assertWPError( wp_authenticate( 'editor1', 'wrong' ) );
+		}
+		$locked = wp_authenticate( 'editor1', 'right-password-fixture' );
+		$this->assertWPError( $locked );
+		$this->assertSame( LoginLockout::ERROR_CODE, $locked->get_error_code() );
+		$this->assertStringContainsString( '30 minutes', $locked->get_error_message() );
+
+		$rows = $this->log_rows();
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 'login_lockout', $rows[0]['reason'] );
+		$this->assertSame( 'editor1', json_decode( $rows[0]['details'], true )['username'] );
+		$this->assertSame( '203.0.113.50', $rows[0]['ip'] );
+
+		// Another address is not locked out.
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.51';
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'editor1', 'right-password-fixture' ) );
+	}
+
+	public function test_a_successful_login_clears_the_count() {
+		$this->settings( array( 'login_max_failures' => 3 ) );
+		self::factory()->user->create(
+			array(
+				'user_login' => 'author1',
+				'user_pass'  => 'right-password-fixture',
+			)
+		);
+		wp_authenticate( 'author1', 'wrong' );
+		wp_authenticate( 'author1', 'wrong' );
+		do_action( 'wp_login', 'author1', get_user_by( 'login', 'author1' ) );
+		wp_authenticate( 'author1', 'wrong' );
+		wp_authenticate( 'author1', 'wrong' );
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'author1', 'right-password-fixture' ) );
+	}
+
+	public function test_monitor_mode_and_the_allowlist_never_lock_anyone_out() {
+		self::factory()->user->create(
+			array(
+				'user_login' => 'admin2',
+				'user_pass'  => 'right-password-fixture',
+			)
+		);
+		$this->settings(
+			array(
+				'login_max_failures' => 2,
+				'monitor_mode'       => true,
+			)
+		);
+		wp_authenticate( 'admin2', 'wrong' );
+		wp_authenticate( 'admin2', 'wrong' );
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'admin2', 'right-password-fixture' ) );
+		$this->assertSame( '1', (string) $this->log_rows()[0]['monitored'] );
+
+		$this->settings(
+			array(
+				'login_max_failures' => 2,
+				'allowed_ips'        => '203.0.113.0/24',
+			)
+		);
+		wp_authenticate( 'admin2', 'wrong' );
+		wp_authenticate( 'admin2', 'wrong' );
+		wp_authenticate( 'admin2', 'wrong' );
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'admin2', 'right-password-fixture' ) );
+	}
+
+	/**
+	 * Answer DB-IP's download with the fixture, written where WordPress streams it.
+	 *
+	 * @param false|array<string, mixed> $pre  Short-circuit value.
+	 * @param array<string, mixed>       $args Request arguments.
+	 * @param string                     $url  URL.
+	 * @return array<string, mixed>
+	 */
+	public function fake_http( $pre, $args, $url ) {
+		if ( false !== strpos( $url, 'download.db-ip.com' ) && ! empty( $args['filename'] ) ) {
+			CountryCsv::write_gz( $args['filename'] );
+			$this->requests[] = array(
+				'url'  => $url,
+				'args' => $args,
+			);
+			return array(
+				'headers'  => array(),
+				'body'     => '',
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'cookies'  => array(),
+				'filename' => $args['filename'],
+			);
+		}
+		return parent::fake_http( $pre, $args, $url );
+	}
+
+	public function test_the_country_database_downloads_and_the_rule_blocks_end_to_end() {
+		add_filter( 'classifence_country_min_ranges', array( $this, 'one' ) );
+		$meta = ( new Updater() )->update( time() );
+		$this->assertSame( '', $meta['error'] );
+		$this->assertSame( gmdate( 'Y-m' ), $meta['release'] );
+		$this->assertStringContainsString( 'download.db-ip.com/free/dbip-country-lite-' . gmdate( 'Y-m' ) . '.csv.gz', $this->requests[0]['url'] );
+		$this->assertTrue( ( new CountryDb( CountryDb::default_dir() ) )->available() );
+		$this->assertFileExists( CountryDb::default_dir() . '/index.php' );
+
+		$this->settings(
+			array(
+				'country_mode' => 'allow',
+				'countries'    => array( 'IN' ),
+			)
+		);
+		$usa     = new Submission(
+			array(
+				'area'  => 'form',
+				'ip'    => '8.8.8.8',
+				'email' => 'someone@example.com',
+			)
+		);
+		$verdict = Plugin::instance()->pipeline()->run( $usa );
+		$this->assertSame( Verdict::BLOCK, $verdict->action );
+		$this->assertSame( 'country', $verdict->reason );
+		$this->assertSame( array( 'country' => 'US' ), json_decode( $this->log_rows()[0]['details'], true ) );
+
+		$india = new Submission(
+			array(
+				'area' => 'form',
+				'ip'   => '49.36.0.9',
+			)
+		);
+		$this->assertSame( Verdict::ALLOW, Plugin::instance()->pipeline()->run( $india )->action );
+	}
+
+	public function test_switching_country_rules_on_schedules_the_download() {
+		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
+		( new ProtectionTabs( Plugin::instance()->options() ) )->register();
+		$this->settings( array( 'country_mode' => 'allow' ) );
+		$this->assertIsInt( wp_next_scheduled( Updater::UPDATE_ACTION ) );
+		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
+	}
+
+	public function test_the_tabs_render_for_an_administrator() {
+		$this->as_admin();
+		$tabs = new ProtectionTabs( Plugin::instance()->options() );
+		$tabs->register();
+		$page = new SettingsPage( Plugin::instance()->options() );
+		$want = array(
+			'protection' => array( '[rate_limit_max]', '[login_max_failures]', '[traps_enabled]', '[bypass_users]' ),
+			'countries'  => array( 'value="IN"', 'value="XK"', 'classifence-country-filter', 'Not downloaded yet', 'IP Geolocation by DB-IP' ),
+			'rules'      => array( '[blocked_domains]', '[allowed_ips]', '[msg_country]', '[block_plus_alias]' ),
+			'turnstile'  => array( '[turnstile_site_key]', 'classifence_turnstile_secret', 'Save both keys first' ),
+		);
+		foreach ( $want as $tab => $needles ) {
+			$_GET['tab'] = $tab;
+			ob_start();
+			$page->render();
+			$html = (string) ob_get_clean();
+			foreach ( $needles as $needle ) {
+				$this->assertStringContainsString( $needle, $html, "{$tab}: {$needle}" );
+			}
+			$this->assertStringContainsString( 'name="classifence_settings[_tab]" value="' . $tab . '"', $html );
+		}
+		unset( $_GET['tab'] );
+		remove_all_filters( 'classifence_settings_tabs' );
+	}
+
+	public function test_the_turnstile_secret_is_checked_kept_private_and_tested() {
+		$this->as_admin();
+		$tabs = new ProtectionTabs( Plugin::instance()->options() );
+		$this->assertSame( 'secret_invalid', $tabs->save_secret( 'short' ) );
+		$this->assertSame( 'secret_saved', $tabs->save_secret( ' 0x4AAAAAAAsecret-fixture ' ) );
+		global $wpdb;
+		$this->assertContains( $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Options::TURNSTILE_SECRET_OPTION ) ), array( 'no', 'off' ) );
+
+		$this->settings( array( 'turnstile_site_key' => '0x4AAAAAAAsite-fixture' ) );
+		$this->assertTrue( ( new Turnstile( Plugin::instance()->options() ) )->configured() );
+
+		$this->answer = array( 200, '{"success":true}' );
+		$this->assertSame( 'turnstile_passed', $tabs->test_turnstile( 'token-fixture' ) );
+		$this->assertSame( Turnstile::VERIFY_URL, end( $this->requests )['url'] );
+		$this->assertSame( '0x4AAAAAAAsecret-fixture', end( $this->requests )['args']['body']['secret'] );
+
+		$this->answer = array( 200, '{"success":false,"error-codes":["invalid-input-secret"]}' );
+		$this->assertSame( 'turnstile_failed', $tabs->test_turnstile( 'token-fixture' ) );
+		$this->assertSame( 'turnstile_missing', $tabs->test_turnstile( '' ) );
+	}
+
+	public function test_form_fields_hold_the_traps_and_the_widget_where_it_is_on() {
+		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAAsecret-fixture', false );
+		$this->settings( array( 'turnstile_site_key' => '0x4AAAAAAAsite-fixture' ) );
+		$html = Plugin::instance()->form_fields( 'comment' );
+		$this->assertStringContainsString( 'name="classifence_hp"', $html );
+		$this->assertStringContainsString( 'data-sitekey="0x4AAAAAAAsite-fixture"', $html );
+		$this->assertTrue( wp_script_is( 'classifence-turnstile', 'enqueued' ) );
+		$this->assertStringNotContainsString( 'classifence-turnstile', Plugin::instance()->form_fields( 'login' ), 'Login is not in the default areas.' );
+
+		$tokens = Plugin::request_tokens(
+			array(
+				'classifence_hp'        => '',
+				'classifence_ts'        => '1800000000.abc',
+				'cf-turnstile-response' => 'tok',
+				'other'                 => 'ignored',
+			)
+		);
+		$this->assertSame( array( 'classifence_hp', 'classifence_ts', 'cf-turnstile-response' ), array_keys( $tokens ) );
+	}
+
+	public function test_a_broken_download_never_becomes_the_database() {
+		$meta = ( new Updater() )->update( time() );
+		$this->assertStringContainsString( 'looks incomplete', $meta['error'] );
+		$this->assertFalse( ( new CountryDb( CountryDb::default_dir() ) )->available() );
+	}
+
+	/**
+	 * The fixture's six ranges are enough in these tests.
+	 *
+	 * @return int
+	 */
+	public function one() {
+		return 1;
+	}
+
+	public function test_uninstall_also_removes_the_secret_and_the_country_files() {
+		add_filter( 'classifence_country_min_ranges', array( $this, 'one' ) );
+		( new Updater() )->update( time() );
+		$this->assertTrue( ( new CountryDb( CountryDb::default_dir() ) )->available() );
+		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAAsecret-fixture', false );
+		update_option( Options::OPTION, array( 'delete_data_on_uninstall' => true ) );
+		$this->assertTrue( Uninstaller::run() );
+		$this->assertFalse( get_option( Options::TURNSTILE_SECRET_OPTION ) );
+		$this->assertFalse( ( new CountryDb( CountryDb::default_dir() ) )->available() );
+		$this->assertSame( array(), CountryDb::meta() );
+		$this->assertDirectoryDoesNotExist( CountryDb::default_dir() );
+		Log::install();
+	}
+}

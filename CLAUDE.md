@@ -45,7 +45,25 @@ PHPCS's PHPCompatibilityWP checks this.
 - `src/Log/Log.php`: the `{prefix}classifence_log` table (stopped
   submissions, excerpt 1,000 chars, retention days, 100,000 rows max);
   bump `DB_VERSION` when the table changes (`maybe_upgrade` reruns dbDelta).
+- `src/Checks/`: the built-in checks, registered by `Plugin::default_checks()`
+  in this order (cheapest first): allowlist, rate_limit, traps, country, lists,
+  content, turnstile (it calls Cloudflare, so it runs last). Integrations print
+  `Plugin::form_fields( $area )` (trap fields + Turnstile widget) in each form
+  and pass `Plugin::request_tokens( $_POST )` as the Submission's tokens.
+- `src/Protection/`: `Counter` (attempts and blocks in transients, hashed
+  keys), `Traps` (hidden field + HMAC-signed time stamp), `Turnstile` (site's
+  own keys; secret in `classifence_turnstile_secret` or the
+  `CLASSIFENCE_TURNSTILE_SECRET_KEY` constant; Cloudflare unreachable lets
+  visitors through), `LoginLockout` (per address only, on `authenticate`).
+- `src/Country/`: DB-IP Lite's country CSV downloaded monthly (only while a
+  country rule is on) and built by `Builder` into two binary files in
+  uploads/classifence (16-byte header, sorted fixed-size ranges, binary search,
+  64 KB write batches: one write per range took ten minutes on a Docker bind
+  mount); `Resolver` falls back to the API's /v1/ip/lookup (cached a day)
+  until the files exist; an unknown country is never blocked. Keep the DB-IP
+  attribution on the Countries tab and in readme.txt.
 - `src/Privacy.php`, `src/Admin/SiteHealth.php`, `src/Admin/SettingsPage.php`,
+  `src/Admin/ProtectionTabs.php` (Protection, Countries, Rules, Turnstile),
   `src/Uninstaller.php` (+ `uninstall.php`; deletes data only when asked).
 
 ## Commands (PowerShell 7, from the repository root)
@@ -71,6 +89,9 @@ npm run plugin-check   # WordPress.org's Plugin Check, inside wp-env
 - Fake every HTTP call: `pre_http_request` (integration, see
   `tests/Integration/TestCase.php`) or Brain Monkey (unit). Never call the real
   API, Cloudflare or DB-IP from tests; fixture keys only.
+- Plugin Check flags Cloudflare's Turnstile URLs as OffloadedContent; they
+  carry a `phpcs:ignore` with the reason (a documented service's required
+  script, guideline 8). Do not add such ignores for anything else.
 - `phpcbf` (`composer fix`) also applies WordPress's capital_P_dangit to strings:
   check that it did not change identifiers such as `'wordpress'`.
 

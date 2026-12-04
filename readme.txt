@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, disposable email, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,9 +20,13 @@ Classifence protects your site's forms in two layers.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
-This is an early development version; protection for each form arrives in the next versions.
+This is an early development version: the protection rules are ready, and the forms they protect (comments, login, registration, contact form plugins) are connected in the next versions. Login lockout already works.
 
 == External services ==
+
+This plugin can connect to three services. Each is used only for the feature you turn on.
+
+**Classifence API**
 
 This plugin connects to the Classifence API (https://api.classifence.com), run by W3NetLab Innovations, only when you have entered a Classifence API key.
 
@@ -31,6 +35,21 @@ This plugin connects to the Classifence API (https://api.classifence.com), run b
 
 Classifence terms: https://classifence.com/terms
 Classifence privacy policy: https://classifence.com/privacy
+
+* While the country database is not downloaded yet and an API key is set, a visitor's IP address is sent to the API to find their country, for the country rule; the answer is remembered on the site for a day.
+
+**DB-IP (country database)**
+
+Only while a country rule is on, the plugin downloads DB-IP's free country database once a month from https://download.db-ip.com (about 5 MB) and stores it in wp-content/uploads/classifence. Nothing about your site or visitors is sent; country lookups then happen on your site. IP Geolocation by DB-IP (https://db-ip.com), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+DB-IP terms and licence: https://db-ip.com/db/lite.php
+
+**Cloudflare Turnstile**
+
+Only when you enter Turnstile keys and turn it on for a form, the form loads Cloudflare's script from https://challenges.cloudflare.com, which checks the visitor's browser, and the plugin sends the check's token and the visitor's IP address to Cloudflare to verify it when the form is sent.
+
+Cloudflare Turnstile privacy addendum: https://www.cloudflare.com/turnstile-privacy-policy/
+Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
 
 == Frequently Asked Questions ==
 
@@ -46,7 +65,14 @@ In Classifence → Connection, or in wp-config.php: `define( 'CLASSIFENCE_API_KE
 
 Choose that in Classifence → General, so the plugin sees each visitor's real address. Site Health tells you when the setting does not match how requests arrive.
 
+= Can I accept visitors from my own country only? =
+
+Yes. In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
+
 == Changelog ==
+
+= 0.2.0 =
+* Local protection: country rules from DB-IP's free database (updated monthly, looked up on the site), a rate limit per address, login lockout after failed logins, hidden bot traps with a time check, Cloudflare Turnstile with a key test, block lists and allowlists for addresses, emails, domains and words, a link limit, plus-address and suspicious Gmail rules, and your own messages for visitors.
 
 = 0.1.0 =
 * Foundation: settings, API key and connection test, monitor mode, visitor address detection behind Cloudflare and proxies, the activity log with WordPress's privacy export and erasure, and Site Health checks.

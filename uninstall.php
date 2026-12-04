@@ -11,6 +11,10 @@ require_once __DIR__ . '/src/Options.php';
 require_once __DIR__ . '/src/Connection.php';
 require_once __DIR__ . '/src/Plugin.php';
 require_once __DIR__ . '/src/Log/Log.php';
+require_once __DIR__ . '/src/Net/IpRange.php';
+require_once __DIR__ . '/src/Country/CountryDb.php';
+require_once __DIR__ . '/src/Country/Builder.php';
+require_once __DIR__ . '/src/Country/Updater.php';
 require_once __DIR__ . '/src/Uninstaller.php';
 
 if ( is_multisite() ) {

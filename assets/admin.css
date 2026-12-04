@@ -46,3 +46,37 @@
 	border-left: 4px solid #dba617;
 	background: #fcf9e8;
 }
+
+.classifence .classifence-countries {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 2px 16px;
+	max-height: 320px;
+	overflow-y: auto;
+	padding: 8px 12px;
+	border: 1px solid #c3c4c7;
+	background: #fff;
+}
+
+.classifence .classifence-countries label[hidden] {
+	display: none;
+}
+
+.classifence .classifence-code {
+	color: #646970;
+	font-size: 11px;
+}
+
+.classifence .classifence-area {
+	display: inline-block;
+	margin-right: 16px;
+}
+
+.classifence .classifence-inline {
+	display: inline-block;
+	margin-top: 8px;
+}
+
+.classifence .classifence-turnstile-problem {
+	color: #b32d2e;
+}

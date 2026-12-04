@@ -93,6 +93,16 @@ class Client {
 	}
 
 	/**
+	 * POST /v1/ip/lookup: an address's location (uses the IP product's quota).
+	 *
+	 * @param string $ip The address.
+	 * @return Response
+	 */
+	public function ip_lookup( $ip ) {
+		return $this->request( 'POST', '/v1/ip/lookup', array( 'ip' => (string) $ip ), self::visitor_timeout() );
+	}
+
+	/**
 	 * POST /v1/feedback: report a domain judged wrongly.
 	 *
 	 * @param string $domain   The domain.

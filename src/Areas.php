@@ -1,0 +1,47 @@
+<?php
+/**
+ * The places a submission can come from.
+ *
+ * @package Classifence
+ */
+
+namespace Classifence;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Areas let a rule apply to some places only: country rules for contact
+ * forms but not logins, Turnstile on registration only, and so on.
+ */
+class Areas {
+
+	const LOGIN         = 'login';
+	const REGISTER      = 'register';
+	const LOST_PASSWORD = 'lost_password';
+	const COMMENT       = 'comment';
+	const FORM          = 'form';
+
+	/**
+	 * Every area: slug => label.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function all() {
+		return array(
+			self::LOGIN         => __( 'Login', 'classifence' ),
+			self::REGISTER      => __( 'Registration', 'classifence' ),
+			self::LOST_PASSWORD => __( 'Lost password', 'classifence' ),
+			self::COMMENT       => __( 'Comments', 'classifence' ),
+			self::FORM          => __( 'Contact forms', 'classifence' ),
+		);
+	}
+
+	/**
+	 * The area slugs.
+	 *
+	 * @return string[]
+	 */
+	public static function slugs() {
+		return array( self::LOGIN, self::REGISTER, self::LOST_PASSWORD, self::COMMENT, self::FORM );
+	}
+}

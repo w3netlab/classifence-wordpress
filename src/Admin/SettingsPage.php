@@ -217,6 +217,12 @@ class SettingsPage {
 			'key_locked'  => array( 'error', __( 'The key is set in wp-config.php (CLASSIFENCE_API_KEY); change it there.', 'classifence' ) ),
 			'tested'      => array( 'info', __( 'Connection tested. The result is below.', 'classifence' ) ),
 		);
+		/**
+		 * More notices for the settings page: code => array( type, text ).
+		 *
+		 * @param array<string, array{0: string, 1: string}> $messages The notices.
+		 */
+		$messages = (array) apply_filters( 'classifence_settings_notices', $messages );
 		if ( isset( $messages[ $code ] ) ) {
 			printf( '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>', esc_attr( $messages[ $code ][0] ), esc_html( $messages[ $code ][1] ) );
 		}
