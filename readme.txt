@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, disposable email, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ Classifence protects your site's forms in two layers.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
-This is an early development version: the protection rules are ready, and the forms they protect (comments, login, registration, contact form plugins) are connected in the next versions. Login lockout already works.
+This is an early development version. It protects WordPress comments, login, registration and lost password, and WooCommerce's My Account forms; contact form plugins come next.
 
 == External services ==
 
@@ -70,6 +70,9 @@ Choose that in Classifence → General, so the plugin sees each visitor's real a
 Yes. In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
 
 == Changelog ==
+
+= 0.3.0 =
+* Protects WordPress's comments, login, registration and lost password forms, and WooCommerce's My Account login, registration and lost password forms. Caught comments go to the Spam folder (or are refused, if you choose); accounts created at WooCommerce checkout are never checked. A Forms tab switches each form on or off and can remove the comment form's website field.
 
 = 0.2.0 =
 * Local protection: country rules from DB-IP's free database (updated monthly, looked up on the site), a rate limit per address, login lockout after failed logins, hidden bot traps with a time check, Cloudflare Turnstile with a key test, block lists and allowlists for addresses, emails, domains and words, a link limit, plus-address and suspicious Gmail rules, and your own messages for visitors.

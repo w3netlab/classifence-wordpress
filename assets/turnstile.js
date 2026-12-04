@@ -36,6 +36,8 @@
 		box.setAttribute( 'data-rendered', '1' );
 		var note = document.createElement( 'p' );
 		note.className = 'classifence-turnstile-problem';
+		note.style.color = '#b32d2e';
+		note.style.margin = '4px 0 8px';
 		note.setAttribute( 'role', 'alert' );
 		note.hidden = true;
 		box.parentNode.insertBefore( note, box.nextSibling );

@@ -1,0 +1,365 @@
+<?php
+/**
+ * WordPress's and WooCommerce's forms.
+ *
+ * @package Classifence
+ */
+
+namespace Classifence\Tests\Integration;
+
+use Classifence\Admin\ProtectionTabs;
+use Classifence\Admin\SettingsPage;
+use Classifence\Integrations\Comments;
+use Classifence\Log\Log;
+use Classifence\Options;
+use Classifence\Plugin;
+use Classifence\Protection\Traps;
+use Classifence\Protection\Turnstile;
+
+/**
+ * Each form with the plugin's checks: the fields are printed, a caught
+ * submission is refused or sent to Spam, and other ways in (pingbacks,
+ * XML-RPC, WooCommerce checkout) are left alone.
+ */
+class FormsTest extends TestCase {
+
+	/**
+	 * Globals before the test.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private $saved = array();
+
+	public function set_up() {
+		parent::set_up();
+		$this->saved = array(
+			'server'  => $_SERVER,
+			'post'    => $_POST,
+			'pagenow' => isset( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : null,
+		);
+		// An address per test: attempt counters never carry over.
+		$_SERVER['REMOTE_ADDR'] = '198.51.100.' . wp_rand( 1, 254 );
+		// WordPress's own flood check would stop the second quick comment first.
+		add_filter( 'comment_flood_filter', '__return_false' );
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST                     = array();
+		delete_option( Options::TURNSTILE_SECRET_OPTION );
+	}
+
+	public function tear_down() {
+		$_SERVER            = $this->saved['server'];
+		$_POST              = $this->saved['post'];
+		$GLOBALS['pagenow'] = $this->saved['pagenow'];
+		parent::tear_down();
+	}
+
+	/**
+	 * Save settings.
+	 *
+	 * @param array<string, mixed> $values Settings.
+	 * @return void
+	 */
+	private function settings( array $values ) {
+		update_option( Options::OPTION, array_merge( Options::defaults(), $values ) );
+		Plugin::instance()->options()->flush();
+	}
+
+	/**
+	 * The log's reasons.
+	 *
+	 * @return string[]
+	 */
+	private function logged() {
+		global $wpdb;
+		return array_map( 'strval', (array) $wpdb->get_col( 'SELECT reason FROM ' . Log::table() . ' ORDER BY id' ) );
+	}
+
+	/**
+	 * Post a comment as the comment form does.
+	 *
+	 * @param array<string, string> $post   Extra posted fields.
+	 * @param array<string, mixed>  $fields Comment fields over the defaults.
+	 * @return int|false|\WP_Error
+	 */
+	private function comment( array $post = array(), array $fields = array() ) {
+		$post_id = self::factory()->post->create();
+		$_POST   = array_merge(
+			array(
+				'comment_post_ID' => (string) $post_id,
+				Traps::TIMESTAMP  => Traps::stamp( time() - 30 ),
+				Traps::HONEYPOT   => '',
+			),
+			$post
+		);
+		return wp_new_comment(
+			array_merge(
+				array(
+					'comment_post_ID'      => $post_id,
+					'comment_author'       => 'A Reader',
+					'comment_author_email' => 'reader@example.com',
+					'comment_author_url'   => '',
+					'comment_content'      => 'Thanks for the article. ' . wp_generate_password( 8, false ),
+					'comment_type'         => 'comment',
+				),
+				$fields
+			),
+			true
+		);
+	}
+
+	public function test_the_comment_form_gets_the_fields_before_its_button() {
+		$html = apply_filters( 'comment_form_submit_field', '<p class="form-submit">BUTTON</p>', array() );
+		$this->assertStringContainsString( 'name="classifence_hp"', $html );
+		$this->assertLessThan( strpos( $html, 'BUTTON' ), strpos( $html, 'classifence_hp' ) );
+	}
+
+	public function test_a_clean_comment_is_left_to_wordpress() {
+		$id = $this->comment();
+		$this->assertIsInt( $id );
+		$this->assertNotSame( 'spam', get_comment( $id )->comment_approved );
+		$this->assertSame( array(), $this->logged() );
+	}
+
+	public function test_a_bot_comment_goes_to_spam() {
+		$id = $this->comment( array( Traps::HONEYPOT => 'https://spam.example' ) );
+		$this->assertIsInt( $id );
+		$this->assertSame( 'spam', get_comment( $id )->comment_approved );
+		$this->assertSame( array( 'honeypot' ), $this->logged() );
+	}
+
+	public function test_blocked_words_go_to_spam_or_are_refused_as_set() {
+		$this->settings( array( 'blocked_keywords' => 'cheap pills' ) );
+		$id = $this->comment( array(), array( 'comment_content' => 'Buy CHEAP pills now' ) );
+		$this->assertSame( 'spam', get_comment( $id )->comment_approved );
+
+		$this->settings(
+			array(
+				'blocked_keywords' => 'cheap pills',
+				'comment_caught'   => 'refuse',
+			)
+		);
+		$refused = $this->comment( array(), array( 'comment_content' => 'Buy CHEAP pills again' ) );
+		$this->assertWPError( $refused );
+		$this->assertSame( 'classifence_blocked', $refused->get_error_code() );
+	}
+
+	public function test_a_comment_is_checked_once_although_wordpress_asks_twice() {
+		$runs = 0;
+		add_filter(
+			'classifence_checks',
+			static function ( $checks ) use ( &$runs ) {
+				++$runs;
+				return $checks;
+			}
+		);
+		$this->assertIsInt( $this->comment() );
+		$this->assertSame( 1, $runs );
+	}
+
+	public function test_the_rate_limit_refuses_with_its_message() {
+		$this->settings( array( 'rate_limit_max' => 1 ) );
+		$this->assertIsInt( $this->comment() );
+		$second = $this->comment();
+		$this->assertWPError( $second );
+		$this->assertStringContainsString( 'Too many attempts', $second->get_error_message() );
+	}
+
+	public function test_pingbacks_and_comments_not_from_the_form_are_left_alone() {
+		$id = $this->comment( array( Traps::HONEYPOT => 'filled' ), array( 'comment_type' => 'pingback' ) );
+		$this->assertNotSame( 'spam', get_comment( $id )->comment_approved );
+
+		$post_id = self::factory()->post->create();
+		$_POST   = array( Traps::HONEYPOT => 'filled' );
+		$id      = wp_new_comment(
+			array(
+				'comment_post_ID'      => $post_id,
+				'comment_author'       => 'Code',
+				'comment_author_email' => 'code@example.com',
+				'comment_author_url'   => '',
+				'comment_content'      => 'Added by code',
+				'comment_type'         => 'comment',
+			),
+			true
+		);
+		$this->assertNotSame( 'spam', get_comment( $id )->comment_approved );
+	}
+
+	public function test_comment_statuses_for_each_verdict() {
+		$comments = new Comments( Plugin::instance() );
+		$this->assertSame( 1, $comments->status( \Classifence\Pipeline\Verdict::allow(), 1 ) );
+		$this->assertSame( 0, $comments->status( new \Classifence\Pipeline\Verdict( 'hold', 'x' ), 1 ) );
+		$this->assertSame( 'spam', $comments->status( new \Classifence\Pipeline\Verdict( 'spam', 'x' ), 1 ) );
+		$this->assertSame( 'spam', $comments->status( \Classifence\Pipeline\Verdict::block( 'blocked_domain', 'No.' ), 1 ) );
+		foreach ( Comments::REFUSE_REASONS as $reason ) {
+			$this->assertWPError( $comments->status( \Classifence\Pipeline\Verdict::block( $reason, 'No.' ), 1 ), $reason );
+		}
+	}
+
+	public function test_the_website_field_can_be_removed() {
+		$this->settings( array( 'comment_remove_url' => true ) );
+		$comments = new Comments( Plugin::instance() );
+		$this->assertSame(
+			array( 'author' => 'a' ),
+			$comments->remove_url_field(
+				array(
+					'author' => 'a',
+					'url'    => 'u',
+				)
+			)
+		);
+	}
+
+	/**
+	 * A user to log in as.
+	 *
+	 * @return void
+	 */
+	private function login_form_post() {
+		self::factory()->user->create(
+			array(
+				'user_login' => 'reader1',
+				'user_pass'  => 'right-password-fixture',
+			)
+		);
+		$GLOBALS['pagenow'] = 'wp-login.php';
+		$_POST['log']       = 'reader1';
+	}
+
+	public function test_a_login_from_the_form_is_checked_even_with_the_right_password() {
+		$this->login_form_post();
+		$_POST[ Traps::HONEYPOT ] = 'bot';
+		$result                   = wp_authenticate( 'reader1', 'right-password-fixture' );
+		$this->assertWPError( $result );
+		$this->assertSame( 'classifence_blocked', $result->get_error_code() );
+
+		$_POST[ Traps::HONEYPOT ] = '';
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'reader1', 'right-password-fixture' ) );
+	}
+
+	public function test_logins_without_a_form_are_left_alone() {
+		$this->login_form_post();
+		$GLOBALS['pagenow']       = 'xmlrpc.php';
+		$_POST[ Traps::HONEYPOT ] = 'bot';
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'reader1', 'right-password-fixture' ) );
+	}
+
+	public function test_a_login_sent_at_once_by_a_password_manager_passes() {
+		$this->login_form_post();
+		$_POST[ Traps::TIMESTAMP ] = Traps::stamp( time() );
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'reader1', 'right-password-fixture' ) );
+	}
+
+	public function test_turnstile_on_login() {
+		$this->login_form_post();
+		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAAsecret-fixture', false );
+		$this->settings(
+			array(
+				'turnstile_site_key' => '0x4AAAAAAAsite-fixture',
+				'turnstile_areas'    => array( 'login' ),
+			)
+		);
+		$this->assertSame( 'turnstile_missing', $this->login_error_reason() );
+
+		$_POST[ Turnstile::TOKEN ] = 'token-fixture';
+		$this->answer              = array( 200, '{"success":true}' );
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'reader1', 'right-password-fixture' ) );
+
+		ob_start();
+		do_action( 'login_form' );
+		$this->assertStringContainsString( 'data-sitekey="0x4AAAAAAAsite-fixture"', (string) ob_get_clean() );
+		$this->assertStringContainsString( 'classifence-turnstile', apply_filters( 'login_form_middle', '', array() ) );
+	}
+
+	/**
+	 * Log in with the right password; the reason Classifence logged, if refused.
+	 *
+	 * @return string
+	 */
+	private function login_error_reason() {
+		$result = wp_authenticate( 'reader1', 'right-password-fixture' );
+		$this->assertWPError( $result );
+		$reasons = $this->logged();
+		return (string) end( $reasons );
+	}
+
+	public function test_registration() {
+		$this->settings( array( 'blocked_domains' => 'spam.example' ) );
+		$errors = apply_filters( 'registration_errors', new \WP_Error(), 'newbie', 'newbie@mail.spam.example' );
+		$this->assertSame( array( 'classifence_blocked' ), $errors->get_error_codes() );
+
+		$clean = apply_filters( 'registration_errors', new \WP_Error(), 'newbie', 'newbie@example.com' );
+		$this->assertFalse( $clean->has_errors() );
+
+		// A form WordPress refuses anyway is not checked.
+		$taken = new \WP_Error( 'username_exists', 'Taken.' );
+		$this->assertSame( array( 'username_exists' ), apply_filters( 'registration_errors', $taken, 'admin', 'x@mail.spam.example' )->get_error_codes() );
+
+		ob_start();
+		do_action( 'register_form' );
+		$this->assertStringContainsString( 'classifence_hp', (string) ob_get_clean() );
+	}
+
+	public function test_woocommerce_registration_only_from_my_account() {
+		$this->settings( array( 'blocked_domains' => 'spam.example' ) );
+		$checkout = apply_filters( 'woocommerce_registration_errors', new \WP_Error(), '', 'buyer@spam.example' );
+		$this->assertFalse( $checkout->has_errors(), 'Checkout accounts are never refused.' );
+
+		$_POST['woocommerce-register-nonce'] = 'nonce';
+		$my_account                          = apply_filters( 'woocommerce_registration_errors', new \WP_Error(), '', 'buyer@spam.example' );
+		$this->assertSame( array( 'classifence_blocked' ), $my_account->get_error_codes() );
+		$this->assertSame( 'woocommerce', $this->integration_logged() );
+	}
+
+	/**
+	 * The integration of the last log entry.
+	 *
+	 * @return string
+	 */
+	private function integration_logged() {
+		global $wpdb;
+		return (string) $wpdb->get_var( 'SELECT integration FROM ' . Log::table() . ' ORDER BY id DESC LIMIT 1' );
+	}
+
+	public function test_lost_password() {
+		$GLOBALS['pagenow']       = 'wp-login.php';
+		$_POST['user_login']      = 'someone@example.com';
+		$_POST[ Traps::HONEYPOT ] = 'bot';
+		$errors                   = new \WP_Error();
+		do_action( 'lostpassword_post', $errors, false );
+		$this->assertSame( array( 'classifence_blocked' ), $errors->get_error_codes() );
+
+		// The same request from elsewhere (an administrator's reset link): left alone.
+		$GLOBALS['pagenow'] = 'users.php';
+		$errors             = new \WP_Error();
+		do_action( 'lostpassword_post', $errors, false );
+		$this->assertFalse( $errors->has_errors() );
+
+		ob_start();
+		do_action( 'lostpassword_form' );
+		do_action( 'woocommerce_lostpassword_form' );
+		$this->assertSame( 2, substr_count( (string) ob_get_clean(), 'classifence_hp' ) );
+	}
+
+	public function test_switching_a_form_off() {
+		$this->settings( array( 'protect_register' => false ) );
+		$_POST[ Traps::HONEYPOT ] = 'bot';
+		$registration             = new \Classifence\Integrations\Registration( Plugin::instance() );
+		remove_all_filters( 'registration_errors' );
+		$registration->register();
+		$this->assertFalse( apply_filters( 'registration_errors', new \WP_Error(), 'n', 'n@example.com' )->has_errors() );
+	}
+
+	public function test_the_forms_tab_renders() {
+		$this->as_admin();
+		( new ProtectionTabs( Plugin::instance()->options() ) )->register();
+		$_GET['tab'] = 'forms';
+		ob_start();
+		( new SettingsPage( Plugin::instance()->options() ) )->render();
+		$html = (string) ob_get_clean();
+		unset( $_GET['tab'] );
+		remove_all_filters( 'classifence_settings_tabs' );
+		foreach ( array( '[protect_comments]', '[protect_login]', '[protect_register]', '[protect_lost_password]', '[protect_woocommerce]', '[comment_caught]', '[comment_remove_url]', 'WooCommerce is not active' ) as $needle ) {
+			$this->assertStringContainsString( $needle, $html, $needle );
+		}
+	}
+}
