@@ -83,6 +83,17 @@ class IpRange {
 	}
 
 	/**
+	 * An address as bytes, for comparing and storing: 4 for IPv4 (also when
+	 * written as IPv4-mapped IPv6), 16 for IPv6. Bytes compare in address order.
+	 *
+	 * @param string $ip The address.
+	 * @return string|null Null when it is not an address.
+	 */
+	public static function pack( $ip ) {
+		return self::packed( $ip );
+	}
+
+	/**
 	 * An address as bytes: 4 for IPv4 (also when written as IPv4-mapped IPv6),
 	 * 16 for IPv6.
 	 *

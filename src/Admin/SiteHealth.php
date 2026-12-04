@@ -8,6 +8,8 @@
 namespace Classifence\Admin;
 
 use Classifence\Connection;
+use Classifence\Country\CountryDb;
+use Classifence\Protection\Turnstile;
 use Classifence\Log\Log;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
@@ -145,8 +147,9 @@ class SiteHealth {
 	 * @return array<string, mixed>
 	 */
 	public function add_info( $info ) {
-		$status = Connection::status();
-		$plans  = array();
+		$status  = Connection::status();
+		$country = CountryDb::meta();
+		$plans   = array();
 		foreach ( isset( $status['products'] ) && is_array( $status['products'] ) ? $status['products'] : array() as $product => $item ) {
 			$plans[] = $product . ': ' . ( isset( $item['tier'] ) ? $item['tier'] : '?' );
 		}
@@ -184,6 +187,14 @@ class SiteHealth {
 				'db'         => array(
 					'label' => __( 'Database version', 'classifence' ),
 					'value' => (string) get_option( Log::DB_VERSION_OPTION, '' ),
+				),
+				'countries'  => array(
+					'label' => __( 'Country rule and database', 'classifence' ),
+					'value' => (string) $this->options->get( 'country_mode' ) . ', ' . ( isset( $country['release'] ) ? 'DB-IP Lite ' . $country['release'] : 'not downloaded' ) . ( empty( $country['error'] ) ? '' : ' (last download failed)' ),
+				),
+				'turnstile'  => array(
+					'label' => __( 'Turnstile', 'classifence' ),
+					'value' => ( new Turnstile( $this->options ) )->configured() ? 'on: ' . implode( ', ', $this->options->strings( 'turnstile_areas' ) ) : 'off',
 				),
 			),
 		);

@@ -7,6 +7,8 @@
 
 namespace Classifence;
 
+use Classifence\Country\CountryDb;
+use Classifence\Country\Updater;
 use Classifence\Log\Log;
 
 defined( 'ABSPATH' ) || exit;
@@ -32,6 +34,14 @@ class Uninstaller {
 		delete_option( Options::OPTION );
 		delete_option( Options::KEY_OPTION );
 		delete_option( Connection::OPTION );
+		delete_option( Options::TURNSTILE_SECRET_OPTION );
+		( new Updater() )->remove();
+		$dir = CountryDb::default_dir();
+		wp_delete_file( $dir . '/index.php' );
+		if ( is_dir( $dir ) ) {
+			@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- only an empty folder of our own; anything else left in it stays.
+		}
+		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
 		wp_clear_scheduled_hook( Plugin::CRON_DAILY );
 		return true;
 	}

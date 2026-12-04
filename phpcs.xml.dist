@@ -61,6 +61,9 @@
 	<rule ref="Generic.Commenting.DocComment.MissingShort">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
 	<rule ref="WordPress.PHP.DevelopmentFunctions">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>

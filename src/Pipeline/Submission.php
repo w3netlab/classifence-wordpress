@@ -79,11 +79,26 @@ class Submission {
 	public $user_id;
 
 	/**
+	 * The protection fields the form sent back: the trap fields and the
+	 * Turnstile token (Traps::tokens(), Turnstile::tokens()).
+	 *
+	 * @var array<string, string>
+	 */
+	public $tokens = array();
+
+	/**
 	 * Create a submission.
 	 *
-	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id.
+	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id, tokens.
 	 */
 	public function __construct( array $fields ) {
+		if ( isset( $fields['tokens'] ) && is_array( $fields['tokens'] ) ) {
+			foreach ( $fields['tokens'] as $name => $value ) {
+				if ( is_string( $name ) && is_string( $value ) ) {
+					$this->tokens[ $name ] = $value;
+				}
+			}
+		}
 		$this->area        = self::text( $fields, 'area', 'form' );
 		$this->integration = self::text( $fields, 'integration', 'core' );
 		$this->form_id     = self::text( $fields, 'form_id' );
@@ -93,6 +108,16 @@ class Submission {
 		$this->subject     = self::text( $fields, 'subject' );
 		$this->message     = self::text( $fields, 'message' );
 		$this->user_id     = isset( $fields['user_id'] ) ? (int) $fields['user_id'] : 0;
+	}
+
+	/**
+	 * A token the form sent back, or null when the form did not have it.
+	 *
+	 * @param string $name The field name.
+	 * @return string|null
+	 */
+	public function token( $name ) {
+		return isset( $this->tokens[ $name ] ) ? $this->tokens[ $name ] : null;
 	}
 
 	/**

@@ -1,0 +1,186 @@
+<?php
+/**
+ * Cloudflare Turnstile, with the site's own free keys.
+ *
+ * @package Classifence
+ */
+
+namespace Classifence\Protection;
+
+use Classifence\Options;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Shows the widget in protected forms (integrations call widget()) and checks
+ * its token with Cloudflare. If Cloudflare cannot be reached, the check lets
+ * the visitor through: an outage there never locks people out.
+ */
+class Turnstile {
+
+	// Turnstile only works with Cloudflare's own script, loaded from Cloudflare,
+	// and its own verification address; both are documented in readme.txt's
+	// External services (WordPress.org guideline 8).
+	const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- the service's required script, see above.
+	const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- a server-to-server API call, not loaded content.
+	const TOKEN      = 'cf-turnstile-response';
+
+	/**
+	 * The settings.
+	 *
+	 * @var Options
+	 */
+	private $options;
+
+	/**
+	 * Create Turnstile.
+	 *
+	 * @param Options $options The settings.
+	 */
+	public function __construct( Options $options ) {
+		$this->options = $options;
+	}
+
+	/**
+	 * Whether both keys are set.
+	 *
+	 * @return bool
+	 */
+	public function configured() {
+		return '' !== $this->options->turnstile_site_key() && '' !== $this->options->turnstile_secret();
+	}
+
+	/**
+	 * Whether the widget belongs in an area's forms.
+	 *
+	 * @param string $area An area.
+	 * @return bool
+	 */
+	public function enabled_for( $area ) {
+		return $this->configured() && in_array( $area, $this->options->strings( 'turnstile_areas' ), true );
+	}
+
+	/**
+	 * The widget's HTML, with its scripts queued; empty when it is off for the area.
+	 *
+	 * @param string $area   An area.
+	 * @param string $action Turnstile's action name, shown in Cloudflare's analytics.
+	 * @return string
+	 */
+	public function widget( $area, $action = '' ) {
+		if ( ! $this->enabled_for( $area ) ) {
+			return '';
+		}
+		self::enqueue();
+		return sprintf(
+			'<div class="classifence-turnstile" data-sitekey="%1$s" data-theme="%2$s" data-size="%3$s" data-action="%4$s"></div>',
+			esc_attr( $this->options->turnstile_site_key() ),
+			esc_attr( (string) $this->options->get( 'turnstile_theme' ) ),
+			esc_attr( (string) $this->options->get( 'turnstile_size' ) ),
+			esc_attr( self::action_name( '' === $action ? $area : $action ) )
+		);
+	}
+
+	/**
+	 * A Turnstile action name: letters, digits, - and _, at most 32.
+	 *
+	 * @param string $name A name.
+	 * @return string
+	 */
+	public static function action_name( $name ) {
+		$clean = preg_replace( '/[^a-z0-9_-]/', '-', strtolower( (string) $name ) );
+		return is_string( $clean ) ? (string) substr( $clean, 0, 32 ) : '';
+	}
+
+	/**
+	 * Queue Cloudflare's script and ours, which renders each widget and says
+	 * in words why a check failed.
+	 *
+	 * @return void
+	 */
+	public static function enqueue() {
+		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Cloudflare serves the current version at this address.
+		wp_enqueue_script( 'classifence-turnstile-api', self::SCRIPT_URL, array(), null, array( 'in_footer' => true ) );
+		wp_enqueue_script( 'classifence-turnstile', plugins_url( 'assets/turnstile.js', CLASSIFENCE_FILE ), array( 'classifence-turnstile-api' ), CLASSIFENCE_VERSION, array( 'in_footer' => true ) );
+		wp_localize_script(
+			'classifence-turnstile',
+			'classifenceTurnstile',
+			array(
+				/* translators: %s: Cloudflare's error code. */
+				'failed'  => __( 'The security check did not pass (code %s). Wait a few seconds: it tries again by itself.', 'classifence' ),
+				'blocked' => __( 'The security check could not load: something in this browser or network blocks Cloudflare\'s check, often an ad or privacy blocker.', 'classifence' ),
+				'clock'   => __( 'The security check could not finish. Check that your computer\'s date and time are right, then reload the page.', 'classifence' ),
+				/* translators: %s: Cloudflare's error code. */
+				'setup'   => __( 'The security check is not set up correctly (code %s). Please tell the site owner.', 'classifence' ),
+				/* translators: %s: Cloudflare's error code. */
+				'browser' => __( 'Cloudflare could not verify this browser (code %s). Try another browser or network, or turn off extensions that block scripts.', 'classifence' ),
+				'expired' => __( 'The security check expired. It renews by itself.', 'classifence' ),
+			)
+		);
+	}
+
+	/**
+	 * Check a token with Cloudflare.
+	 *
+	 * @param string $token  The posted token.
+	 * @param string $ip     The visitor's address.
+	 * @param string $secret The secret key; the site's by default.
+	 * @return array{status: string, codes: string[]} status: passed, failed, missing or unreachable.
+	 */
+	public function verify( $token, $ip, $secret = '' ) {
+		$secret = '' === $secret ? $this->options->turnstile_secret() : $secret;
+		$token  = is_string( $token ) ? trim( $token ) : '';
+		if ( '' === $token ) {
+			return array(
+				'status' => 'missing',
+				'codes'  => array(),
+			);
+		}
+		$body = array(
+			'secret'   => $secret,
+			'response' => substr( $token, 0, 2048 ),
+		);
+		if ( '' !== $ip ) {
+			$body['remoteip'] = $ip;
+		}
+		$raw = wp_remote_post(
+			self::VERIFY_URL,
+			array(
+				'timeout'     => 5,
+				'redirection' => 0,
+				'body'        => $body,
+			)
+		);
+		if ( $raw instanceof \WP_Error || ! isset( $raw['body'] ) ) {
+			return array(
+				'status' => 'unreachable',
+				'codes'  => array(),
+			);
+		}
+		$data = json_decode( (string) $raw['body'], true );
+		if ( ! is_array( $data ) ) {
+			return array(
+				'status' => 'unreachable',
+				'codes'  => array(),
+			);
+		}
+		$codes = isset( $data['error-codes'] ) && is_array( $data['error-codes'] ) ? array_values( array_filter( $data['error-codes'], 'is_string' ) ) : array();
+		return array(
+			'status' => ! empty( $data['success'] ) ? 'passed' : 'failed',
+			'codes'  => $codes,
+		);
+	}
+
+	/**
+	 * The token from a request, for a Submission's tokens.
+	 *
+	 * @param array<string, mixed> $post The posted values ($_POST).
+	 * @return array<string, string>
+	 */
+	public static function tokens( array $post ) {
+		if ( isset( $post[ self::TOKEN ] ) && is_string( $post[ self::TOKEN ] ) ) {
+			return array( self::TOKEN => substr( wp_unslash( $post[ self::TOKEN ] ), 0, 2048 ) );
+		}
+		return array();
+	}
+}
