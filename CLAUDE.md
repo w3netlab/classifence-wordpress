@@ -101,6 +101,18 @@ PHPCS's PHPCompatibilityWP checks this.
   `api-test-console-plans` preview (fixture keys, port 8091), then
   `npx wp-env run cli wp config set CLASSIFENCE_API_URL http://host.docker.internal:8091 --type=constant`
   and save `fixture-business-key`; delete both afterwards.
+- Admin experience (P6): `src/Log/Reasons.php` (reason => label and group,
+  shared by the log, the dashboard and the report; add new reasons there),
+  `src/Admin/LogPage.php` + `LogTable.php` (Classifence → Activity log, a
+  `WP_List_Table`; row actions are nonce'd admin-post links; the CSV prefixes
+  `'` to cells starting with = + - @ tab or CR), `src/Admin/Dashboard.php`
+  (one widget for `manage_options`, never removes others),
+  `src/Reports/Summary.php` + `WeeklyReport.php` (from the daily cron,
+  opt-in, no personal data in the email), `src/Admin/ToolsTab.php` +
+  `src/Tools/SecureForm7Import.php` (reads SecureForm7's options, decrypts its
+  Turnstile keys, never its API key; leaves SecureForm7 untouched). Imports
+  run every value through `Options::sanitize_fields()` themselves: the
+  settings API's callback is not registered outside the settings page.
 - `src/Privacy.php`, `src/Admin/SiteHealth.php`, `src/Admin/SettingsPage.php`,
   `src/Admin/ProtectionTabs.php` (Protection, Countries, Rules, Turnstile),
   `src/Uninstaller.php` (+ `uninstall.php`; deletes data only when asked).

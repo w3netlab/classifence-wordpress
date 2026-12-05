@@ -80,3 +80,63 @@
 .classifence .classifence-turnstile-problem {
 	color: #b32d2e;
 }
+
+.classifence-badge {
+	display: inline-block;
+	padding: 0 6px;
+	border-radius: 3px;
+	background: #f0f6fc;
+	color: #2271b1;
+	font-size: 11px;
+}
+
+.classifence-widget .classifence-widget-total {
+	font-size: 14px;
+}
+
+.classifence-widget .classifence-bars {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.classifence-widget .classifence-bars td {
+	padding: 3px 4px;
+}
+
+.classifence-widget .classifence-bar-cell {
+	width: 45%;
+}
+
+.classifence-widget .classifence-bar {
+	display: block;
+	height: 10px;
+	border-radius: 2px;
+	background: #2271b1;
+}
+
+.classifence-widget .classifence-bar-count {
+	text-align: right;
+}
+
+.classifence-widget .classifence-meter {
+	display: inline-block;
+	width: 80px;
+	height: 6px;
+	margin-left: 6px;
+	border-radius: 3px;
+	background: #dcdcde;
+	vertical-align: middle;
+}
+
+.classifence-widget .classifence-meter span {
+	display: block;
+	height: 6px;
+	border-radius: 3px;
+	background: #00a32a;
+}
+
+.classifence-widget .classifence-hint {
+	padding: 6px 8px;
+	border-left: 4px solid #dba617;
+	background: #fcf9e8;
+}

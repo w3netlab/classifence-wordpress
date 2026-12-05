@@ -7,9 +7,13 @@
 
 namespace Classifence;
 
+use Classifence\Admin\Dashboard;
+use Classifence\Admin\LogPage;
 use Classifence\Admin\ProtectionTabs;
 use Classifence\Admin\SettingsPage;
 use Classifence\Admin\SiteHealth;
+use Classifence\Admin\ToolsTab;
+use Classifence\Reports\WeeklyReport;
 use Classifence\Api\Client;
 use Classifence\Checks\AllowlistCheck;
 use Classifence\Checks\ClassifenceCheck;
@@ -128,6 +132,9 @@ class Plugin {
 		if ( is_admin() ) {
 			( new SettingsPage( $this->options ) )->register();
 			( new ProtectionTabs( $this->options ) )->register();
+			( new LogPage( $this->options ) )->register();
+			( new ToolsTab( $this->options ) )->register();
+			( new Dashboard() )->register();
 		}
 	}
 
@@ -300,6 +307,7 @@ class Plugin {
 	 */
 	public function daily() {
 		Log::purge( (int) $this->options->get( 'log_retention_days' ) );
+		( new WeeklyReport( $this->options ) )->maybe_send( time() );
 		if ( 'off' !== $this->options->get( 'country_mode' ) ) {
 			$updater = new Updater();
 			if ( $updater->due( time() ) ) {
