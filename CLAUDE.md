@@ -86,6 +86,21 @@ PHPCS's PHPCompatibilityWP checks this.
   tested with stand-ins). A form with its plugin's own CAPTCHA passes
   `skip => turnstile` and draws no Classifence widget (tokens verify once).
   `Custom` backs `classifence_form_fields()` / `classifence_check()` (src/functions.php).
+- `src/Checks/ClassifenceCheck.php` (id classifence, always last): one
+  /v1/analyze per submission with only the parts on for the area
+  (disposable_email [+ check_dns], spam_detection, and for routing
+  ticket_classification + language_detection, with the form's profile from
+  `form_profiles` lines `integration:form = profile`). Never login or lost
+  password; never the IP. Unanswered = let through + `Connection::record_issue()`
+  (shown on Connection and in Site Health). `src/Routing/Router.php`
+  remembers team/urgent/language for the request; each form plugin's mail
+  hook (wpcf7_mail_components main mail only, wpforms_entry_email_atts,
+  fluentform/email_to + email_subject, forminator_form_get_admin_email_recipients
+  + forminator_custom_form_mail_admin_subject) routes and tags, never a copy
+  to the visitor. To try against a local API: run classifence-api's
+  `api-test-console-plans` preview (fixture keys, port 8091), then
+  `npx wp-env run cli wp config set CLASSIFENCE_API_URL http://host.docker.internal:8091 --type=constant`
+  and save `fixture-business-key`; delete both afterwards.
 - `src/Privacy.php`, `src/Admin/SiteHealth.php`, `src/Admin/SettingsPage.php`,
   `src/Admin/ProtectionTabs.php` (Protection, Countries, Rules, Turnstile),
   `src/Uninstaller.php` (+ `uninstall.php`; deletes data only when asked).

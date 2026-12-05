@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Classifence protects your site's forms in two layers.
 
 **On your site, with no account needed:** country rules, Cloudflare Turnstile, rate limits, login protection, hidden traps for bots, and your own lists of blocked domains, words and addresses.
 
-**With a free Classifence key:** disposable email detection and AI spam detection, in one quick request per submission. Paid plans add more checks a month and Custom profiles.
+**With a free Classifence key:** disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles, which you can choose per form.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
@@ -40,7 +40,8 @@ This plugin can connect to three services. Each is used only for the feature you
 This plugin connects to the Classifence API (https://api.classifence.com), run by W3NetLab Innovations, only when you have entered a Classifence API key.
 
 * When you save a key or press "Test connection" on the settings page, the plugin sends the key to the API to read your plan and this month's usage. Nothing about your visitors is sent.
-* In later versions, when a visitor submits a protected form and the related check is turned on, the plugin sends the email address, IP address and message to the API, to check for disposable email addresses and spam.
+* When a visitor submits a protected form (registration, a comment or a contact form) and a check is switched on for it in Classifence → AI & email: for disposable email detection, the email address; for AI spam detection and smart routing, the message and its subject. This happens only after the site's own checks have passed, in one request per submission. The visitor's IP address is not sent for these checks.
+* Nothing is sent from login or lost password forms.
 
 Classifence terms: https://classifence.com/terms
 Classifence privacy policy: https://classifence.com/privacy
@@ -91,6 +92,9 @@ Choose that in Classifence → General, so the plugin sees each visitor's real a
 Yes. In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
 
 == Changelog ==
+
+= 0.5.0 =
+* Classifence's own checks, with an API key: disposable email detection (optionally with a check that the domain can receive email) and AI spam detection, in one request per submission after the local checks pass. Smart routing of contact form messages to each team's inbox, with optional subject tags (Contact Form 7, WPForms, Fluent Forms, Forminator), and a Custom profile per form. Used-up quotas and plan problems are shown on the Connection tab and in Site Health; visitors are let through meanwhile.
 
 = 0.4.0 =
 * Protects Contact Form 7, WPForms, Elementor Pro forms, Fluent Forms and Forminator, each refusing in its own way (Contact Form 7 marks the message as spam), and steps aside for a form's own CAPTCHA or Turnstile. classifence_form_fields() and classifence_check() protect any other form.

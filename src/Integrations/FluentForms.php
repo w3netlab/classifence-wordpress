@@ -10,6 +10,7 @@ namespace Classifence\Integrations;
 use Classifence\Areas;
 use Classifence\Plugin;
 use Classifence\Protection\Traps;
+use Classifence\Routing\Router;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,6 +37,8 @@ class FluentForms extends Integration {
 		add_action( 'fluentform/render_item_submit_button', array( $this, 'print_form_fields' ), 5, 2 );
 		add_filter( 'fluentform/white_listed_fields', array( $this, 'allow_fields' ), 10, 1 );
 		add_filter( 'fluentform/validation_errors', array( $this, 'validate' ), 20, 4 );
+		add_filter( 'fluentform/email_to', array( $this, 'route_to' ), 20, 2 );
+		add_filter( 'fluentform/email_subject', array( $this, 'tag_subject' ), 20, 2 );
 	}
 
 	/**
@@ -117,6 +120,45 @@ class FluentForms extends Integration {
 			$errors['classifence'] = array( $verdict->message );
 		}
 		return $errors;
+	}
+
+	/**
+	 * Smart routing: a notification goes to the team's address; one sent to
+	 * the visitor is left alone.
+	 *
+	 * @param mixed $addresses    The recipients (a list).
+	 * @param mixed $notification The notification's settings.
+	 * @return mixed
+	 */
+	public function route_to( $addresses, $notification = array() ) {
+		if ( ! is_array( $addresses ) || self::to_a_field( $notification ) ) {
+			return $addresses;
+		}
+		return ( new Router( $this->options ) )->route( $addresses );
+	}
+
+	/**
+	 * Tags in a notification's subject, unless it goes to the visitor.
+	 *
+	 * @param mixed $subject      The subject.
+	 * @param mixed $notification The notification's settings.
+	 * @return mixed
+	 */
+	public function tag_subject( $subject, $notification = array() ) {
+		if ( ! is_string( $subject ) || self::to_a_field( $notification ) ) {
+			return $subject;
+		}
+		return ( new Router( $this->options ) )->tag( $subject );
+	}
+
+	/**
+	 * Whether a notification is sent to an address typed into the form (the visitor).
+	 *
+	 * @param mixed $notification The notification's settings.
+	 * @return bool
+	 */
+	private static function to_a_field( $notification ) {
+		return is_array( $notification ) && isset( $notification['sendTo']['type'] ) && 'field' === $notification['sendTo']['type'];
 	}
 
 	/**

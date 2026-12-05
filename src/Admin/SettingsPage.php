@@ -301,6 +301,21 @@ class SettingsPage {
 	 * @return void
 	 */
 	private function render_status() {
+		$issue = Connection::recent_issue();
+		if ( ! empty( $issue ) ) {
+			printf(
+				'<div class="classifence-status classifence-status-error"><p><strong>%1$s</strong></p><p>%2$s %3$s</p></div>',
+				esc_html__( 'A problem while checking visitors:', 'classifence' ),
+				esc_html( self::error_text( (string) $issue['code'], (string) $issue['message'] ) ),
+				esc_html(
+					sprintf(
+						/* translators: %s: how long ago, such as "5 minutes". */
+						__( '(%s ago; visitors were let through.)', 'classifence' ),
+						human_time_diff( (int) $issue['at'] )
+					)
+				)
+			);
+		}
 		$status = Connection::status();
 		if ( empty( $status ) ) {
 			echo '<p>' . esc_html__( 'Not tested yet.', 'classifence' ) . '</p>';
@@ -370,14 +385,22 @@ class SettingsPage {
 				return __( 'Too many requests for a moment. Try again in a minute.', 'classifence' );
 			case 'no_api_key':
 				return __( 'No API key is set.', 'classifence' );
+			case 'quota_exceeded':
+				return __( 'This month\'s quota is used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks.', 'classifence' );
+			case 'feature_not_in_plan':
+				return __( 'A check switched on here is not in your plan (or the chosen Custom profile needs a paid Messages plan). Switch it off on the AI & email tab, or upgrade.', 'classifence' );
+			case 'profile_not_found':
+				return __( 'A Custom profile named on the AI & email tab does not exist in your Classifence account. Check its spelling.', 'classifence' );
+			case 'plan_required':
+				return __( 'The chosen Custom profile needs a paid Messages plan, so the Default profile was used.', 'classifence' );
 			default:
 				return sprintf(
 					/* translators: 1: error code, 2: the API's message. */
-					__( 'The test failed (%1$s). %2$s', 'classifence' ),
+					__( 'Classifence answered with an error (%1$s). %2$s', 'classifence' ),
 					$code,
 					$message
 				);
-		}
+		}//end switch
 	}
 
 	/**

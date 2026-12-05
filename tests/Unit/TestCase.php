@@ -51,6 +51,11 @@ abstract class TestCase extends PolyfillTestCase {
 		);
 		Functions\when( 'wp_unslash' )->alias( __NAMESPACE__ . '\stripslashes_deep_stub' );
 		Functions\when( 'wp_salt' )->justReturn( 'unit-test-salt' );
+		Functions\when( 'sanitize_email' )->alias(
+			static function ( $email ) {
+				return (string) preg_replace( '/[^a-zA-Z0-9.!#$%&\'*+\/=?^_`{|}~@-]/', '', (string) $email );
+			}
+		);
 		$this->transients = array();
 		Functions\when( 'get_transient' )->alias(
 			function ( $name ) {

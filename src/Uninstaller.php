@@ -34,6 +34,7 @@ class Uninstaller {
 		delete_option( Options::OPTION );
 		delete_option( Options::KEY_OPTION );
 		delete_option( Connection::OPTION );
+		delete_option( Connection::ISSUE_OPTION );
 		delete_option( Options::TURNSTILE_SECRET_OPTION );
 		( new Updater() )->remove();
 		$dir = CountryDb::default_dir();

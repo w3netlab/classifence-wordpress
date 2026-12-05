@@ -71,6 +71,26 @@ class ContractTest extends TestCase {
 		}
 	}
 
+	public function test_the_analysis_fields_the_check_reads() {
+		foreach ( array( 'verdict', 'disposable', 'domain' ) as $field ) {
+			$this->assertContains( $field, $this->required( 'Result' ), $field );
+		}
+		$this->assertStringContainsString( 'enum: [clean, disposable, undeliverable, invalid]', self::$contract );
+		$this->assertContains( 'is_spam', $this->required( 'SpamResult' ) );
+		foreach ( array( 'team', 'urgent' ) as $field ) {
+			$this->assertContains( $field, $this->required( 'TicketResult' ), $field );
+		}
+		$this->assertContains( 'code', $this->required( 'LanguageResult' ) );
+		foreach ( array( 'status', 'data', 'error', 'skip_reason' ) as $field ) {
+			$this->assertContains( $field, $this->required( 'AnalysisComponent' ), $field );
+		}
+		$this->assertStringContainsString( 'enum: [spam_detected, spam_detection_failed, plan_required, null]', self::$contract );
+		$this->assertStringContainsString( 'check_dns: { type: boolean', self::$contract );
+		foreach ( array( 'profile_not_found', 'feature_not_in_plan' ) as $code ) {
+			$this->assertStringContainsString( $code, self::$contract, $code );
+		}
+	}
+
 	public function test_a_fixture_plan_is_summarized() {
 		Functions\when( 'update_option' )->justReturn( true );
 		$fixture = array(
