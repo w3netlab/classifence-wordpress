@@ -129,8 +129,24 @@ npm install
 npx wp-env start       # WordPress at http://localhost:8888 (admin / password), needs Docker
 npm run test:integration
 npm run plugin-check   # WordPress.org's Plugin Check, inside wp-env
-.\scripts\check.ps1 -Integration   # all of the above
+.\scripts\make-pot.ps1 [-Verify]   # languages/classifence.pot (wp-env); -Verify fails if stale
+.\scripts\build.ps1 [-Check]       # build/classifence-<version>.zip; -Check runs Plugin Check on it
+.\scripts\render-assets.ps1        # banner and icon PNGs from .wordpress-org/source (headless Edge)
+node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the local site
+.\scripts\check.ps1 -Integration   # all checks, including the pot, the zip and Plugin Check
 ```
+
+- Release (P7, `docs/release.md`): the zip holds only Git-tracked files minus
+  `.distignore` (commit or `git add` a new shipped file before building) and
+  refuses credential-like names; the version must match in the header,
+  `CLASSIFENCE_VERSION` and `Stable tag`, with a changelog entry. Bump the
+  version, then run `make-pot.ps1` (the template names it). WordPress.org takes
+  the slug from `Plugin Name` (see the guide). `.wordpress-org/` is SVN's
+  `assets/`, never in the zip; screenshot N matches readme line N under
+  `== Screenshots ==`. `screenshots.mjs` empties the local site's log and
+  fills it with example entries (`scripts/screenshots/seed.php`), and signs in
+  with a cookie wp-cli makes, so no password is typed. The operator submits
+  and commits to SVN; never do either.
 
 - Integration tests run in wp-env's cli container with WordPress's own test
   library and their own tables (`wptests_`, `tests/Integration/wp-tests-config.php`):
