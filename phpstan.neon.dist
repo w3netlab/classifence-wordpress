@@ -8,6 +8,7 @@ parameters:
         - classifence.php
         - uninstall.php
         - src
+        - src/functions.php
     bootstrapFiles:
         - tests/phpstan-bootstrap.php
     treatPhpDocTypesAsCertain: false

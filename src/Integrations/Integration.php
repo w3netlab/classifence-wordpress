@@ -57,10 +57,16 @@ abstract class Integration {
 	 *
 	 * @param string               $area        An area (Areas).
 	 * @param string               $integration Which form: core, woocommerce and so on.
-	 * @param array<string, mixed> $fields      email, name, subject, message, form_id.
+	 * @param array<string, mixed> $fields      email, name, subject, message, form_id; tokens when
+	 *                                          the form does not post them as they are (Fluent Forms);
+	 *                                          skip for checks to leave out.
 	 * @return Verdict
 	 */
 	protected function check( $area, $integration, array $fields ) {
+		if ( ! isset( $fields['tokens'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the form's own handler checks its nonce (or WordPress's forms have none); request_tokens() reads only our fields.
+			$fields['tokens'] = Plugin::request_tokens( $_POST );
+		}
 		$submission = new Submission(
 			array_merge(
 				$fields,
@@ -69,8 +75,6 @@ abstract class Integration {
 					'integration' => $integration,
 					'ip'          => $this->plugin->client_ip(),
 					'user_id'     => get_current_user_id(),
-					// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the form's own handler checks its nonce (or WordPress's forms have none); request_tokens() reads only our fields.
-					'tokens'      => Plugin::request_tokens( $_POST ),
 				)
 			)
 		);
@@ -80,12 +84,71 @@ abstract class Integration {
 	/**
 	 * Print the protection fields (traps, Turnstile where on) in a form.
 	 *
-	 * @param string $area   An area.
-	 * @param string $action Turnstile's action name.
+	 * @param string $area      An area.
+	 * @param string $action    Turnstile's action name.
+	 * @param bool   $turnstile False when the form has its own Turnstile or CAPTCHA.
 	 * @return void
 	 */
-	protected function print_fields( $area, $action ) {
-		echo $this->plugin->form_fields( $area, $action ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts (Traps::fields(), Turnstile::widget()); wp_kses would strip the trap's hiding styles.
+	protected function print_fields( $area, $action, $turnstile = true ) {
+		echo $this->plugin->form_fields( $area, $action, $turnstile ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts (Traps::fields(), Turnstile::widget()); wp_kses would strip the trap's hiding styles.
+	}
+
+	/**
+	 * The email, name, subject and message among a form's fields, found by
+	 * field type first, then by the field's name or label.
+	 *
+	 * @param array<int, array{key: string, type: string, label: string, value: mixed}> $items The fields.
+	 * @return array{email: string, name: string, subject: string, message: string}
+	 */
+	public static function guess( array $items ) {
+		$out = array(
+			'email'   => '',
+			'name'    => '',
+			'subject' => '',
+			'message' => '',
+		);
+		foreach ( $items as $item ) {
+			$value = self::flat( isset( $item['value'] ) ? $item['value'] : '' );
+			if ( '' === $value ) {
+				continue;
+			}
+			$type = strtolower( (string) $item['type'] );
+			$hint = strtolower( $item['key'] . ' ' . $item['label'] );
+			if ( '' === $out['email'] && ( 'email' === $type || false !== strpos( $hint, 'email' ) || false !== strpos( $hint, 'e-mail' ) ) && is_email( $value ) ) {
+				$out['email'] = $value;
+			} elseif ( '' === $out['message'] && 'textarea' === $type ) {
+				$out['message'] = $value;
+			} elseif ( '' === $out['subject'] && false !== strpos( $hint, 'subject' ) ) {
+				$out['subject'] = $value;
+			} elseif ( '' === $out['name'] && ( 'name' === $type || preg_match( '/name|first|last/', $hint ) ) ) {
+				$out['name'] = $value;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * A text field's value, flattened (name fields can be arrays of parts).
+	 *
+	 * @param mixed $value The posted value.
+	 * @return string
+	 */
+	protected static function flat( $value ) {
+		if ( is_array( $value ) ) {
+			$parts = array_map( array( __CLASS__, 'flat' ), $value );
+			return trim(
+				implode(
+					' ',
+					array_filter(
+						$parts,
+						static function ( $part ) {
+							return '' !== $part;
+						}
+					)
+				)
+			);
+		}
+		return is_scalar( $value ) ? trim( (string) $value ) : '';
 	}
 
 	/**

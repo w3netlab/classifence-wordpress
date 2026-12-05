@@ -38,7 +38,7 @@ class Options {
 		'countries'  => array( 'country_mode', 'countries', 'country_areas' ),
 		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
 		'turnstile'  => array( 'turnstile_site_key', 'turnstile_areas', 'turnstile_theme', 'turnstile_size' ),
-		'forms'      => array( 'protect_comments', 'protect_login', 'protect_register', 'protect_lost_password', 'protect_woocommerce', 'comment_caught', 'comment_remove_url' ),
+		'forms'      => array( 'protect_comments', 'protect_login', 'protect_register', 'protect_lost_password', 'protect_woocommerce', 'protect_cf7', 'protect_wpforms', 'protect_elementor', 'protect_fluentforms', 'protect_forminator', 'comment_caught', 'comment_remove_url' ),
 	);
 
 	/**
@@ -88,6 +88,11 @@ class Options {
 		'protect_register'         => array( 'bool' ),
 		'protect_lost_password'    => array( 'bool' ),
 		'protect_woocommerce'      => array( 'bool' ),
+		'protect_cf7'              => array( 'bool' ),
+		'protect_wpforms'          => array( 'bool' ),
+		'protect_elementor'        => array( 'bool' ),
+		'protect_fluentforms'      => array( 'bool' ),
+		'protect_forminator'       => array( 'bool' ),
 		'comment_caught'           => array( 'enum', array( 'spam', 'refuse' ) ),
 		'comment_remove_url'       => array( 'bool' ),
 	);
@@ -153,6 +158,11 @@ class Options {
 			'protect_register'         => true,
 			'protect_lost_password'    => true,
 			'protect_woocommerce'      => true,
+			'protect_cf7'              => true,
+			'protect_wpforms'          => true,
+			'protect_elementor'        => true,
+			'protect_fluentforms'      => true,
+			'protect_forminator'       => true,
 			'comment_caught'           => 'spam',
 			'comment_remove_url'       => false,
 		);

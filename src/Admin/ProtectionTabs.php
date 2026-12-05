@@ -182,6 +182,27 @@ class ProtectionTabs {
 		);
 		$this->row_end();
 
+		$this->row_start( __( 'Contact forms', 'classifence' ) );
+		$plugins = array(
+			'protect_cf7'         => array( 'Contact Form 7', defined( 'WPCF7_VERSION' ) ),
+			'protect_wpforms'     => array( 'WPForms', defined( 'WPFORMS_VERSION' ) ),
+			'protect_elementor'   => array( __( 'Elementor Pro forms', 'classifence' ), defined( 'ELEMENTOR_PRO_VERSION' ) ),
+			'protect_fluentforms' => array( 'Fluent Forms', defined( 'FLUENTFORM' ) || defined( 'FLUENTFORM_VERSION' ) ),
+			'protect_forminator'  => array( 'Forminator', class_exists( 'Forminator' ) ),
+		);
+		foreach ( $plugins as $field => $plugin ) {
+			$this->checkbox(
+				$field,
+				$plugin[1]
+					/* translators: %s: a form plugin's name. */
+					? sprintf( __( '%s (active)', 'classifence' ), $plugin[0] )
+					/* translators: %s: a form plugin's name. */
+					: sprintf( __( '%s (not active on this site)', 'classifence' ), $plugin[0] )
+			);
+		}
+		$this->description( __( 'A form with its plugin\'s own CAPTCHA or Turnstile keeps it, and Classifence\'s Turnstile steps aside there. Another form? Developers can protect it with classifence_check() (see the plugin\'s readme).', 'classifence' ) );
+		$this->row_end();
+
 		$this->row_start( __( 'Caught comments', 'classifence' ) );
 		$this->radios(
 			'comment_caught',
@@ -195,7 +216,7 @@ class ProtectionTabs {
 		$this->row_end();
 
 		$this->form_end();
-		echo '<p class="description">' . esc_html__( 'Each protected form gets the bot traps (Protection tab) and Turnstile where you turned it on (Turnstile tab). Contact form plugins come in the next version.', 'classifence' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Each protected form gets the bot traps (Protection tab) and Turnstile where you turned it on (Turnstile tab).', 'classifence' ) . '</p>';
 	}
 
 	/**

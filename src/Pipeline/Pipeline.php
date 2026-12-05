@@ -85,6 +85,9 @@ class Pipeline {
 	public function run( Submission $submission ) {
 		$verdict = null;
 		foreach ( $this->checks as $check ) {
+			if ( in_array( $check->id(), $submission->skip, true ) ) {
+				continue;
+			}
 			try {
 				$verdict = $check->inspect( $submission );
 			} catch ( \Throwable $e ) {

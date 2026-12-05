@@ -1,0 +1,101 @@
+<?php
+/**
+ * WPForms.
+ *
+ * @package Classifence
+ */
+
+namespace Classifence\Integrations;
+
+use Classifence\Areas;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Hooks checked in WPForms 2.0's source: wpforms_display_submit_before (just
+ * before the submit button) and wpforms_process (after WPForms' own field
+ * validation and spam checks; an error in the process object's
+ * errors[form id]['header'] stops the submission and is shown above the
+ * form). A form using WPForms' own CAPTCHA keeps it, and ours steps aside.
+ */
+class WPForms extends Integration {
+
+	/**
+	 * Hook into WPForms.
+	 *
+	 * @return void
+	 */
+	public function register() {
+		if ( ! $this->options->get( 'protect_wpforms' ) ) {
+			return;
+		}
+		add_action( 'wpforms_display_submit_before', array( $this, 'print_form_fields' ), 20 );
+		add_action( 'wpforms_process', array( $this, 'process' ), 20, 3 );
+	}
+
+	/**
+	 * Whether the form uses WPForms' own CAPTCHA.
+	 *
+	 * @param mixed $form_data The form's settings.
+	 * @return bool
+	 */
+	private static function own_captcha( $form_data ) {
+		return is_array( $form_data ) && ! empty( $form_data['settings']['recaptcha'] );
+	}
+
+	/**
+	 * Print the protection fields before the submit button.
+	 *
+	 * @param mixed $form_data The form's settings.
+	 * @return void
+	 */
+	public function print_form_fields( $form_data ) {
+		$this->print_fields( Areas::FORM, 'wpforms', ! self::own_captcha( $form_data ) );
+	}
+
+	/**
+	 * Check a submission that passed WPForms' own checks.
+	 *
+	 * @param mixed $fields    The processed fields: id => name, value, type.
+	 * @param mixed $entry     The raw entry.
+	 * @param mixed $form_data The form's settings.
+	 * @return void
+	 */
+	public function process( $fields, $entry, $form_data ) {
+		unset( $entry );
+		if ( ! is_array( $form_data ) || empty( $form_data['id'] ) || ! function_exists( 'wpforms' ) ) {
+			return;
+		}
+		$form_id = (int) $form_data['id'];
+		$process = wpforms()->obj( 'process' );
+		// Refused already: nothing to add.
+		if ( ! is_object( $process ) || ! property_exists( $process, 'errors' ) || ! empty( $process->errors[ $form_id ] ) ) {
+			return;
+		}
+		$items = array();
+		foreach ( is_array( $fields ) ? $fields : array() as $field ) {
+			if ( is_array( $field ) ) {
+				$items[] = array(
+					'key'   => isset( $field['id'] ) ? (string) $field['id'] : '',
+					'type'  => isset( $field['type'] ) ? (string) $field['type'] : '',
+					'label' => isset( $field['name'] ) ? (string) $field['name'] : '',
+					'value' => isset( $field['value'] ) ? $field['value'] : '',
+				);
+			}
+		}
+		$verdict = $this->check(
+			Areas::FORM,
+			'wpforms',
+			array_merge(
+				self::guess( $items ),
+				array(
+					'form_id' => (string) $form_id,
+					'skip'    => self::own_captcha( $form_data ) ? array( 'turnstile' ) : array(),
+				)
+			)
+		);
+		if ( $verdict->stops() ) {
+			$process->errors[ $form_id ]['header'] = $verdict->message;
+		}
+	}
+}
