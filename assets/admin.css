@@ -67,9 +67,10 @@
 	font-size: 11px;
 }
 
+/* Padding, not margin: core's ".form-table td fieldset label" sets margin with !important. */
 .classifence .classifence-area {
 	display: inline-block;
-	margin-right: 16px;
+	padding-right: 16px;
 }
 
 .classifence .classifence-inline {

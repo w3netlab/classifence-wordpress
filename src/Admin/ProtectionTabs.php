@@ -192,14 +192,14 @@ class ProtectionTabs {
 			'protect_forminator'  => array( 'Forminator', class_exists( 'Forminator' ) ),
 		);
 		foreach ( $plugins as $field => $plugin ) {
-			$this->checkbox(
-				$field,
-				$plugin[1]
-					/* translators: %s: a form plugin's name. */
-					? sprintf( __( '%s (active)', 'classifence' ), $plugin[0] )
-					/* translators: %s: a form plugin's name. */
-					: sprintf( __( '%s (not active on this site)', 'classifence' ), $plugin[0] )
-			);
+			if ( $plugin[1] ) {
+				/* translators: %s: a form plugin's name. */
+				$label = sprintf( __( '%s (active)', 'classifence' ), $plugin[0] );
+			} else {
+				/* translators: %s: a form plugin's name. */
+				$label = sprintf( __( '%s (not active on this site)', 'classifence' ), $plugin[0] );
+			}
+			$this->checkbox( $field, $label );
 		}
 		$this->description( __( 'A form with its plugin\'s own CAPTCHA or Turnstile keeps it, and Classifence\'s Turnstile steps aside there. Another form? Developers can protect it with classifence_check() (see the plugin\'s readme).', 'classifence' ) );
 		$this->row_end();
@@ -276,12 +276,12 @@ class ProtectionTabs {
 			esc_attr__( 'e.g. support-desk', 'classifence' )
 		);
 		$this->textarea( 'form_profiles', __( 'A profile for some forms, one per line: plugin:form = profile, such as cf7:12 = sales-inbox or wpforms:* = support-desk. Plugins: core (comments), cf7, wpforms, fluentforms, forminator, elementor, custom.', 'classifence' ) );
-		$this->description(
-			$profile > 0
-				/* translators: %d: number of profiles. */
-				? sprintf( _n( 'Your plan allows %d Custom profile. Create them in your Classifence account.', 'Your plan allows %d Custom profiles. Create them in your Classifence account.', $profile, 'classifence' ), $profile )
-				: __( 'Custom profiles (your business context, your own teams and questions) come with paid Messages plans. Without one, the Default profile is used.', 'classifence' )
-		);
+		if ( $profile > 0 ) {
+			/* translators: %d: number of profiles. */
+			$this->description( sprintf( _n( 'Your plan allows %d Custom profile. Create them in your Classifence account.', 'Your plan allows %d Custom profiles. Create them in your Classifence account.', $profile, 'classifence' ), $profile ) );
+		} else {
+			$this->description( __( 'Custom profiles (your business context, your own teams and questions) come with paid Messages plans. Without one, the Default profile is used.', 'classifence' ) );
+		}
 		$this->row_end();
 
 		$this->form_end();

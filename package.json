@@ -11,6 +11,6 @@
     "env:stop": "wp-env stop",
     "env:reset": "wp-env reset",
     "test:integration": "wp-env run cli --env-cwd=wp-content/plugins/classifence vendor/bin/phpunit -c phpunit-integration.xml.dist",
-    "plugin-check": "wp-env run cli wp plugin check classifence --exclude-directories=vendor,node_modules,tests,docs,scripts,build,.github,.claude --exclude-files=.editorconfig,.gitattributes,.gitignore,.ignore,.distignore,.wp-env.json,.phpunit.result.cache,composer.json,composer.lock,package.json,package-lock.json,phpcs.xml.dist,phpstan.neon.dist,phpunit-unit.xml.dist,phpunit-integration.xml.dist,AGENTS.md,CLAUDE.md,README.md"
+    "plugin-check": "wp-env run cli wp plugin check classifence --exclude-directories=vendor,node_modules,tests,docs,scripts,build,.github,.claude,.wordpress-org --exclude-files=.editorconfig,.gitattributes,.gitignore,.ignore,.distignore,.wp-env.json,.phpunit.result.cache,composer.json,composer.lock,package.json,package-lock.json,phpcs.xml.dist,phpstan.neon.dist,phpunit-unit.xml.dist,phpunit-integration.xml.dist,AGENTS.md,CLAUDE.md,README.md" 
   }
 }

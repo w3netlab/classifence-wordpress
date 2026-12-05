@@ -3,7 +3,7 @@
  * Plugin Name:       Classifence – AI Anti-Spam & Fake Sign-up Protection
  * Plugin URI:        https://classifence.com/wordpress
  * Description:       Stops spam and fake sign-ups on comments, logins, registrations and contact forms: country rules, Turnstile and rate limits on your site, plus disposable email detection and AI spam detection from Classifence.
- * Version:           0.6.0
+ * Version:           0.7.0
  * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            W3netLab Innovations
@@ -11,13 +11,14 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       classifence
+ * Domain Path:       /languages
  *
  * @package Classifence
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSIFENCE_VERSION', '0.6.0' );
+define( 'CLASSIFENCE_VERSION', '0.7.0' );
 define( 'CLASSIFENCE_FILE', __FILE__ );
 define( 'CLASSIFENCE_DIR', plugin_dir_path( __FILE__ ) );
 

@@ -68,7 +68,12 @@ jobs:
       - run: npm ci --no-fund --no-audit
       - run: npx wp-env start
       - run: npm run test:integration
-      - run: npm run plugin-check
+      - name: Translation template is up to date
+        shell: pwsh
+        run: ./scripts/make-pot.ps1 -Verify
+      - name: Release zip builds and passes Plugin Check
+        shell: pwsh
+        run: ./scripts/build.ps1 -Check
 
   scripts:
     name: PowerShell scripts (Windows)

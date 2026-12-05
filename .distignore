@@ -7,6 +7,8 @@
 /scripts
 /tests
 /build
+/vendor
+/.wordpress-org
 .distignore
 .editorconfig
 .gitattributes

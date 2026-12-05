@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
     Runs every check the CI runs: coding standards, static analysis, unit tests,
-    the agent hook's tests and, with -Integration, the WordPress tests in wp-env.
+    the agent hook's tests and, with -Integration, the WordPress tests in wp-env,
+    the translation template check and the release zip with Plugin Check.
 
 .EXAMPLE
     .\scripts\check.ps1
@@ -35,6 +36,8 @@ if ($Integration) {
     if (-not (Test-Path 'node_modules')) { Invoke-Step 'npm install' { npm install --no-fund --no-audit } }
     Invoke-Step 'Start WordPress (wp-env)' { npx wp-env start }
     Invoke-Step 'Integration tests' { npm run test:integration }
+    Invoke-Step 'Translation template' { ./scripts/make-pot.ps1 -Verify }
+    Invoke-Step 'Release zip and Plugin Check' { ./scripts/build.ps1 -Check }
 }
 
 Write-Host "`nAll checks passed." -ForegroundColor Green

@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,13 @@ Only when you enter Turnstile keys and turn it on for a form, the form loads Clo
 Cloudflare Turnstile privacy addendum: https://www.cloudflare.com/turnstile-privacy-policy/
 Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
 
+== Installation ==
+
+1. In Plugins → Add New, search for "Classifence", then install and activate it. Or upload the plugin's folder to `/wp-content/plugins/`.
+2. Open Classifence → Forms and choose what to protect. Comments, login, registration and the contact form plugins you use are on by default.
+3. Optional: turn on monitor mode in Classifence → General for a few days, and read the activity log to see what would have been stopped.
+4. Optional: add a free Classifence API key in Classifence → Connection for disposable email detection, AI spam detection and smart routing.
+
 == Frequently Asked Questions ==
 
 = Do I need a Classifence account? =
@@ -94,7 +101,36 @@ Choose that in Classifence → General, so the plugin sees each visitor's real a
 
 Yes. In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
 
+= What happens if Classifence cannot be reached? =
+
+Visitors are let through, and the problem is shown on the Connection tab and in Site Health. The checks on your site keep working: a problem with the service never blocks a real visitor.
+
+= Does it block IP addresses? =
+
+Not permanently. An address that sends too many submissions is paused for 10 minutes, and one that fails to log in too often for 30 (both can be changed). There is no shared list of "spam IPs": many people share or inherit addresses from their internet provider, and such lists block real visitors. You can still block addresses yourself in Classifence → Rules.
+
+= Will it slow my site down? =
+
+No. Nothing runs while pages load except Turnstile's script on the forms where you turn it on. Checks run only when a form is sent, the local ones first; the one request to Classifence, if you use it, is made only after those pass. Country lookups happen on your site.
+
+= Something was stopped by mistake. What do I do? =
+
+Open Classifence → Activity log, find the entry, and choose "Always allow this email" or "Always allow this address". Monitor mode lets you try new rules without stopping anyone.
+
+== Screenshots ==
+
+1. The activity log: what was stopped, where and why, with filters, search, CSV export and one-click fixes.
+2. The dashboard box: the last 7 days at a glance.
+3. Country rules: accept only your own countries, or refuse some, for the forms you choose.
+4. Protection: rate limits, login lockout and hidden bot traps.
+5. Rules: your own block lists and allowlists, email rules and the messages visitors see.
+6. AI & email: disposable email detection, AI spam detection and smart routing with a Classifence key.
+7. Forms: choose which WordPress, WooCommerce and form plugin forms are protected.
+
 == Changelog ==
+
+= 0.7.0 =
+* Ready for translation: a translation template in /languages. Installation steps, more questions answered and screenshots in this readme. The "where it applies" checkboxes no longer run together.
 
 = 0.6.0 =
 * Activity log screen (Classifence → Activity log): filters by reason, place and monitor mode, search, paging, CSV export (safe to open in spreadsheets), and one-click fixes: always allow an email or address, report a domain wrongly called disposable, delete entries or clear the log. A dashboard box with the last 7 days by kind and this month's plan use, and an optional weekly email report. Tools tab: import SecureForm7's settings, and export or import Classifence's settings as JSON (never the API key or Turnstile secret).
