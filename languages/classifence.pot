@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-05T14:46:26+00:00\n"
-"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.7.0\n"
+"POT-Creation-Date: 2026-12-05T15:09:16+00:00\n"
+"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.7.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -89,7 +89,7 @@ msgstr ""
 #: src/Admin/ProtectionTabs.php:724
 #: src/Admin/SettingsPage.php:168
 #: src/Admin/SettingsPage.php:610
-#: src/Admin/ToolsTab.php:245
+#: src/Admin/ToolsTab.php:182
 msgid "Sorry, you are not allowed to manage Classifence."
 msgstr ""
 
@@ -1226,69 +1226,37 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: src/Admin/ToolsTab.php:60
+#: src/Admin/ToolsTab.php:57
 msgid "Tools"
 msgstr ""
 
-#: src/Admin/ToolsTab.php:72
-msgid "Import from SecureForm7"
-msgstr ""
-
-#: src/Admin/ToolsTab.php:73
-msgid "SecureForm7's settings are on this site. Import its blocked domains, addresses and words, country rule, rate limit, email rules and Turnstile keys. Lists are added to yours; SecureForm7 itself is not changed, so deactivate it afterwards to avoid checking forms twice."
-msgstr ""
-
-#: src/Admin/ToolsTab.php:77
-msgid "Import SecureForm7's settings"
-msgstr ""
-
-#: src/Admin/ToolsTab.php:81
+#: src/Admin/ToolsTab.php:68
 msgid "Export settings"
 msgstr ""
 
-#: src/Admin/ToolsTab.php:82
+#: src/Admin/ToolsTab.php:69
 msgid "Download these settings as a JSON file, to keep or to use on another site. The API key and the Turnstile secret key are never in the file."
 msgstr ""
 
-#: src/Admin/ToolsTab.php:86
+#: src/Admin/ToolsTab.php:73
 msgid "Download settings"
 msgstr ""
 
-#: src/Admin/ToolsTab.php:89
-#: src/Admin/ToolsTab.php:94
+#: src/Admin/ToolsTab.php:76
+#: src/Admin/ToolsTab.php:81
 msgid "Import settings"
 msgstr ""
 
-#: src/Admin/ToolsTab.php:93
+#: src/Admin/ToolsTab.php:80
 msgid "Paste an exported settings file. It replaces the settings it holds; each value is checked as if typed in."
 msgstr ""
 
-#: src/Admin/ToolsTab.php:125
-msgid "SecureForm7's settings are not on this site."
-msgstr ""
-
-#: src/Admin/ToolsTab.php:137
-msgid "SecureForm7 had nothing set that Classifence can use."
-msgstr ""
-
-#. translators: %s: a list of settings.
-#: src/Admin/ToolsTab.php:140
-#, php-format
-msgid "Imported from SecureForm7: %s."
-msgstr ""
-
-#. translators: %s: a list of settings.
-#: src/Admin/ToolsTab.php:146
-#, php-format
-msgid "Not imported: %s (no equivalent, or SecureForm7's old API key)."
-msgstr ""
-
-#: src/Admin/ToolsTab.php:184
+#: src/Admin/ToolsTab.php:131
 msgid "That is not a Classifence settings file."
 msgstr ""
 
 #. translators: %d: number of settings.
-#: src/Admin/ToolsTab.php:195
+#: src/Admin/ToolsTab.php:142
 #, php-format
 msgid "%d setting imported."
 msgid_plural "%d settings imported."

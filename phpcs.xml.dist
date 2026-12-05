@@ -73,8 +73,4 @@
 	<rule ref="WordPress.PHP.DevelopmentFunctions">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
-	<!-- Tests build fixtures in other plugins' base64 formats (SecureForm7's secrets). -->
-	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode">
-		<exclude-pattern>/tests/*</exclude-pattern>
-	</rule>
 </ruleset>

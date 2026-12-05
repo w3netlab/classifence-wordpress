@@ -87,7 +87,7 @@ class ListCheck implements Check {
 
 	/**
 	 * Whether a Gmail name looks generated: dots or a plus-tag hiding letters
-	 * whose frequencies are far from English ones (SecureForm7's test).
+	 * whose frequencies are far from English ones.
 	 *
 	 * @param string $local The part before @.
 	 * @return bool

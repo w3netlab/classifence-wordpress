@@ -21,8 +21,8 @@ comments, logins, registrations and contact forms from spam and fake accounts.
 | P3 WordPress and WooCommerce | Comments, login, registration, lost password | Merged (#3) |
 | P4 Form plugins | Contact Form 7, WPForms, Elementor Pro, Fluent Forms, Forminator, `classifence_check()` | Merged (#4) |
 | P5 Cloud checks | Disposable email, AI spam, smart routing, profile per form | Merged (#5) |
-| P6 Admin experience | Log screen, CSV, dashboard widget, weekly report, SecureForm7 import, settings export | Merged (#6) |
-| P7 Release | Release zip with Plugin Check, translation template, banner, icon and screenshots, readme, release guide (docs/release.md); submission by the operator | This branch |
+| P6 Admin experience | Log screen, CSV, dashboard widget, weekly report, settings export and import | Merged (#6) |
+| P7 Release | Release zip with Plugin Check, translation template, banner, icon and screenshots, readme, release guide (docs/release.md); submission by the operator | Merged (#7) |
 
 ## Development
 

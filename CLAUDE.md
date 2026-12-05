@@ -108,11 +108,12 @@ PHPCS's PHPCompatibilityWP checks this.
   `'` to cells starting with = + - @ tab or CR), `src/Admin/Dashboard.php`
   (one widget for `manage_options`, never removes others),
   `src/Reports/Summary.php` + `WeeklyReport.php` (from the daily cron,
-  opt-in, no personal data in the email), `src/Admin/ToolsTab.php` +
-  `src/Tools/SecureForm7Import.php` (reads SecureForm7's options, decrypts its
-  Turnstile keys, never its API key; leaves SecureForm7 untouched). Imports
-  run every value through `Options::sanitize_fields()` themselves: the
-  settings API's callback is not registered outside the settings page.
+  opt-in, no personal data in the email), `src/Admin/ToolsTab.php` (settings
+  export/import as JSON, never the API key or Turnstile secret). The import
+  runs every value through `Options::sanitize_fields()` itself: the settings
+  API's callback is not registered outside the settings page. No migration
+  from SecureForm7 (the operator's private predecessor, discontinued): don't
+  add one.
 - `src/Privacy.php`, `src/Admin/SiteHealth.php`, `src/Admin/SettingsPage.php`,
   `src/Admin/ProtectionTabs.php` (Protection, Countries, Rules, Turnstile),
   `src/Uninstaller.php` (+ `uninstall.php`; deletes data only when asked).

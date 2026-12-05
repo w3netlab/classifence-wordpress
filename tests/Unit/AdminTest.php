@@ -1,21 +1,19 @@
 <?php
 /**
- * The pure parts of the admin screens, the report and the import.
+ * The pure parts of the admin screens and the report.
  *
  * @package Classifence
  */
 
 namespace Classifence\Tests\Unit;
 
-use Brain\Monkey\Functions;
 use Classifence\Admin\LogPage;
 use Classifence\Log\Reasons;
 use Classifence\Options;
 use Classifence\Reports\Summary;
-use Classifence\Tools\SecureForm7Import;
 
 /**
- * Grouping, bars, CSV cells, the email setting and SecureForm7's secrets.
+ * Grouping, bars, CSV cells and the email setting.
  */
 class AdminTest extends TestCase {
 
@@ -68,25 +66,5 @@ class AdminTest extends TestCase {
 		$this->assertTrue( $clean['weekly_report'] );
 		$this->assertSame( 'owner@example.com', $clean['report_email'] );
 		$this->assertSame( '', Options::sanitize_fields( array( 'report_email' => 'not an address' ), array( 'report_email' ) )['report_email'] );
-	}
-
-	public function test_secureform7_secrets_are_decrypted() {
-		$key = random_bytes( 32 );
-		Functions\when( 'get_option' )->alias(
-			static function ( $name, $fallback = false ) use ( $key ) {
-				return SecureForm7Import::CRYPT_OPTION === $name ? base64_encode( $key ) : $fallback;
-			}
-		);
-		$iv = random_bytes( 16 );
-		$this->assertSame( '0x4AAAAAAAsite', SecureForm7Import::decrypt( 'secureform7:' . base64_encode( $iv . openssl_encrypt( '0x4AAAAAAAsite', 'AES-256-CBC', $key, 0, $iv ) ) ) );
-		$this->assertSame( 'plain-value', SecureForm7Import::decrypt( 'plain-value' ), 'Values saved before encryption are kept.' );
-		$this->assertSame( '', SecureForm7Import::decrypt( 'secureform7:short' ) );
-		$this->assertSame( '', SecureForm7Import::decrypt( 'secureform7:' . base64_encode( random_bytes( 48 ) ) ), 'A wrong key gives nothing, never garbage.' );
-	}
-
-	public function test_secureform7_without_its_key() {
-		Functions\when( 'get_option' )->justReturn( '' );
-		$this->assertSame( '', SecureForm7Import::decrypt( 'secureform7:' . base64_encode( random_bytes( 48 ) ) ) );
-		$this->assertSame( 'kept', SecureForm7Import::decrypt( 'kept' ) );
 	}
 }
