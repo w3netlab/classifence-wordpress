@@ -70,7 +70,7 @@ class ProtectionTest extends TestCase {
 
 	public function test_the_checks_run_cheapest_first() {
 		$this->assertSame(
-			array( 'allowlist', 'rate_limit', 'traps', 'country', 'lists', 'content', 'turnstile' ),
+			array( 'allowlist', 'rate_limit', 'traps', 'country', 'lists', 'content', 'turnstile', 'classifence' ),
 			Plugin::instance()->pipeline()->check_ids()
 		);
 	}

@@ -24,7 +24,7 @@ class Comments extends Integration {
 	/**
 	 * Reasons that refuse the comment even when caught comments go to Spam.
 	 */
-	const REFUSE_REASONS = array( 'rate_limit', 'country', 'turnstile_missing', 'turnstile_failed' );
+	const REFUSE_REASONS = array( 'rate_limit', 'country', 'turnstile_missing', 'turnstile_failed', 'disposable_email', 'undeliverable_email' );
 
 	/**
 	 * Verdicts already reached in this request, by comment.

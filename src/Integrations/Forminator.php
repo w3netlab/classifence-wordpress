@@ -8,6 +8,7 @@
 namespace Classifence\Integrations;
 
 use Classifence\Areas;
+use Classifence\Routing\Router;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -32,6 +33,8 @@ class Forminator extends Integration {
 		}
 		add_filter( 'forminator_render_form_submit_markup', array( $this, 'add_fields' ), 20, 2 );
 		add_filter( 'forminator_custom_form_submit_errors', array( $this, 'validate' ), 20, 3 );
+		add_filter( 'forminator_form_get_admin_email_recipients', array( $this, 'route_to' ), 20 );
+		add_filter( 'forminator_custom_form_mail_admin_subject', array( $this, 'tag_subject' ), 20 );
 	}
 
 	/**
@@ -105,6 +108,26 @@ class Forminator extends Integration {
 			$errors[] = array( $target => $verdict->message );
 		}
 		return $errors;
+	}
+
+	/**
+	 * Smart routing: the admin notification goes to the team's address.
+	 *
+	 * @param mixed $addresses The recipients (a list).
+	 * @return mixed
+	 */
+	public function route_to( $addresses ) {
+		return is_array( $addresses ) ? ( new Router( $this->options ) )->route( $addresses ) : $addresses;
+	}
+
+	/**
+	 * Tags in the admin notification's subject.
+	 *
+	 * @param mixed $subject The subject.
+	 * @return mixed
+	 */
+	public function tag_subject( $subject ) {
+		return is_string( $subject ) ? ( new Router( $this->options ) )->tag( $subject ) : $subject;
 	}
 
 	/**

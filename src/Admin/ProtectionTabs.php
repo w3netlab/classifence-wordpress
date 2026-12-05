@@ -51,7 +51,7 @@ class ProtectionTabs {
 	public function register() {
 		add_filter( 'classifence_settings_tabs', array( $this, 'add_tabs' ) );
 		add_filter( 'classifence_settings_notices', array( $this, 'add_notices' ) );
-		foreach ( array( 'forms', 'protection', 'countries', 'rules', 'turnstile' ) as $tab ) {
+		foreach ( array( 'forms', 'cloud', 'protection', 'countries', 'rules', 'turnstile' ) as $tab ) {
 			add_action( 'classifence_settings_tab_' . $tab, array( $this, 'render_' . $tab ) );
 		}
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
@@ -74,6 +74,7 @@ class ProtectionTabs {
 			$tabs,
 			array(
 				'forms'      => __( 'Forms', 'classifence' ),
+				'cloud'      => __( 'AI & email', 'classifence' ),
 				'protection' => __( 'Protection', 'classifence' ),
 				'countries'  => __( 'Countries', 'classifence' ),
 				'rules'      => __( 'Rules', 'classifence' ),
@@ -217,6 +218,73 @@ class ProtectionTabs {
 
 		$this->form_end();
 		echo '<p class="description">' . esc_html__( 'Each protected form gets the bot traps (Protection tab) and Turnstile where you turned it on (Turnstile tab).', 'classifence' ) . '</p>';
+	}
+
+	/**
+	 * The AI & email tab: Classifence's own checks, smart routing, and the
+	 * Custom profile per form.
+	 *
+	 * @return void
+	 */
+	public function render_cloud() {
+		if ( 'none' === $this->options->api_key_source() ) {
+			printf(
+				'<p class="classifence-hint">%1$s <a href="%2$s">%3$s</a></p>',
+				esc_html__( 'These checks need a Classifence API key (free to create). Until then they are skipped and visitors are checked by the local rules only.', 'classifence' ),
+				esc_url( SettingsPage::url( 'connection' ) ),
+				esc_html__( 'Add a key', 'classifence' )
+			);
+		}
+		$status  = \Classifence\Connection::status();
+		$profile = isset( $status['products']['messages']['profiles'] ) ? (int) $status['products']['messages']['profiles'] : 0;
+
+		$this->form_start( 'cloud' );
+
+		$this->row_start( __( 'Disposable email', 'classifence' ) );
+		$this->checkbox( 'cloud_disposable', __( 'Refuse temporary (disposable) email addresses', 'classifence' ) );
+		$this->areas( 'cloud_disposable_areas' );
+		$this->checkbox( 'cloud_check_dns', __( 'Also refuse addresses whose domain cannot receive email', 'classifence' ) );
+		$this->description( __( 'Each checked address uses one check of your plan\'s Email quota (Free: 500 a month). The visitor sees the "temporary email" message from the Rules tab.', 'classifence' ) );
+		$this->row_end();
+
+		$this->row_start( __( 'AI spam detection', 'classifence' ) );
+		$this->checkbox( 'cloud_spam', __( 'Catch spam with Classifence\'s AI', 'classifence' ) );
+		$this->areas( 'cloud_spam_areas' );
+		$this->description( __( 'Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one analysis of your Messages quota (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
+		$this->row_end();
+
+		$this->row_start( __( 'Smart routing', 'classifence' ) );
+		$this->checkbox( 'routing_enabled', __( 'Send each contact form message to the right team\'s inbox', 'classifence' ) );
+		$this->radios(
+			'routing_mode',
+			array(
+				'add'     => __( 'Add the team\'s address to the form\'s own recipients (recommended)', 'classifence' ),
+				'replace' => __( 'Send to the team\'s address instead', 'classifence' ),
+			)
+		);
+		$this->textarea( 'routing_rules', __( 'One team per line: team = address, address. The Default profile\'s teams are billing, technical, sales and account; a Custom profile can have its own.', 'classifence' ) );
+		$this->checkbox( 'subject_tags', __( 'Tag the notification\'s subject with the team, Urgent and the language, such as [Billing · Urgent · ES]', 'classifence' ) );
+		$this->description( __( 'For Contact Form 7, WPForms, Fluent Forms and Forminator. It uses the same single analysis as spam detection, and never changes a copy sent to the visitor. A message with no team, or a team without a line here, goes as usual.', 'classifence' ) );
+		$this->row_end();
+
+		$this->row_start( __( 'Custom profiles', 'classifence' ) );
+		printf(
+			'<p><label>%1$s<br><input type="text" class="regular-text code" name="%2$s[profile_default]" value="%3$s" placeholder="%4$s"></label></p>',
+			esc_html__( 'Profile for every form (leave empty for the API key\'s own profile)', 'classifence' ),
+			esc_attr( Options::OPTION ),
+			esc_attr( (string) $this->options->get( 'profile_default' ) ),
+			esc_attr__( 'e.g. support-desk', 'classifence' )
+		);
+		$this->textarea( 'form_profiles', __( 'A profile for some forms, one per line: plugin:form = profile, such as cf7:12 = sales-inbox or wpforms:* = support-desk. Plugins: core (comments), cf7, wpforms, fluentforms, forminator, elementor, custom.', 'classifence' ) );
+		$this->description(
+			$profile > 0
+				/* translators: %d: number of profiles. */
+				? sprintf( _n( 'Your plan allows %d Custom profile. Create them in your Classifence account.', 'Your plan allows %d Custom profiles. Create them in your Classifence account.', $profile, 'classifence' ), $profile )
+				: __( 'Custom profiles (your business context, your own teams and questions) come with paid Messages plans. Without one, the Default profile is used.', 'classifence' )
+		);
+		$this->row_end();
+
+		$this->form_end();
 	}
 
 	/**
@@ -439,6 +507,7 @@ class ProtectionTabs {
 		$this->row_start( __( 'Messages for visitors', 'classifence' ) );
 		$labels   = array(
 			Messages::BLOCKED    => __( 'Refused (lists, traps, spam)', 'classifence' ),
+			Messages::DISPOSABLE => __( 'A temporary (disposable) email address', 'classifence' ),
 			Messages::COUNTRY    => __( 'Refused by the country rule', 'classifence' ),
 			Messages::RATE_LIMIT => __( 'Too many attempts', 'classifence' ),
 			Messages::TURNSTILE  => __( 'Security check missing or failed', 'classifence' ),

@@ -10,8 +10,10 @@ namespace Classifence;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Four messages, each replaceable on the Rules tab. They never say which rule
- * matched, so a spammer learns nothing; the log says it for the site owner.
+ * Five messages, each replaceable on the Rules tab. Only the ones a visitor
+ * can act on (a temporary email, their location, too many attempts, the
+ * security check) say why; the rest never say which rule matched, so a
+ * spammer learns nothing. The log says it for the site owner.
  */
 class Messages {
 
@@ -19,6 +21,7 @@ class Messages {
 	const COUNTRY    = 'msg_country';
 	const RATE_LIMIT = 'msg_rate_limit';
 	const TURNSTILE  = 'msg_turnstile';
+	const DISPOSABLE = 'msg_disposable';
 
 	/**
 	 * The default text of each message.
@@ -28,6 +31,7 @@ class Messages {
 	public static function defaults() {
 		return array(
 			self::BLOCKED    => __( 'Sorry, we could not accept this. If you think this is a mistake, please contact us another way.', 'classifence' ),
+			self::DISPOSABLE => __( 'Please use a permanent email address: temporary inboxes are not accepted.', 'classifence' ),
 			self::COUNTRY    => __( 'Sorry, we do not accept this from your location.', 'classifence' ),
 			self::RATE_LIMIT => __( 'Too many attempts. Please wait a few minutes, then try again.', 'classifence' ),
 			self::TURNSTILE  => __( 'Please complete the security check, then try again.', 'classifence' ),

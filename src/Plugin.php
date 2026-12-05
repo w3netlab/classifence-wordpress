@@ -12,6 +12,7 @@ use Classifence\Admin\SettingsPage;
 use Classifence\Admin\SiteHealth;
 use Classifence\Api\Client;
 use Classifence\Checks\AllowlistCheck;
+use Classifence\Checks\ClassifenceCheck;
 use Classifence\Checks\ContentCheck;
 use Classifence\Checks\CountryCheck;
 use Classifence\Checks\ListCheck;
@@ -214,6 +215,7 @@ class Plugin {
 			new ListCheck( $this->options ),
 			new ContentCheck( $this->options ),
 			new TurnstileCheck( $this->options, $this->turnstile() ),
+			new ClassifenceCheck( $this->options, $client ),
 		);
 		return array_merge( $own, is_array( $checks ) ? $checks : array() );
 	}

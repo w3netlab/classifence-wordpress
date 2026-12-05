@@ -8,6 +8,7 @@
 namespace Classifence\Integrations;
 
 use Classifence\Areas;
+use Classifence\Routing\Router;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -31,6 +32,7 @@ class WPForms extends Integration {
 		}
 		add_action( 'wpforms_display_submit_before', array( $this, 'print_form_fields' ), 20 );
 		add_action( 'wpforms_process', array( $this, 'process' ), 20, 3 );
+		add_filter( 'wpforms_entry_email_atts', array( $this, 'route_mail' ), 20 );
 	}
 
 	/**
@@ -51,6 +53,29 @@ class WPForms extends Integration {
 	 */
 	public function print_form_fields( $form_data ) {
 		$this->print_fields( Areas::FORM, 'wpforms', ! self::own_captcha( $form_data ) );
+	}
+
+	/**
+	 * Smart routing: a notification goes to the team's address, with tags in
+	 * its subject; one sent to the visitor is left alone.
+	 *
+	 * @param mixed $email The notification: address (a list), subject, and more.
+	 * @return mixed
+	 */
+	public function route_mail( $email ) {
+		if ( ! is_array( $email ) || ! isset( $email['address'] ) ) {
+			return $email;
+		}
+		$addresses = is_array( $email['address'] ) ? $email['address'] : array_map( 'trim', explode( ',', (string) $email['address'] ) );
+		if ( Router::is_to_visitor( $addresses ) ) {
+			return $email;
+		}
+		$router           = new Router( $this->options );
+		$email['address'] = $router->route( $addresses );
+		if ( isset( $email['subject'] ) ) {
+			$email['subject'] = $router->tag( (string) $email['subject'] );
+		}
+		return $email;
 	}
 
 	/**

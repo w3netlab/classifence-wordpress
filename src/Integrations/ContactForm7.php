@@ -8,6 +8,7 @@
 namespace Classifence\Integrations;
 
 use Classifence\Areas;
+use Classifence\Routing\Router;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -40,6 +41,7 @@ class ContactForm7 extends Integration {
 		add_filter( 'wpcf7_form_elements', array( $this, 'add_fields' ), 20 );
 		add_filter( 'wpcf7_spam', array( $this, 'filter_spam' ), 20, 2 );
 		add_filter( 'wpcf7_display_message', array( $this, 'display_message' ), 20, 2 );
+		add_filter( 'wpcf7_mail_components', array( $this, 'route_mail' ), 20, 3 );
 	}
 
 	/**
@@ -112,6 +114,30 @@ class ContactForm7 extends Integration {
 		}
 		$this->message = $verdict->message;
 		return true;
+	}
+
+	/**
+	 * Smart routing: the form's main mail (not "Mail (2)", the copy to the
+	 * visitor) goes to the team's address, with tags in its subject.
+	 *
+	 * @param mixed $components Subject, sender, body, recipient, headers, attachments.
+	 * @param mixed $form       The contact form.
+	 * @param mixed $mail       The WPCF7_Mail being sent.
+	 * @return mixed
+	 */
+	public function route_mail( $components, $form = null, $mail = null ) {
+		unset( $form );
+		if ( ! is_array( $components ) || ( is_object( $mail ) && method_exists( $mail, 'name' ) && 'mail' !== $mail->name() ) ) {
+			return $components;
+		}
+		$router = new Router( $this->options );
+		if ( isset( $components['recipient'] ) ) {
+			$components['recipient'] = $router->route_string( (string) $components['recipient'] );
+		}
+		if ( isset( $components['subject'] ) ) {
+			$components['subject'] = $router->tag( (string) $components['subject'] );
+		}
+		return $components;
 	}
 
 	/**

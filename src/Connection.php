@@ -19,7 +19,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Connection {
 
-	const OPTION = 'classifence_connection';
+	const OPTION       = 'classifence_connection';
+	const ISSUE_OPTION = 'classifence_api_issue';
 
 	const PRODUCTS = array( 'email', 'ip', 'messages' );
 
@@ -52,6 +53,55 @@ class Connection {
 	 */
 	public static function forget() {
 		delete_option( self::OPTION );
+		delete_option( self::ISSUE_OPTION );
+	}
+
+	/**
+	 * Remember a problem the API reported while checking a visitor's
+	 * submission (quota used up, a feature or profile beyond the plan, a
+	 * refused key, no answer), for the settings page and Site Health. The
+	 * visitor was let through. Written at most once a minute per code, so a
+	 * flood of submissions costs no database writes.
+	 *
+	 * @param string $code    The error code.
+	 * @param string $message The API's message.
+	 * @return void
+	 */
+	public static function record_issue( $code, $message ) {
+		$code  = (string) $code;
+		$issue = self::issue();
+		if ( isset( $issue['code'], $issue['at'] ) && $issue['code'] === $code && time() - (int) $issue['at'] < MINUTE_IN_SECONDS ) {
+			return;
+		}
+		update_option(
+			self::ISSUE_OPTION,
+			array(
+				'code'    => $code,
+				'message' => mb_substr( (string) $message, 0, 300 ),
+				'at'      => time(),
+			),
+			false
+		);
+	}
+
+	/**
+	 * The last problem recorded, or an empty array.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function issue() {
+		$issue = get_option( self::ISSUE_OPTION, array() );
+		return is_array( $issue ) ? $issue : array();
+	}
+
+	/**
+	 * The last problem, if it was recorded within a day.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function recent_issue() {
+		$issue = self::issue();
+		return isset( $issue['at'] ) && time() - (int) $issue['at'] < DAY_IN_SECONDS ? $issue : array();
 	}
 
 	/**

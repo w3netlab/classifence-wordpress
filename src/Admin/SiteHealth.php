@@ -83,6 +83,16 @@ class SiteHealth {
 				__( 'Without an API key, disposable email detection and AI spam detection are off. A free key turns them on.', 'classifence' )
 			);
 		}
+		// A problem with real visitors' checks matters more than the last test.
+		$issue = Connection::recent_issue();
+		if ( ! empty( $issue ) ) {
+			return $this->result(
+				'classifence_connection',
+				'unauthorized' === $issue['code'] ? 'critical' : 'recommended',
+				__( 'Classifence reported a problem while checking visitors', 'classifence' ),
+				SettingsPage::error_text( (string) $issue['code'], (string) $issue['message'] )
+			);
+		}
 		if ( empty( $status ) ) {
 			return $this->result(
 				'classifence_connection',
