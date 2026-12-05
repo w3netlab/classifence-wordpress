@@ -87,11 +87,22 @@ class Submission {
 	public $tokens = array();
 
 	/**
+	 * Checks to leave out for this submission, by ID: a form with its own
+	 * Turnstile or CAPTCHA skips ours ('turnstile'), as a token works once.
+	 *
+	 * @var string[]
+	 */
+	public $skip = array();
+
+	/**
 	 * Create a submission.
 	 *
-	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id, tokens.
+	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id, tokens, skip.
 	 */
 	public function __construct( array $fields ) {
+		if ( isset( $fields['skip'] ) && is_array( $fields['skip'] ) ) {
+			$this->skip = array_values( array_filter( $fields['skip'], 'is_string' ) );
+		}
 		if ( isset( $fields['tokens'] ) && is_array( $fields['tokens'] ) ) {
 			foreach ( $fields['tokens'] as $name => $value ) {
 				if ( is_string( $name ) && is_string( $value ) ) {

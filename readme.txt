@@ -1,10 +1,10 @@
 === Classifence – AI Anti-Spam & Fake Sign-up Protection ===
 Contributors: w3netlab
-Tags: spam, anti-spam, contact form, disposable email, country blocking
+Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,16 @@ Classifence protects your site's forms in two layers.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
-This is an early development version. It protects WordPress comments, login, registration and lost password, and WooCommerce's My Account forms; contact form plugins come next.
+It protects:
+
+* WordPress comments, login, registration and lost password
+* WooCommerce's My Account login, registration and lost password
+* Contact Form 7, WPForms, Elementor Pro forms, Fluent Forms and Forminator
+* any other form, with two functions for developers (see the FAQ)
+
+A form that already uses its plugin's own CAPTCHA or Turnstile keeps it; Classifence's Turnstile steps aside there.
+
+This is an early development version.
 
 == External services ==
 
@@ -61,6 +70,18 @@ No. Local protection works without one. A free account adds disposable email det
 
 In Classifence → Connection, or in wp-config.php: `define( 'CLASSIFENCE_API_KEY', 'your key' );`, which keeps it out of the database.
 
+= How do I protect another form? =
+
+In your form, print the protection fields:
+
+`echo classifence_form_fields( 'my-form' );`
+
+When the form is sent, check it before acting on it:
+
+`$check = classifence_check( array( 'email' => $email, 'name' => $name, 'subject' => $subject, 'message' => $message, 'form' => 'my-form' ) );`
+
+If `$check['allowed']` is false, refuse the submission and show `$check['message']` to the visitor.
+
 = My site is behind Cloudflare or a proxy. =
 
 Choose that in Classifence → General, so the plugin sees each visitor's real address. Site Health tells you when the setting does not match how requests arrive.
@@ -70,6 +91,9 @@ Choose that in Classifence → General, so the plugin sees each visitor's real a
 Yes. In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
 
 == Changelog ==
+
+= 0.4.0 =
+* Protects Contact Form 7, WPForms, Elementor Pro forms, Fluent Forms and Forminator, each refusing in its own way (Contact Form 7 marks the message as spam), and steps aside for a form's own CAPTCHA or Turnstile. classifence_form_fields() and classifence_check() protect any other form.
 
 = 0.3.0 =
 * Protects WordPress's comments, login, registration and lost password forms, and WooCommerce's My Account login, registration and lost password forms. Caught comments go to the Spam folder (or are refused, if you choose); accounts created at WooCommerce checkout are never checked. A Forms tab switches each form on or off and can remove the comment form's website field.

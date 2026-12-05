@@ -72,6 +72,20 @@ PHPCS's PHPCompatibilityWP checks this.
   application passwords), Registration (`registration_errors`; WooCommerce
   only with `woocommerce-register-nonce`, never checkout), LostPassword
   (`lostpassword_post`). Logins skip the time trap (password managers).
+  Form plugins, hooks checked in their source (Dec 2026): ContactForm7
+  (`wpcf7_form_elements`, `wpcf7_spam` + `add_spam_log`, `wpcf7_display_message`
+  for the visitor's message; `invalidate()` ignores an empty field name),
+  WPForms (`wpforms_display_submit_before`, `wpforms_process` →
+  `errors[id]['header']`), FluentForms (`fluentform/render_item_submit_button`
+  at 5, `fluentform/white_listed_fields` so the trap fields survive its
+  data filtering, `fluentform/validation_errors`; tokens come from its
+  `$formData`, not `$_POST`), Forminator (`forminator_render_form_submit_markup`,
+  `forminator_custom_form_submit_errors` as a list of field => message),
+  Elementor (`elementor/widget/render_content` before `</form>`,
+  `elementor_pro/forms/validation`; Elementor Pro is paid and was only
+  tested with stand-ins). A form with its plugin's own CAPTCHA passes
+  `skip => turnstile` and draws no Classifence widget (tokens verify once).
+  `Custom` backs `classifence_form_fields()` / `classifence_check()` (src/functions.php).
 - `src/Privacy.php`, `src/Admin/SiteHealth.php`, `src/Admin/SettingsPage.php`,
   `src/Admin/ProtectionTabs.php` (Protection, Countries, Rules, Turnstile),
   `src/Uninstaller.php` (+ `uninstall.php`; deletes data only when asked).

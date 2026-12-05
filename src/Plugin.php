@@ -22,9 +22,14 @@ use Classifence\Country\CountryDb;
 use Classifence\Country\Resolver;
 use Classifence\Country\Updater;
 use Classifence\Integrations\Comments;
+use Classifence\Integrations\ContactForm7;
+use Classifence\Integrations\Elementor;
+use Classifence\Integrations\FluentForms;
+use Classifence\Integrations\Forminator;
 use Classifence\Integrations\Login;
 use Classifence\Integrations\LostPassword;
 use Classifence\Integrations\Registration;
+use Classifence\Integrations\WPForms;
 use Classifence\Log\Log;
 use Classifence\Net\ClientIp;
 use Classifence\Pipeline\Check;
@@ -103,7 +108,18 @@ class Plugin {
 		add_action( 'add_option_' . Options::OPTION, array( $this->options, 'flush' ) );
 
 		( new LoginLockout( $this->options, array( $this, 'client_ip' ) ) )->register();
-		foreach ( array( new Comments( $this ), new Login( $this ), new Registration( $this ), new LostPassword( $this ) ) as $integration ) {
+		$integrations = array(
+			new Comments( $this ),
+			new Login( $this ),
+			new Registration( $this ),
+			new LostPassword( $this ),
+			new ContactForm7( $this ),
+			new WPForms( $this ),
+			new Elementor( $this ),
+			new FluentForms( $this ),
+			new Forminator( $this ),
+		);
+		foreach ( $integrations as $integration ) {
 			$integration->register();
 		}
 		( new Privacy() )->register();
@@ -160,13 +176,14 @@ class Plugin {
 	 * The fields every protected form adds: the traps, and Turnstile's widget
 	 * when it is on for the area. Integrations print this inside the form.
 	 *
-	 * @param string $area   An area.
-	 * @param string $action Turnstile's action name.
+	 * @param string $area      An area.
+	 * @param string $action    Turnstile's action name.
+	 * @param bool   $turnstile False when the form has its own Turnstile or CAPTCHA.
 	 * @return string HTML.
 	 */
-	public function form_fields( $area, $action = '' ) {
+	public function form_fields( $area, $action = '', $turnstile = true ) {
 		$html = $this->options->get( 'traps_enabled' ) ? Traps::fields() : '';
-		return $html . $this->turnstile()->widget( $area, $action );
+		return $html . ( $turnstile ? $this->turnstile()->widget( $area, $action ) : '' );
 	}
 
 	/**
