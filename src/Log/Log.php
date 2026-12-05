@@ -177,6 +177,142 @@ class Log {
 	}
 
 	/**
+	 * A page of entries, newest first, with the total that match.
+	 *
+	 * @param array<string, mixed> $filters reason, area, monitored ('1' or '0'), search (in email, IP, subject, excerpt).
+	 * @param int                  $per_page Rows per page.
+	 * @param int                  $page     Page number, from 1.
+	 * @return array{rows: array<int, array<string, mixed>>, total: int}
+	 */
+	public static function query( array $filters, $per_page = 20, $page = 1 ) {
+		global $wpdb;
+		list( $reason, $area, $monitored, $like ) = self::filter_values( $filters );
+		$table                                    = self::table();
+		$per_page                                 = max( 1, min( 500, (int) $per_page ) );
+		$offset                                   = ( max( 1, (int) $page ) - 1 ) * $per_page;
+		// Every filter is always in the SQL; an empty one is '' (or -1) and matches everything.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s)", $table, $reason, $reason, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like ) );
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) ORDER BY id DESC LIMIT %d OFFSET %d", $table, $reason, $reason, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $per_page, $offset ), ARRAY_A );
+		// phpcs:enable
+		return array(
+			'rows'  => is_array( $rows ) ? $rows : array(),
+			'total' => $total,
+		);
+	}
+
+	/**
+	 * Entries matching filters, oldest first, in batches (CSV export).
+	 *
+	 * @param array<string, mixed> $filters  As for query().
+	 * @param callable             $callback Called with each row.
+	 * @return int Rows passed on.
+	 */
+	public static function each( array $filters, $callback ) {
+		global $wpdb;
+		list( $reason, $area, $monitored, $like ) = self::filter_values( $filters );
+		$table                                    = self::table();
+		$after                                    = 0;
+		$count                                    = 0;
+		do {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table; filters as in query().
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) AND id > %d ORDER BY id ASC LIMIT 500", $table, $reason, $reason, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $after ), ARRAY_A );
+			$rows = is_array( $rows ) ? $rows : array();
+			foreach ( $rows as $row ) {
+				call_user_func( $callback, $row );
+				$after = (int) $row['id'];
+				++$count;
+			}
+			$batch = count( $rows );
+		} while ( 500 === $batch );
+		return $count;
+	}
+
+	/**
+	 * Entries per reason since a time, and how many were monitored only.
+	 *
+	 * @param int $since A Unix time.
+	 * @return array{reasons: array<string, int>, total: int, monitored: int}
+	 */
+	public static function counts_since( $since ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
+		$rows      = $wpdb->get_results( $wpdb->prepare( 'SELECT reason, monitored, COUNT(*) AS n FROM %i WHERE created_at >= %s GROUP BY reason, monitored', self::table(), gmdate( 'Y-m-d H:i:s', (int) $since ) ), ARRAY_A );
+		$out       = array();
+		$total     = 0;
+		$monitored = 0;
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$reason         = (string) $row['reason'];
+			$out[ $reason ] = ( isset( $out[ $reason ] ) ? $out[ $reason ] : 0 ) + (int) $row['n'];
+			$total         += (int) $row['n'];
+			$monitored     += $row['monitored'] ? (int) $row['n'] : 0;
+		}
+		arsort( $out );
+		return array(
+			'reasons'   => $out,
+			'total'     => $total,
+			'monitored' => $monitored,
+		);
+	}
+
+	/**
+	 * One entry.
+	 *
+	 * @param int $id The entry's ID.
+	 * @return array<string, mixed>|null
+	 */
+	public static function get( $id ) {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', self::table(), (int) $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Delete entries.
+	 *
+	 * @param int[] $ids The entries' IDs.
+	 * @return int Rows deleted.
+	 */
+	public static function delete( array $ids ) {
+		global $wpdb;
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		if ( array() === $ids ) {
+			return 0;
+		}
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table; $placeholders holds only %d.
+		return (int) $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE id IN ({$placeholders})", array_merge( array( self::table() ), $ids ) ) );
+	}
+
+	/**
+	 * Delete every entry.
+	 *
+	 * @return void
+	 */
+	public static function clear() {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', self::table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
+	}
+
+	/**
+	 * The filters' values for the queries' placeholders. An empty filter is ''
+	 * (or -1 for monitored), which turns its condition off.
+	 *
+	 * @param array<string, mixed> $filters As for query().
+	 * @return array{0: string, 1: string, 2: int, 3: string} reason, area, monitored, search LIKE pattern.
+	 */
+	private static function filter_values( array $filters ) {
+		global $wpdb;
+		$text      = static function ( $key ) use ( $filters ) {
+			return isset( $filters[ $key ] ) && is_string( $filters[ $key ] ) ? trim( $filters[ $key ] ) : '';
+		};
+		$monitored = isset( $filters['monitored'] ) && in_array( (string) $filters['monitored'], array( '0', '1' ), true ) ? (int) $filters['monitored'] : -1;
+		$search    = $text( 'search' );
+		$like      = '' === $search ? '' : '%' . $wpdb->esc_like( $search ) . '%';
+		return array( $text( 'reason' ), $text( 'area' ), $monitored, $like );
+	}
+
+	/**
 	 * Text cut to a number of characters.
 	 *
 	 * @param string $text  The text.
