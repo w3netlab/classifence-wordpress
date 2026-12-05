@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ Classifence protects your site's forms in two layers.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
-The activity log shows every stopped submission and why, with filters, search and CSV export, and lets you fix a mistake in one click: always allow that email or address. A dashboard box and an optional weekly email sum up what was stopped. Coming from SecureForm7? Its lists, country rule and Turnstile keys can be imported in Classifence → Tools.
+The activity log shows every stopped submission and why, with filters, search and CSV export, and lets you fix a mistake in one click: always allow that email or address. A dashboard box and an optional weekly email sum up what was stopped. Settings can be copied to another site with the export and import in Classifence → Tools.
 
 It protects:
 
@@ -129,11 +129,14 @@ Open Classifence → Activity log, find the entry, and choose "Always allow this
 
 == Changelog ==
 
+= 0.7.1 =
+* The Tools tab holds only the settings export and import.
+
 = 0.7.0 =
 * Ready for translation: a translation template in /languages. Installation steps, more questions answered and screenshots in this readme. The "where it applies" checkboxes no longer run together.
 
 = 0.6.0 =
-* Activity log screen (Classifence → Activity log): filters by reason, place and monitor mode, search, paging, CSV export (safe to open in spreadsheets), and one-click fixes: always allow an email or address, report a domain wrongly called disposable, delete entries or clear the log. A dashboard box with the last 7 days by kind and this month's plan use, and an optional weekly email report. Tools tab: import SecureForm7's settings, and export or import Classifence's settings as JSON (never the API key or Turnstile secret).
+* Activity log screen (Classifence → Activity log): filters by reason, place and monitor mode, search, paging, CSV export (safe to open in spreadsheets), and one-click fixes: always allow an email or address, report a domain wrongly called disposable, delete entries or clear the log. A dashboard box with the last 7 days by kind and this month's plan use, and an optional weekly email report. Tools tab: export or import Classifence's settings as JSON (never the API key or Turnstile secret).
 
 = 0.5.0 =
 * Classifence's own checks, with an API key: disposable email detection (optionally with a check that the domain can receive email) and AI spam detection, in one request per submission after the local checks pass. Smart routing of contact form messages to each team's inbox, with optional subject tags (Contact Form 7, WPForms, Fluent Forms, Forminator), and a Custom profile per form. Used-up quotas and plan problems are shown on the Connection tab and in Site Health; visitors are let through meanwhile.

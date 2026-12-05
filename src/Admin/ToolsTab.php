@@ -8,13 +8,11 @@
 namespace Classifence\Admin;
 
 use Classifence\Options;
-use Classifence\Tools\SecureForm7Import;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Import SecureForm7's settings (when it was used on this site), and move
- * settings between sites as JSON. Exports never hold the API key or the
+ * Move settings between sites as JSON. Exports never hold the API key or the
  * Turnstile secret key.
  */
 class ToolsTab {
@@ -45,7 +43,6 @@ class ToolsTab {
 	public function register() {
 		add_filter( 'classifence_settings_tabs', array( $this, 'add_tab' ), 30 );
 		add_action( 'classifence_settings_tab_tools', array( $this, 'render' ) );
-		add_action( 'admin_post_classifence_import_secureform7', array( $this, 'handle_secureform7' ) );
 		add_action( 'admin_post_classifence_export_settings', array( $this, 'handle_export' ) );
 		add_action( 'admin_post_classifence_import_settings', array( $this, 'handle_import' ) );
 	}
@@ -68,16 +65,6 @@ class ToolsTab {
 	 */
 	public function render() {
 		$this->render_result();
-		if ( SecureForm7Import::available() ) {
-			echo '<div class="classifence-card"><h2>' . esc_html__( 'Import from SecureForm7', 'classifence' ) . '</h2>';
-			echo '<p>' . esc_html__( 'SecureForm7\'s settings are on this site. Import its blocked domains, addresses and words, country rule, rate limit, email rules and Turnstile keys. Lists are added to yours; SecureForm7 itself is not changed, so deactivate it afterwards to avoid checking forms twice.', 'classifence' ) . '</p>';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-			wp_nonce_field( 'classifence_import_secureform7' );
-			echo '<input type="hidden" name="action" value="classifence_import_secureform7">';
-			submit_button( __( 'Import SecureForm7\'s settings', 'classifence' ), 'primary', 'submit', false );
-			echo '</form></div>';
-		}
-
 		echo '<div class="classifence-card"><h2>' . esc_html__( 'Export settings', 'classifence' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Download these settings as a JSON file, to keep or to use on another site. The API key and the Turnstile secret key are never in the file.', 'classifence' ) . '</p>';
 		printf(
@@ -110,46 +97,6 @@ class ToolsTab {
 			'<div class="notice notice-%1$s"><p>%2$s</p></div>',
 			esc_attr( $result['ok'] ? 'success' : 'error' ),
 			esc_html( (string) $result['message'] )
-		);
-	}
-
-	/**
-	 * Import SecureForm7's settings.
-	 *
-	 * @return array{ok: bool, message: string}
-	 */
-	public function import_secureform7() {
-		if ( ! SecureForm7Import::available() ) {
-			return array(
-				'ok'      => false,
-				'message' => __( 'SecureForm7\'s settings are not on this site.', 'classifence' ),
-			);
-		}
-		$result = SecureForm7Import::convert( $this->options->all() );
-		// Checked here as well as by the settings API, which may not be registered yet.
-		$settings = $result['settings'];
-		update_option( Options::OPTION, array_merge( $settings, Options::sanitize_fields( $settings, array_keys( $settings ) ) ) );
-		$this->options->flush();
-		if ( '' !== $result['secret'] && ! defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' ) ) {
-			update_option( Options::TURNSTILE_SECRET_OPTION, $result['secret'], false );
-		}
-		$message = array() === $result['taken']
-			? __( 'SecureForm7 had nothing set that Classifence can use.', 'classifence' )
-			: sprintf(
-				/* translators: %s: a list of settings. */
-				__( 'Imported from SecureForm7: %s.', 'classifence' ),
-				implode( ', ', $result['taken'] )
-			);
-		if ( array() !== $result['skipped'] ) {
-			$message .= ' ' . sprintf(
-				/* translators: %s: a list of settings. */
-				__( 'Not imported: %s (no equivalent, or SecureForm7\'s old API key).', 'classifence' ),
-				implode( ', ', $result['skipped'] )
-			);
-		}
-		return array(
-			'ok'      => true,
-			'message' => $message,
 		);
 	}
 
@@ -196,16 +143,6 @@ class ToolsTab {
 				count( $known )
 			),
 		);
-	}
-
-	/**
-	 * Form handler: import SecureForm7.
-	 *
-	 * @return void
-	 */
-	public function handle_secureform7() {
-		$this->guard( 'classifence_import_secureform7' );
-		$this->back( $this->import_secureform7() );
 	}
 
 	/**

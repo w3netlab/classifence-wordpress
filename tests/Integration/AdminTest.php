@@ -17,7 +17,6 @@ use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
 use Classifence\Plugin;
 use Classifence\Reports\WeeklyReport;
-use Classifence\Tools\SecureForm7Import;
 
 /**
  * P6 on a real site.
@@ -224,78 +223,6 @@ class AdminTest extends TestCase {
 
 		$this->assertFalse( $report->maybe_send( time() + DAY_IN_SECONDS ), 'Once a week.' );
 		$this->assertTrue( $report->maybe_send( time() + 7 * DAY_IN_SECONDS ) );
-	}
-
-	/**
-	 * Encrypt as SecureForm7 did.
-	 *
-	 * @param string $plain The value.
-	 * @param string $key   The key.
-	 * @return string
-	 */
-	private function sf7_encrypt( $plain, $key ) {
-		$iv = random_bytes( 16 );
-		return 'secureform7:' . base64_encode( $iv . openssl_encrypt( $plain, 'AES-256-CBC', $key, 0, $iv ) );
-	}
-
-	public function test_secureform7_import() {
-		$this->assertFalse( SecureForm7Import::available() );
-		$key = random_bytes( 32 );
-		update_option( SecureForm7Import::CRYPT_OPTION, base64_encode( $key ) );
-		update_option(
-			SecureForm7Import::SETTINGS_OPTION,
-			array(
-				'api_key'                         => $this->sf7_encrypt( 'old-service-key', $key ),
-				'blocked_domains'                 => "example.com\nunbiex.com",
-				'blocked_ips'                     => "92.255.85.164\n116.62.206.174",
-				'blocked_keywords'                => "100% free\nAdditional income",
-				'country_access_rule'             => "IN\nUS\nXX",
-				'country_access_rule_toggle'      => false,
-				'enable_email_alias_checking'     => true,
-				'enable_disposable_gmail'         => false,
-				'disable_wp_comment_form_url'     => true,
-				'max_submission_per_minute'       => 3,
-				'submission_block_duration'       => 120,
-				'max_spam_storage_days'           => 10,
-				'spam_warning'                    => 'Alert: Detected Suspicious Links or Spam Activity',
-				'turnstile_theme'                 => 'dark',
-				'turnstile_size'                  => 'compact',
-				'enable_turnstile_wp_login'       => true,
-				'enable_turnstile_cf7'            => true,
-				'turnstile_whitelisted_forms_ids' => '12',
-			)
-		);
-		update_option(
-			SecureForm7Import::KEYS_OPTION,
-			array(
-				'site_key'   => $this->sf7_encrypt( '0x4AAAAAAAsf7-site', $key ),
-				'secret_key' => $this->sf7_encrypt( '0x4AAAAAAAsf7-secret', $key ),
-			)
-		);
-		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'blocked_domains' => 'mine.example' ) ) );
-		Plugin::instance()->options()->flush();
-		$this->as_admin();
-
-		$result  = ( new ToolsTab( Plugin::instance()->options() ) )->import_secureform7();
-		$options = Plugin::instance()->options();
-		$this->assertTrue( $result['ok'] );
-		$this->assertStringContainsString( 'api_key', $result['message'] );
-		$this->assertSame( array( 'mine.example', 'example.com', 'unbiex.com' ), $options->list_of( 'blocked_domains' ) );
-		$this->assertSame( array( '92.255.85.164', '116.62.206.174' ), $options->list_of( 'blocked_ips' ) );
-		$this->assertSame( 'allow', $options->get( 'country_mode' ) );
-		$this->assertSame( array( 'IN', 'US' ), $options->strings( 'countries' ) );
-		$this->assertTrue( $options->get( 'block_plus_alias' ) );
-		$this->assertFalse( $options->get( 'block_suspicious_gmail' ) );
-		$this->assertTrue( $options->get( 'comment_remove_url' ) );
-		$this->assertSame( 3, $options->get( 'rate_limit_max' ) );
-		$this->assertSame( 2, $options->get( 'rate_limit_block_minutes' ) );
-		$this->assertSame( 10, $options->get( 'log_retention_days' ) );
-		$this->assertSame( '', $options->get( 'msg_blocked' ), 'SecureForm7\'s default message is not taken.' );
-		$this->assertSame( '0x4AAAAAAAsf7-site', $options->turnstile_site_key() );
-		$this->assertSame( '0x4AAAAAAAsf7-secret', $options->turnstile_secret() );
-		$this->assertSame( array( 'login', 'form' ), $options->strings( 'turnstile_areas' ) );
-		$this->assertSame( 'dark', $options->get( 'turnstile_theme' ) );
-		$this->assertTrue( is_array( get_option( SecureForm7Import::SETTINGS_OPTION ) ), 'SecureForm7 is left as it was.' );
 	}
 
 	public function test_settings_export_and_import() {
