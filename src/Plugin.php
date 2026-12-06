@@ -9,6 +9,7 @@ namespace Classifence;
 
 use Classifence\Admin\Dashboard;
 use Classifence\Admin\LogPage;
+use Classifence\Admin\Menu;
 use Classifence\Admin\ProtectionTabs;
 use Classifence\Admin\SettingsPage;
 use Classifence\Admin\SiteHealth;
@@ -131,6 +132,7 @@ class Plugin {
 		( new Privacy() )->register();
 		( new SiteHealth( $this->options ) )->register();
 		if ( is_admin() ) {
+			( new Menu( $this->options ) )->register();
 			( new SettingsPage( $this->options ) )->register();
 			( new ProtectionTabs( $this->options ) )->register();
 			( new LogPage( $this->options ) )->register();

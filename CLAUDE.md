@@ -109,6 +109,21 @@ PHPCS's PHPCompatibilityWP checks this.
   `api-test-console-plans` preview (fixture keys, port 8091), then
   `npx wp-env run cli wp config set CLASSIFENCE_API_URL http://host.docker.internal:8091 --type=constant`
   and save `fixture-business-key`; delete both afterwards.
+- Design (D2): the Classifence customer dashboard's look (classifence-api
+  `portal/app/app.css` tokens: #f6f7f9 canvas, white 12px panels, teal
+  #087d75) in `assets/admin.css`, scoped to `.cf-app`; icons in
+  `assets/icons` (the dashboard's own SVGs, CSS masks). `Admin\Menu` owns the
+  menu (Dashboard `classifence-dashboard` first, Activity log, Settings
+  `classifence`; logo data-URI icon) and loads the stylesheet only on the
+  screens it added (`Menu::hook()`, `Menu::is_ours()`) and on index.php.
+  `Admin\Chrome` draws the frame (`open()`/`close()`: brand header with plan
+  badge and account links, main nav, `h1`, `wp-header-end` so notices land
+  under the heading) and groups tabs into sections (`GROUPS`; unknown tabs
+  go under Settings); `pills()` is a section's sub-navigation. On/off
+  settings are `.cf-switch` checkboxes with `role="switch"`; area checkboxes
+  are chips. Keep SVG markup through `wp_kses( …, Chrome::svg_tags() )`.
+  `DashboardPage` is the interim Dashboard (7-day tiles from Stats); D3
+  extends it.
 - Statistics (D1): `src/Stats/Stats.php`, two tables with no personal data:
   `{prefix}classifence_stats` (day, area, integration, form_id, outcome,
   reason => hits; outcomes allowed/blocked/spam/held/monitored) and

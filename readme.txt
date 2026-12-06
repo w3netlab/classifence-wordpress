@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.8.0
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,9 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 7. Forms: choose which WordPress, WooCommerce and form plugin forms are protected.
 
 == Changelog ==
+
+= 0.9.0 =
+* A new look, matching your Classifence account: a header with your plan and connection, clear navigation (Dashboard, Activity, Protection, AI and email, Rules, Settings), on/off switches, and the Classifence logo in the menu. Classifence now opens on a Dashboard with the last 7 days at a glance and your plan's use this month.
 
 = 0.8.0 =
 * Statistics for the coming Dashboard: daily counts of every checked submission per form and what happened to it (let through, refused, spam, held, monitor mode) and why, plus the countries of stopped visitors, the domains of refused temporary addresses, and the teams and languages smart routing found. The counts hold no email address, IP address or message, stay on your site, and are kept for 13 months by default (Classifence → General).

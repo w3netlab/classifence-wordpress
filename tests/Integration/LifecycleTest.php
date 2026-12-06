@@ -64,8 +64,11 @@ class LifecycleTest extends TestCase {
 	public function test_the_settings_link_and_menu() {
 		$this->as_admin();
 		$page = new SettingsPage( Plugin::instance()->options() );
-		$page->add_menu();
+		( new \Classifence\Admin\Menu( Plugin::instance()->options() ) )->add_menu();
+		$this->assertNotEmpty( menu_page_url( 'classifence-dashboard', false ), 'Classifence opens on its Dashboard.' );
 		$this->assertNotEmpty( menu_page_url( 'classifence', false ) );
+		$this->assertNotEmpty( menu_page_url( 'classifence-log', false ) );
+		$this->assertTrue( \Classifence\Admin\Menu::is_ours( \Classifence\Admin\Menu::hook( 'classifence' ) ) );
 		$links = $page->action_links( array( 'deactivate' ) );
 		$this->assertStringContainsString( 'page=classifence', $links[0] );
 		$this->assertSame( 'deactivate', $links[1] );
