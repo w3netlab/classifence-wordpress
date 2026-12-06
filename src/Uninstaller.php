@@ -31,6 +31,7 @@ class Uninstaller {
 			return false;
 		}
 		Log::drop();
+		Stats\Stats::drop();
 		delete_option( Options::OPTION );
 		delete_option( Options::KEY_OPTION );
 		delete_option( Connection::OPTION );

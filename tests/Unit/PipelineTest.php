@@ -11,6 +11,7 @@ use Classifence\Pipeline\Check;
 use Classifence\Pipeline\Pipeline;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
+use Classifence\Stats\Stats;
 
 /**
  * Order, first decision wins, monitor mode, and failing checks.
@@ -156,6 +157,39 @@ class PipelineTest extends TestCase {
 		$this->assertSame( 'allowlist', $verdict->reason );
 		$this->assertSame( array( 'allowlist' ), $this->ran );
 		$this->assertSame( array(), $this->recorded );
+	}
+
+	public function test_every_submission_is_counted_once_with_what_happened() {
+		$counted = array();
+		$counter = static function ( Submission $submission, Verdict $verdict ) use ( &$counted ) {
+			unset( $submission );
+			$counted[] = $verdict;
+		};
+		( new Pipeline( array( $this->check( 'a', null ) ), false, null, $counter ) )->run( $this->submission() );
+		( new Pipeline( array( $this->check( 'traps', Verdict::block( 'honeypot', 'No.' ) ) ), false, null, $counter ) )->run( $this->submission() );
+		( new Pipeline( array( $this->check( 'country', Verdict::block( 'country', 'No.' ) ) ), true, null, $counter ) )->run( $this->submission() );
+		( new Pipeline( array( $this->check( 'allowlist', Verdict::allow( 'allowlist' ) ) ), false, null, $counter ) )->run( $this->submission() );
+		$this->assertCount( 4, $counted );
+		$this->assertSame( Verdict::ALLOW, $counted[0]->action );
+		$this->assertSame( 'honeypot', $counted[1]->reason );
+		$this->assertTrue( $counted[2]->monitored, 'Monitor mode is counted as monitored, not as let through.' );
+		$this->assertSame( Verdict::BLOCK, $counted[2]->action );
+		$this->assertSame( 'allowlist', $counted[3]->reason );
+
+		$broken = static function () {
+			throw new \RuntimeException( 'database down' );
+		};
+		$this->assertSame( Verdict::ALLOW, ( new Pipeline( array(), false, null, $broken ) )->run( $this->submission() )->action, 'Counting never fails a visitor.' );
+	}
+
+	public function test_outcomes() {
+		$monitored            = Verdict::block( 'country', 'No.' );
+		$monitored->monitored = true;
+		$this->assertSame( Stats::ALLOWED, Stats::outcome( Verdict::allow() ) );
+		$this->assertSame( Stats::BLOCKED, Stats::outcome( Verdict::block( 'honeypot', 'No.' ) ) );
+		$this->assertSame( Stats::SPAM, Stats::outcome( new Verdict( Verdict::SPAM, 'ai_spam' ) ) );
+		$this->assertSame( Stats::HELD, Stats::outcome( new Verdict( Verdict::HOLD, 'x' ) ) );
+		$this->assertSame( Stats::MONITORED, Stats::outcome( $monitored ) );
 	}
 
 	public function test_the_form_settles_a_refusal_before_it_is_logged() {

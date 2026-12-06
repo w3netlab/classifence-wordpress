@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-05T17:05:45+00:00\n"
-"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.7.2\n"
+"POT-Creation-Date: 2026-12-06T04:24:48+00:00\n"
+"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -78,9 +78,9 @@ msgid "Classifence settings"
 msgstr ""
 
 #: src/Admin/LogPage.php:71
-#: src/Privacy.php:61
-#: src/Privacy.php:75
-#: src/Privacy.php:95
+#: src/Privacy.php:62
+#: src/Privacy.php:76
+#: src/Privacy.php:96
 msgid "Classifence activity log"
 msgstr ""
 
@@ -88,7 +88,7 @@ msgstr ""
 #: src/Admin/LogPage.php:329
 #: src/Admin/ProtectionTabs.php:728
 #: src/Admin/SettingsPage.php:168
-#: src/Admin/SettingsPage.php:610
+#: src/Admin/SettingsPage.php:620
 #: src/Admin/ToolsTab.php:182
 msgid "Sorry, you are not allowed to manage Classifence."
 msgstr ""
@@ -162,12 +162,12 @@ msgid "When"
 msgstr ""
 
 #: src/Admin/LogTable.php:58
-#: src/Privacy.php:107
+#: src/Privacy.php:108
 msgid "Decision"
 msgstr ""
 
 #: src/Admin/LogTable.php:59
-#: src/Privacy.php:103
+#: src/Privacy.php:104
 msgid "Where"
 msgstr ""
 
@@ -176,7 +176,7 @@ msgid "Email"
 msgstr ""
 
 #: src/Admin/LogTable.php:61
-#: src/Privacy.php:115
+#: src/Privacy.php:116
 msgid "IP address"
 msgstr ""
 
@@ -1114,27 +1114,39 @@ msgstr ""
 msgid "The log holds email addresses, IP addresses and message excerpts: keep it only as long as you need it."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:495
+#: src/Admin/SettingsPage.php:494
+msgid "Keep statistics for"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:499
+msgid "months"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:501
+msgid "Daily counts for the Dashboard: how many submissions each form had and what happened to them. No email addresses, IP addresses or messages."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:505
 msgid "Weekly report"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:500
+#: src/Admin/SettingsPage.php:510
 msgid "Email me a summary every week"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:504
+#: src/Admin/SettingsPage.php:514
 msgid "Send it to"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:509
+#: src/Admin/SettingsPage.php:519
 msgid "What was stopped, by reason, and this month's use of your plan. Leave the address empty for the site's admin email."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:513
+#: src/Admin/SettingsPage.php:523
 msgid "When the plugin is deleted"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:518
+#: src/Admin/SettingsPage.php:528
 msgid "Also delete its settings, API key and log"
 msgstr ""
 
@@ -1391,30 +1403,34 @@ msgstr ""
 msgid "Submissions that are stopped are recorded on this site, with the email address, IP address, an excerpt of the message and the reason, and deleted after a set number of days."
 msgstr ""
 
+#: src/Privacy.php:45
+msgid "The site also keeps daily counts of submissions per form and what happened to them, with the country of stopped visitors and the domain of refused temporary email addresses. These counts contain no email address, IP address or message."
+msgstr ""
+
 #. translators: %s: link to Classifence's privacy policy.
-#: src/Privacy.php:47
+#: src/Privacy.php:48
 #, php-format
 msgid "Classifence's privacy policy: %s"
 msgstr ""
 
-#: src/Privacy.php:99
+#: src/Privacy.php:100
 msgid "Date (UTC)"
 msgstr ""
 
-#: src/Privacy.php:111
+#: src/Privacy.php:112
 msgid "Reason"
 msgstr ""
 
-#: src/Privacy.php:119
+#: src/Privacy.php:120
 msgid "Subject"
 msgstr ""
 
-#: src/Privacy.php:123
+#: src/Privacy.php:124
 msgid "Message excerpt"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/Protection/LoginLockout.php:103
+#: src/Protection/LoginLockout.php:104
 #, php-format
 msgid "Too many failed logins. Try again in %d minute."
 msgid_plural "Too many failed logins. Try again in %d minutes."

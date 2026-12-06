@@ -43,13 +43,22 @@ class Pipeline {
 	private $recorder;
 
 	/**
+	 * Called once for every submission checked, with what happened to it.
+	 *
+	 * @var callable|null
+	 */
+	private $counter;
+
+	/**
 	 * Create a pipeline.
 	 *
 	 * @param Check[]       $checks   The checks, in order.
 	 * @param bool          $monitor  Monitor mode.
-	 * @param callable|null $recorder function ( Submission, Verdict ): void, to log decisions.
+	 * @param callable|null $recorder function ( Submission, Verdict ): void, to log decisions that stop.
+	 * @param callable|null $counter  function ( Submission, Verdict ): void, for every submission: the
+	 *                                stopping decision (marked monitored in monitor mode) or the allow.
 	 */
-	public function __construct( array $checks, $monitor = false, $recorder = null ) {
+	public function __construct( array $checks, $monitor = false, $recorder = null, $counter = null ) {
 		$this->checks   = array_values(
 			array_filter(
 				$checks,
@@ -60,6 +69,7 @@ class Pipeline {
 		);
 		$this->monitor  = (bool) $monitor;
 		$this->recorder = $recorder;
+		$this->counter  = $counter;
 	}
 
 	/**
@@ -99,9 +109,10 @@ class Pipeline {
 			}
 		}
 		if ( ! $verdict instanceof Verdict ) {
-			return Verdict::allow();
+			$verdict = Verdict::allow();
 		}
 		if ( ! $verdict->stops() ) {
+			$this->count( $submission, $verdict );
 			return $verdict;
 		}
 		// The form says how it will apply a refusal (comments: often the Spam
@@ -123,6 +134,7 @@ class Pipeline {
 				unset( $e );
 			}
 		}
+		$this->count( $submission, $verdict );
 		if ( $verdict->monitored ) {
 			$allowed            = Verdict::allow( 'monitor_mode', array( 'would_have' => $verdict->action ) );
 			$allowed->monitored = true;
@@ -130,5 +142,23 @@ class Pipeline {
 			return $allowed;
 		}
 		return $verdict;
+	}
+
+	/**
+	 * Count a submission; counting never fails a visitor's request.
+	 *
+	 * @param Submission $submission What the visitor sent.
+	 * @param Verdict    $verdict    What happened.
+	 * @return void
+	 */
+	private function count( Submission $submission, Verdict $verdict ) {
+		if ( null === $this->counter ) {
+			return;
+		}
+		try {
+			call_user_func( $this->counter, $submission, $verdict );
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
 	}
 }

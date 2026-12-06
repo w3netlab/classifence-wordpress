@@ -17,6 +17,7 @@ use Classifence\Pipeline\Check;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
 use Classifence\Routing\Router;
+use Classifence\Stats\Stats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -213,6 +214,11 @@ class ClassifenceCheck implements Check {
 		}
 		if ( $routed && ! $is_spam ) {
 			Router::remember( $team, $urgent, $code, $submission->email );
+			// For the Dashboard: which teams and languages messages are for.
+			Stats::dimension( 'team', '' !== $team ? $team : 'none' );
+			if ( '' !== $code && 'und' !== $code ) {
+				Stats::dimension( 'language', $code );
+			}
 		}
 		return null;
 	}

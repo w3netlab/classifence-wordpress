@@ -33,7 +33,7 @@ class Options {
 	 * changes its own fields (an unticked box on another tab stays as it was).
 	 */
 	const TAB_FIELDS = array(
-		'general'    => array( 'monitor_mode', 'proxy_mode', 'proxy_header', 'trusted_proxies', 'log_retention_days', 'delete_data_on_uninstall', 'weekly_report', 'report_email' ),
+		'general'    => array( 'monitor_mode', 'proxy_mode', 'proxy_header', 'trusted_proxies', 'log_retention_days', 'stats_retention_months', 'delete_data_on_uninstall', 'weekly_report', 'report_email' ),
 		'protection' => array( 'bypass_users', 'rate_limit_enabled', 'rate_limit_max', 'rate_limit_window', 'rate_limit_block_minutes', 'login_lockout_enabled', 'login_max_failures', 'login_window_minutes', 'login_lockout_minutes', 'traps_enabled', 'trap_min_seconds' ),
 		'countries'  => array( 'country_mode', 'countries', 'country_areas' ),
 		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_disposable', 'msg_undeliverable', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
@@ -52,6 +52,7 @@ class Options {
 		'proxy_header'             => array( 'header' ),
 		'trusted_proxies'          => array( 'networks' ),
 		'log_retention_days'       => array( 'int', 1, 365 ),
+		'stats_retention_months'   => array( 'int', 1, 36 ),
 		'delete_data_on_uninstall' => array( 'bool' ),
 		'weekly_report'            => array( 'bool' ),
 		'report_email'             => array( 'email' ),
@@ -137,6 +138,7 @@ class Options {
 			'proxy_header'             => 'X-Forwarded-For',
 			'trusted_proxies'          => '',
 			'log_retention_days'       => 30,
+			'stats_retention_months'   => 13,
 			'delete_data_on_uninstall' => false,
 			'weekly_report'            => false,
 			'report_email'             => '',

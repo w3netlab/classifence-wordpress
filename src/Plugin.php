@@ -44,6 +44,7 @@ use Classifence\Pipeline\Verdict;
 use Classifence\Protection\LoginLockout;
 use Classifence\Protection\Traps;
 use Classifence\Protection\Turnstile;
+use Classifence\Stats\Stats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -262,6 +263,9 @@ class Plugin {
 				 * @param Verdict    $verdict    The decision.
 				 */
 				do_action( 'classifence_stopped', $submission, $verdict );
+			},
+			static function ( Submission $submission, Verdict $verdict ) {
+				Stats::record( $submission, $verdict );
 			}
 		);
 	}
@@ -273,6 +277,7 @@ class Plugin {
 	 */
 	public static function activate() {
 		Log::install();
+		Stats::install();
 		if ( ! wp_next_scheduled( self::CRON_DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_DAILY );
 		}
@@ -294,7 +299,7 @@ class Plugin {
 	 * @return void
 	 */
 	public function maybe_upgrade() {
-		if ( get_option( Log::DB_VERSION_OPTION ) !== Log::DB_VERSION ) {
+		if ( get_option( Log::DB_VERSION_OPTION ) !== Log::DB_VERSION || get_option( Stats::DB_VERSION_OPTION ) !== Stats::DB_VERSION ) {
 			self::activate();
 		}
 	}
@@ -307,6 +312,7 @@ class Plugin {
 	 */
 	public function daily() {
 		Log::purge( (int) $this->options->get( 'log_retention_days' ) );
+		Stats::purge( (int) $this->options->get( 'stats_retention_months' ) );
 		// This month's usage for the Connection tab, the dashboard box and the report.
 		if ( '' !== $this->options->api_key() ) {
 			Connection::refresh( $this->client() );

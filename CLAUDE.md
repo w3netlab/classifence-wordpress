@@ -109,6 +109,21 @@ PHPCS's PHPCompatibilityWP checks this.
   `api-test-console-plans` preview (fixture keys, port 8091), then
   `npx wp-env run cli wp config set CLASSIFENCE_API_URL http://host.docker.internal:8091 --type=constant`
   and save `fixture-business-key`; delete both afterwards.
+- Statistics (D1): `src/Stats/Stats.php`, two tables with no personal data:
+  `{prefix}classifence_stats` (day, area, integration, form_id, outcome,
+  reason => hits; outcomes allowed/blocked/spam/held/monitored) and
+  `{prefix}classifence_stats_dims` (day, dimension, value => hits; country
+  of stopped visitors from the local country database only, domain of
+  refused disposable/undeliverable addresses, routing team and language).
+  The pipeline's fourth argument (`$counter`) counts every submission once,
+  stops and allows alike (the stopping verdict, monitored in monitor mode,
+  after `settle`); LoginLockout counts lockouts itself. One INSERT ... ON
+  DUPLICATE KEY UPDATE per submission; errors are swallowed. Days are the
+  site's (wp_date). Retention `stats_retention_months` (13); bump
+  `Stats::DB_VERSION` when the tables change. Never send these counts off
+  the site without an explicit opt-in (WordPress.org guideline). The local
+  wp-env maps `tests/wp-env/raise-memory.php` as a mu-plugin (256 MB for
+  Elementor + PRO Elements on the dev site).
 - Admin experience (P6): `src/Log/Reasons.php` (reason => label and group,
   shared by the log, the dashboard and the report; add new reasons there),
   `src/Admin/LogPage.php` + `LogTable.php` (Classifence → Activity log, a
