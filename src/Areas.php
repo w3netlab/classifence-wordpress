@@ -44,4 +44,14 @@ class Areas {
 	public static function slugs() {
 		return array( self::LOGIN, self::REGISTER, self::LOST_PASSWORD, self::COMMENT, self::FORM );
 	}
+
+	/**
+	 * Where Classifence's own checks may run. Never login or lost password:
+	 * nothing typed there is sent (readme, External services).
+	 *
+	 * @return string[]
+	 */
+	public static function cloud_slugs() {
+		return array( self::REGISTER, self::COMMENT, self::FORM );
+	}
 }

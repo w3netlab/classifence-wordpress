@@ -242,14 +242,14 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'Disposable email', 'classifence' ) );
 		$this->checkbox( 'cloud_disposable', __( 'Refuse temporary (disposable) email addresses', 'classifence' ) );
-		$this->areas( 'cloud_disposable_areas' );
+		$this->areas( 'cloud_disposable_areas', Areas::cloud_slugs() );
 		$this->checkbox( 'cloud_check_dns', __( 'Also refuse addresses whose domain cannot receive email', 'classifence' ) );
-		$this->description( __( 'Each checked address uses one check of your plan\'s Email quota (Free: 500 a month). The visitor sees the "temporary email" message from the Rules tab.', 'classifence' ) );
+		$this->description( __( 'Each checked address uses one check of your plan\'s Email quota (Free: 500 a month). The visitor sees the "temporary email" or "cannot receive mail" message from the Rules tab. Never used on login or lost password forms.', 'classifence' ) );
 		$this->row_end();
 
 		$this->row_start( __( 'AI spam detection', 'classifence' ) );
 		$this->checkbox( 'cloud_spam', __( 'Catch spam with Classifence\'s AI', 'classifence' ) );
-		$this->areas( 'cloud_spam_areas' );
+		$this->areas( 'cloud_spam_areas', Areas::cloud_slugs() );
 		$this->description( __( 'Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one analysis of your Messages quota (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
 		$this->row_end();
 
@@ -413,7 +413,9 @@ class ProtectionTabs {
 			}
 			return;
 		}
-		$mine = ( new Resolver( new CountryDb( CountryDb::default_dir() ) ) )->country( Plugin::instance()->client_ip() );
+		// Until the database is downloaded the API answers, as for visitors (cached a day).
+		$client = '' === $this->options->api_key() ? null : Plugin::instance()->client();
+		$mine   = ( new Resolver( new CountryDb( CountryDb::default_dir() ), $client ) )->country( Plugin::instance()->client_ip() );
 		if ( '' === $mine ) {
 			return;
 		}
@@ -506,11 +508,12 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'Messages for visitors', 'classifence' ) );
 		$labels   = array(
-			Messages::BLOCKED    => __( 'Refused (lists, traps, spam)', 'classifence' ),
-			Messages::DISPOSABLE => __( 'A temporary (disposable) email address', 'classifence' ),
-			Messages::COUNTRY    => __( 'Refused by the country rule', 'classifence' ),
-			Messages::RATE_LIMIT => __( 'Too many attempts', 'classifence' ),
-			Messages::TURNSTILE  => __( 'Security check missing or failed', 'classifence' ),
+			Messages::BLOCKED       => __( 'Refused (lists, traps, spam)', 'classifence' ),
+			Messages::DISPOSABLE    => __( 'A temporary (disposable) email address', 'classifence' ),
+			Messages::UNDELIVERABLE => __( 'An email domain that cannot receive mail', 'classifence' ),
+			Messages::COUNTRY       => __( 'Refused by the country rule', 'classifence' ),
+			Messages::RATE_LIMIT    => __( 'Too many attempts', 'classifence' ),
+			Messages::TURNSTILE     => __( 'Security check missing or failed', 'classifence' ),
 		);
 		$defaults = Messages::defaults();
 		foreach ( $labels as $field => $label ) {
@@ -553,6 +556,7 @@ class ProtectionTabs {
 		$this->row_end();
 		$this->row_start( __( 'Show it on', 'classifence' ) );
 		$this->areas( 'turnstile_areas' );
+		$this->description( __( 'Using a page cache (a caching plugin or your host\'s)? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused.', 'classifence' ) );
 		$this->row_end();
 		$this->row_start( __( 'Look', 'classifence' ) );
 		echo '<p>';
@@ -884,14 +888,16 @@ class ProtectionTabs {
 	/**
 	 * A checkbox per area.
 	 *
-	 * @param string $field The setting.
+	 * @param string        $field The setting.
+	 * @param string[]|null $only  The areas to offer; null for all.
 	 * @return void
 	 */
-	private function areas( $field ) {
+	private function areas( $field, $only = null ) {
 		$chosen = $this->options->strings( $field );
 		printf( '<input type="hidden" name="%1$s[%2$s][]" value="">', esc_attr( Options::OPTION ), esc_attr( $field ) );
 		echo '<fieldset>';
-		foreach ( Areas::all() as $area => $label ) {
+		$areas = null === $only ? Areas::all() : array_intersect_key( Areas::all(), array_flip( $only ) );
+		foreach ( $areas as $area => $label ) {
 			printf(
 				'<label class="classifence-area"><input type="checkbox" name="%1$s[%2$s][]" value="%3$s"%4$s> %5$s</label>',
 				esc_attr( Options::OPTION ),

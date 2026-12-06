@@ -93,14 +93,32 @@ class Comments extends Integration {
 			'message' => isset( $commentdata['comment_content'] ) ? (string) $commentdata['comment_content'] : '',
 			'form_id' => isset( $commentdata['comment_post_ID'] ) ? (string) $commentdata['comment_post_ID'] : '',
 		);
+		$key    = md5( (string) wp_json_encode( $fields ) );
+		// Logged as applied: a refusal that becomes a Spam-folder comment is logged as spam.
+		$fields['settle'] = array( $this, 'settle' );
 		// WordPress runs this filter twice for a comment it keeps
 		// (wp_check_comment_data validates again): check it once, so it is
 		// counted and logged once.
-		$key = md5( (string) wp_json_encode( $fields ) );
 		if ( ! isset( $this->decided[ $key ] ) ) {
 			$this->decided[ $key ] = $this->check( Areas::COMMENT, 'core', $fields );
 		}
 		return $this->status( $this->decided[ $key ], $approved );
+	}
+
+	/**
+	 * A refusal as comments apply it: refused outright for the reasons a
+	 * visitor must be told about (or when the site refuses all caught
+	 * comments), otherwise kept as spam.
+	 *
+	 * @param Verdict $verdict The decision to stop.
+	 * @return Verdict
+	 */
+	public function settle( Verdict $verdict ) {
+		if ( Verdict::BLOCK !== $verdict->action || 'refuse' === $this->options->get( 'comment_caught' ) || in_array( $verdict->reason, self::REFUSE_REASONS, true ) ) {
+			return $verdict;
+		}
+		$verdict->action = Verdict::SPAM;
+		return $verdict;
 	}
 
 	/**

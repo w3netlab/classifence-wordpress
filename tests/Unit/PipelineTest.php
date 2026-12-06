@@ -158,6 +158,24 @@ class PipelineTest extends TestCase {
 		$this->assertSame( array(), $this->recorded );
 	}
 
+	public function test_the_form_settles_a_refusal_before_it_is_logged() {
+		$submission         = $this->submission();
+		$submission->settle = static function ( Verdict $verdict ) {
+			$verdict->action = Verdict::SPAM;
+			return $verdict;
+		};
+		$verdict            = $this->pipeline( array( $this->check( 'traps', Verdict::block( 'honeypot', 'No.' ) ) ) )->run( $submission );
+		$this->assertSame( Verdict::SPAM, $verdict->action );
+		$this->assertSame( Verdict::SPAM, $this->recorded[0][1]->action, 'The log says what was done.' );
+
+		$submission         = $this->submission();
+		$submission->settle = static function () {
+			return 'not a verdict';
+		};
+		$this->assertSame( Verdict::BLOCK, $this->pipeline( array( $this->check( 'traps', Verdict::block( 'honeypot', 'No.' ) ) ) )->run( $submission )->action );
+		$this->assertSame( Verdict::ALLOW, $this->pipeline( array() )->run( new Submission( array( 'settle' => 'not callable' ) ) )->action );
+	}
+
 	public function test_monitor_mode_logs_but_lets_the_visitor_through() {
 		$verdict = $this->pipeline( array( $this->check( 'country', new Verdict( Verdict::SPAM, 'ai_spam' ) ) ), true )->run( $this->submission() );
 

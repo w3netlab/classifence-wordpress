@@ -99,7 +99,11 @@ class ClassifenceCheck implements Check {
 	 * @return array<string, mixed>|null
 	 */
 	public function request( Submission $submission ) {
-		$area       = $submission->area;
+		$area = $submission->area;
+		// Never login or lost password, whatever the settings hold.
+		if ( ! in_array( $area, Areas::cloud_slugs(), true ) ) {
+			return null;
+		}
 		$email      = is_email( $submission->email ) ? $submission->email : '';
 		$text       = trim( $submission->message );
 		$disposable = '' !== $email && $this->options->get( 'cloud_disposable' ) && in_array( $area, $this->options->strings( 'cloud_disposable_areas' ), true );
@@ -178,7 +182,7 @@ class ClassifenceCheck implements Check {
 			if ( ! empty( $disposable['disposable'] ) || 'undeliverable' === $verdict ) {
 				return Verdict::block(
 					'undeliverable' === $verdict ? 'undeliverable_email' : 'disposable_email',
-					Messages::get( $this->options, Messages::DISPOSABLE ),
+					Messages::get( $this->options, 'undeliverable' === $verdict ? Messages::UNDELIVERABLE : Messages::DISPOSABLE ),
 					array(
 						'domain'     => isset( $disposable['domain'] ) ? (string) $disposable['domain'] : '',
 						'request_id' => $request_id,

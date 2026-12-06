@@ -36,6 +36,7 @@ class Uninstaller {
 		delete_option( Connection::OPTION );
 		delete_option( Connection::ISSUE_OPTION );
 		delete_option( Options::TURNSTILE_SECRET_OPTION );
+		delete_option( Integrations\Elementor::CACHE_CLEARED_OPTION );
 		( new Updater() )->remove();
 		$dir = CountryDb::default_dir();
 		wp_delete_file( $dir . '/index.php' );
