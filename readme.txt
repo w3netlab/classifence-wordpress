@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.0
+Stable tag: 0.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,9 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 7. Forms: choose which WordPress, WooCommerce and form plugin forms are protected.
 
 == Changelog ==
+
+= 0.10.0 =
+* The full Dashboard: choose 7, 30 or 90 days or 12 months; see what was checked and stopped with the change against the span before, a chart per day (per month for 12 months), what was stopped and the top reasons, each form's stop rate, when attacks come (weekday and hour), where stopped visitors came from, refused temporary email domains, smart routing's teams and languages, a protection checklist with links to fix what is missing, your plan's use with a warning when the quota will run out early, and the latest stopped entries. The statistics download as CSV. Charts are drawn on your site, with no outside script.
 
 = 0.9.0 =
 * A new look, matching your Classifence account: a header with your plan and connection, clear navigation (Dashboard, Activity, Protection, AI and email, Rules, Settings), on/off switches, and the Classifence logo in the menu. Classifence now opens on a Dashboard with the last 7 days at a glance and your plan's use this month.
