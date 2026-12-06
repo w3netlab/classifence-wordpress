@@ -464,6 +464,38 @@ class RoutingTest extends TestCase {
 		$this->assertSame( 'Custom form #quote', FormsCatalog::label( 'custom:quote' ) );
 	}
 
+	public function test_elementor_notifications_are_routed() {
+		$this->settings(
+			array(
+				'routing_enabled'   => true,
+				'subject_tags'      => true,
+				'routing_addresses' => array(
+					'default' => array(
+						'billing' => 'billing@example.com',
+						'_urgent' => 'urgent@example.com',
+					),
+				),
+			)
+		);
+		$elementor = new \Classifence\Integrations\Elementor( Plugin::instance() );
+		$fields    = array(
+			'email_to'      => 'owner@example.com',
+			'email_subject' => 'New message from "My Blog"',
+		);
+		$this->assertSame( $fields, $elementor->route_mail( $fields ), 'Nothing analysed: unchanged.' );
+
+		Router::remember( 'billing', true, 'en', 'asha@example.org' );
+		$routed = $elementor->route_mail( $fields );
+		$this->assertSame( 'owner@example.com, billing@example.com, urgent@example.com', $routed['email_to'] );
+		$this->assertSame( '[Billing · Urgent · EN] New message from "My Blog"', $routed['email_subject'] );
+
+		$copy = array(
+			'email_to'      => 'Asha@Example.org',
+			'email_subject' => 'Thanks for your message',
+		);
+		$this->assertSame( $copy, $elementor->route_mail( $copy ), 'The copy to the visitor is left alone.' );
+	}
+
 	public function test_a_test_submission_shows_the_profile_used() {
 		Profiles::fetch( new \Classifence\Api\Client( 'clf_live_fixture_key' ) );
 		$this->settings(

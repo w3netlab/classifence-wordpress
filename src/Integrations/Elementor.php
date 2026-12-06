@@ -8,6 +8,7 @@
 namespace Classifence\Integrations;
 
 use Classifence\Areas;
+use Classifence\Routing\Router;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -27,6 +28,10 @@ defined( 'ABSPATH' ) || exit;
  * elementor/element/is_dynamic_content (Element_Base::should_render_shortcode),
  * so Elementor renders it on every request, and Elementor's cache is cleared
  * once per Classifence version so pages cached before lose the old form.
+ *
+ * Smart routing changes the Email action's recipients and subject through
+ * elementor_pro/forms/wp_mail_fields (Email and Email 2, Elementor Pro 3.x);
+ * the copy to the visitor (Email 2, usually) is left alone.
  */
 class Elementor extends Integration {
 
@@ -44,7 +49,33 @@ class Elementor extends Integration {
 		add_filter( 'elementor/widget/render_content', array( $this, 'add_fields' ), 20, 2 );
 		add_filter( 'elementor/element/is_dynamic_content', array( $this, 'is_dynamic' ), 10, 3 );
 		add_action( 'elementor_pro/forms/validation', array( $this, 'validate' ), 20, 2 );
+		add_filter( 'elementor_pro/forms/wp_mail_fields', array( $this, 'route_mail' ), 20, 2 );
 		add_action( 'admin_init', array( $this, 'clear_cache_once' ) );
+	}
+
+	/**
+	 * Route a notification: the team's addresses and the subject's tags.
+	 * Unchanged for mail to the visitor, or without an analysis.
+	 *
+	 * @param mixed $fields email_to, email_subject, … (comma-separated addresses).
+	 * @param mixed $record The form record.
+	 * @return mixed
+	 */
+	public function route_mail( $fields, $record = null ) {
+		unset( $record );
+		if ( ! is_array( $fields ) || ! isset( $fields['email_to'] ) ) {
+			return $fields;
+		}
+		$to = array_values( array_filter( array_map( 'trim', explode( ',', (string) $fields['email_to'] ) ), array( Router::class, 'is_filled' ) ) );
+		if ( Router::is_to_visitor( $to ) ) {
+			return $fields;
+		}
+		$router             = new Router( $this->options );
+		$fields['email_to'] = $router->route_string( (string) $fields['email_to'] );
+		if ( isset( $fields['email_subject'] ) ) {
+			$fields['email_subject'] = $router->tag( (string) $fields['email_subject'] );
+		}
+		return $fields;
 	}
 
 	/**

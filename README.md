@@ -28,7 +28,7 @@ comments, logins, registrations and contact forms from spam and fake accounts.
 | D2 Design | The customer dashboard's look, brand header, navigation, switches | Merged (#11) |
 | D3 Dashboard | Insights tab: tiles, charts, forms, routing, checklist, export | Merged (#12) |
 | D4 Extras | Activity drawer, setup guide, test a submission, attack alert, email redesign | Merged (#13) |
-| W1 Profile routing | Profiles from `GET /v1/profiles`, team addresses per profile, a profile per form by ID, fallback and warnings when a profile is deleted | This branch |
+| W1 Profile routing | Profiles from `GET /v1/profiles`, team addresses per profile, a profile per form by ID, fallback and warnings when a profile is deleted; Elementor Pro routing (0.12.1) | Merged (#14); 0.12.1 this branch |
 
 ## Development
 

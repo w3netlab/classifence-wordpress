@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.12.0
+Stable tag: 0.12.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Classifence protects your site's forms in two layers.
 
 **On your site, with no account needed:** country rules, Cloudflare Turnstile, rate limits, login protection, hidden traps for bots, and your own lists of blocked domains, words and addresses.
 
-**With a free Classifence key:** disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles: fetch them from your account, give each of their teams its addresses, and choose a profile for each of your forms from a list.
+**With a free Classifence key:** disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) for Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles: fetch them from your account, give each of their teams its addresses, and choose a profile for each of your forms from a list.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
@@ -126,6 +126,10 @@ Open Classifence → Activity log, find the entry, and choose "Always allow this
 
 If you turn on the attack alert in Settings → General: when more submissions than the number you set (50 by default) are stopped within an hour, you get one email saying why, on which forms and from which countries, with tips that fit your settings. At most one every 6 hours. It holds no visitor's email, address or message.
 
+= Smart routing does nothing when I test it. Why? =
+
+You are probably logged in. By default, editors and administrators skip every check (Classifence → Protection → Traps and limits → Who skips the checks), so their messages are not analysed or routed. Send the form from a private window, or use Settings → Tools → Test a submission, which shows the team, the addresses and the subject tag without sending anything.
+
 = What happens if I delete a profile my forms use? =
 
 The forms switch to the Default profile, so their disposable email and spam checks keep working. Classifence notices within a day, or straight away when the next message is checked, and then says so in Classifence → AI and email, on the Dashboard and in Site Health, and emails you once. Choose another profile for those forms there. Renaming a profile in your account changes nothing: forms follow it.
@@ -147,6 +151,11 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.12.1 =
+* Smart routing now also routes Elementor Pro form notifications (the Email action; a copy to the visitor is never changed).
+* In a Custom profile, "No team" and "Urgent" left empty use the Default profile's addresses, as teams already did.
+* The AI and email tab explains that logged-in editors and administrators skip the checks, so their test messages are not routed.
 
 = 0.12.0 =
 * Smart routing by profile: fetch your profiles and their teams from your Classifence account, set each team's addresses (plus addresses for messages with no team, and for urgent ones), and choose a profile for each form from a list of the site's forms (Contact Form 7, WPForms, Forminator, Fluent Forms, Elementor Pro, comments and registration). Forms follow a profile you rename in your account.
