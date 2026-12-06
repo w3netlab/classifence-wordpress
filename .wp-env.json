@@ -5,11 +5,11 @@
 	"testsEnvironment": false,
 	"plugins": [ "https://downloads.wordpress.org/plugin/plugin-check.zip" ],
 	"mappings": {
-		"wp-content/plugins/classifence": "."
+		"wp-content/plugins/classifence": ".",
+		"wp-content/mu-plugins/classifence-dev-memory.php": "./tests/wp-env/raise-memory.php"
 	},
 	"config": {
 		"WP_DEBUG": true,
-		"WP_MEMORY_LIMIT": "256M",
 		"WP_DEBUG_LOG": true,
 		"WP_DEBUG_DISPLAY": false,
 		"SCRIPT_DEBUG": true

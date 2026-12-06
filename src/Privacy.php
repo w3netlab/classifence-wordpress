@@ -42,6 +42,7 @@ class Privacy {
 		$text = '<p>' . esc_html__( 'This site uses Classifence to protect its forms, comments, logins and registrations from spam and abuse.', 'classifence' ) . '</p>'
 			. '<p>' . esc_html__( 'When you submit one of these, your IP address and what you typed may be checked on this site against its rules (for example the country your address is in). If the site uses the Classifence service, your email address, IP address and message may be sent to Classifence to check for disposable email addresses and spam, as described in Classifence\'s privacy policy.', 'classifence' ) . '</p>'
 			. '<p>' . esc_html__( 'Submissions that are stopped are recorded on this site, with the email address, IP address, an excerpt of the message and the reason, and deleted after a set number of days.', 'classifence' ) . '</p>'
+			. '<p>' . esc_html__( 'The site also keeps daily counts of submissions per form and what happened to them, with the country of stopped visitors and the domain of refused temporary email addresses. These counts contain no email address, IP address or message.', 'classifence' ) . '</p>'
 			. '<p>' . sprintf(
 				/* translators: %s: link to Classifence's privacy policy. */
 				esc_html__( 'Classifence\'s privacy policy: %s', 'classifence' ),

@@ -491,6 +491,16 @@ class SettingsPage {
 		echo '<p class="description">' . esc_html__( 'The log holds email addresses, IP addresses and message excerpts: keep it only as long as you need it.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
+		echo '<tr><th scope="row"><label for="classifence-stats-retention">' . esc_html__( 'Keep statistics for', 'classifence' ) . '</label></th><td>';
+		printf(
+			'<input type="number" id="classifence-stats-retention" class="small-text" min="1" max="36" name="%1$s[stats_retention_months]" value="%2$d"> %3$s',
+			esc_attr( $name ),
+			(int) $values['stats_retention_months'],
+			esc_html__( 'months', 'classifence' )
+		);
+		echo '<p class="description">' . esc_html__( 'Daily counts for the Dashboard: how many submissions each form had and what happened to them. No email addresses, IP addresses or messages.', 'classifence' ) . '</p>';
+		echo '</td></tr>';
+
 		// The weekly report.
 		echo '<tr><th scope="row">' . esc_html__( 'Weekly report', 'classifence' ) . '</th><td>';
 		printf(

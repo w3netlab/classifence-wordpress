@@ -1,0 +1,197 @@
+<?php
+/**
+ * The daily statistics behind the Dashboard.
+ *
+ * @package Classifence
+ */
+
+namespace Classifence\Tests\Integration;
+
+use Classifence\Options;
+use Classifence\Pipeline\Submission;
+use Classifence\Pipeline\Verdict;
+use Classifence\Plugin;
+use Classifence\Protection\Traps;
+use Classifence\Stats\Stats;
+use Classifence\Uninstaller;
+
+/**
+ * Counting, queries, retention, the pipeline's counting and uninstall.
+ */
+class StatsTest extends TestCase {
+
+	public function set_up() {
+		parent::set_up();
+		global $wpdb;
+		Stats::install();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- test fixtures in the plugin's own tables.
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', Stats::table() ) );
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', Stats::dims_table() ) );
+		// phpcs:enable
+		update_option( Options::OPTION, Options::defaults() );
+		Plugin::instance()->options()->flush();
+	}
+
+	/**
+	 * A submission.
+	 *
+	 * @param array<string, mixed> $fields Over the defaults.
+	 * @return Submission
+	 */
+	private function submission( array $fields = array() ) {
+		return new Submission(
+			array_merge(
+				array(
+					'area'        => 'form',
+					'integration' => 'cf7',
+					'form_id'     => '12',
+					'email'       => 'visitor@example.com',
+					'ip'          => '203.0.113.9',
+				),
+				$fields
+			)
+		);
+	}
+
+	public function test_install_creates_both_tables_and_remembers_the_first_day() {
+		global $wpdb;
+		$this->assertSame( Stats::table(), $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Stats::table() ) ) );
+		$this->assertSame( Stats::dims_table(), $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Stats::dims_table() ) ) );
+		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2}$/', Stats::since() );
+		$this->assertSame( Stats::DB_VERSION, get_option( Stats::DB_VERSION_OPTION ) );
+	}
+
+	public function test_outcomes_are_counted_per_day_and_form() {
+		$monitored            = Verdict::block( 'country', 'No.', array( 'country' => 'RU' ) );
+		$monitored->monitored = true;
+		for ( $i = 0; $i < 3; $i++ ) {
+			Stats::record( $this->submission(), Verdict::allow() );
+		}
+		Stats::record( $this->submission(), Verdict::block( 'honeypot', 'No.' ) );
+		Stats::record(
+			$this->submission(
+				array(
+					'area'        => 'comment',
+					'integration' => 'core',
+					'form_id'     => '1',
+				)
+			),
+			new Verdict( Verdict::SPAM, 'ai_spam' )
+		);
+		Stats::record( $this->submission(), $monitored );
+		Stats::record( $this->submission(), Verdict::allow( 'allowlist' ) );
+
+		$today = Stats::today();
+		$this->assertSame(
+			array(
+				Stats::ALLOWED   => 4,
+				Stats::BLOCKED   => 1,
+				Stats::SPAM      => 1,
+				Stats::HELD      => 0,
+				Stats::MONITORED => 1,
+			),
+			Stats::totals( $today, $today )
+		);
+		$this->assertEquals(
+			array(
+				'honeypot' => 1,
+				'ai_spam'  => 1,
+				'country'  => 1,
+			),
+			array_intersect_key( Stats::by_reason( $today, $today ), array_flip( array( 'honeypot', 'ai_spam', 'country' ) ) )
+		);
+		$this->assertArrayNotHasKey( '', Stats::by_reason( $today, $today ), 'Allowed submissions are not a reason to stop.' );
+
+		$forms = Stats::by_form( $today, $today );
+		$this->assertSame( 'cf7', $forms[0]['integration'] );
+		$this->assertSame( 6, $forms[0]['checked'] );
+		$this->assertSame( 1, $forms[0]['stopped'], 'Monitored submissions were let through, so they are not counted as stopped.' );
+		$this->assertSame( array( 'RU' => 1 ), Stats::top( 'country', $today, $today ) );
+	}
+
+	public function test_days_without_data_are_present_and_old_days_are_purged() {
+		$long_ago = strtotime( '-14 months' );
+		Stats::record( $this->submission(), Verdict::block( 'honeypot', 'No.' ), $long_ago );
+		Stats::record( $this->submission(), Verdict::block( 'honeypot', 'No.' ) );
+		$from = Stats::today( strtotime( '-6 days' ) );
+		$days = Stats::by_day( $from, Stats::today() );
+		$this->assertCount( 7, $days );
+		$this->assertSame( 1, end( $days )[ Stats::BLOCKED ] );
+		$this->assertSame( 0, reset( $days )[ Stats::BLOCKED ] );
+
+		Stats::purge( 13 );
+		$all = Stats::totals( '2000-01-01', Stats::today() );
+		$this->assertSame( 1, $all[ Stats::BLOCKED ], 'Only the day older than 13 months is gone.' );
+	}
+
+	public function test_dimensions() {
+		$today = Stats::today();
+		Stats::record( $this->submission( array( 'email' => 'a@Mailinator.com' ) ), Verdict::block( 'disposable_email', 'No.' ) );
+		Stats::record( $this->submission(), Verdict::block( 'undeliverable_email', 'No.', array( 'domain' => 'no-mx.example' ) ) );
+		Stats::dimension( 'team', 'billing' );
+		Stats::dimension( 'team', 'billing' );
+		Stats::dimension( 'language', 'es' );
+		Stats::dimension( 'unknown', 'x' );
+		Stats::dimension( 'team', '   ' );
+		$this->assertEquals(
+			array(
+				'mailinator.com' => 1,
+				'no-mx.example'  => 1,
+			),
+			Stats::top( 'domain', $today, $today )
+		);
+		$this->assertSame( array( 'billing' => 2 ), Stats::top( 'team', $today, $today ) );
+		$this->assertSame( array( 'es' => 1 ), Stats::top( 'language', $today, $today ) );
+		$this->assertSame( array(), Stats::top( 'unknown', $today, $today ) );
+	}
+
+	public function test_the_plugin_counts_real_comments() {
+		$server                    = $_SERVER;
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_SERVER['REMOTE_ADDR']    = '198.51.100.' . wp_rand( 1, 254 );
+		add_filter( 'comment_flood_filter', '__return_false' );
+		$post    = self::factory()->post->create();
+		$comment = static function ( $honeypot, $text ) use ( $post ) {
+			$_POST = array(
+				'comment_post_ID' => (string) $post,
+				Traps::TIMESTAMP  => Traps::stamp( time() - 30 ),
+				Traps::HONEYPOT   => $honeypot,
+			);
+			return wp_new_comment(
+				array(
+					'comment_post_ID'      => $post,
+					'comment_author'       => 'A Reader',
+					'comment_author_email' => 'reader@example.com',
+					'comment_author_url'   => '',
+					'comment_content'      => $text,
+					'comment_type'         => 'comment',
+				),
+				true
+			);
+		};
+		$comment( '', 'Thanks for the article.' );
+		$comment( 'https://spam.example', 'Nice post' );
+		$_POST   = array();
+		$_SERVER = $server;
+		remove_filter( 'comment_flood_filter', '__return_false' );
+
+		$today  = Stats::today();
+		$totals = Stats::totals( $today, $today );
+		$this->assertSame( 1, $totals[ Stats::ALLOWED ], 'The clean comment is counted once, though WordPress checks it twice.' );
+		$this->assertSame( 1, $totals[ Stats::SPAM ], 'The trapped comment is counted as spam, as it was kept.' );
+	}
+
+	public function test_retention_setting_and_uninstall() {
+		$clean = Options::sanitize_fields( array( 'stats_retention_months' => '99' ), array( 'stats_retention_months' ) );
+		$this->assertSame( 36, $clean['stats_retention_months'] );
+		$this->assertSame( 13, Options::defaults()['stats_retention_months'] );
+
+		global $wpdb;
+		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'delete_data_on_uninstall' => true ) ) );
+		Uninstaller::run();
+		$this->assertFalse( get_option( Stats::DB_VERSION_OPTION ), 'Tables are dropped (the test framework keeps real tables, so the options show it).' );
+		$this->assertFalse( get_option( Stats::SINCE_OPTION ) );
+		Plugin::activate();
+		$this->assertSame( Stats::table(), $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Stats::table() ) ) );
+	}
+}

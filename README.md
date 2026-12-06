@@ -23,6 +23,11 @@ comments, logins, registrations and contact forms from spam and fake accounts.
 | P5 Cloud checks | Disposable email, AI spam, smart routing, profile per form | Merged (#5) |
 | P6 Admin experience | Log screen, CSV, dashboard widget, weekly report, settings export and import | Merged (#6) |
 | P7 Release | Release zip with Plugin Check, translation template, banner, icon and screenshots, readme, release guide (docs/release.md); submission by the operator | Merged (#7) |
+| Live test | Tested on a real host; fixes for Elementor caching, cloud areas, log wording, messages (docs/live-test-plan.md) | Merged (#8, #9) |
+| D1 Statistics | Daily counts per form and outcome (no personal data), countries, domains, teams, languages; 13-month retention | This branch |
+| D2 Design | The customer dashboard's look, brand header, navigation, switches | |
+| D3 Dashboard | Insights tab: tiles, charts, forms, routing, checklist, export | |
+| D4 Extras | Activity drawer, setup guide, test a submission, attack alert, email redesign | |
 
 ## Development
 

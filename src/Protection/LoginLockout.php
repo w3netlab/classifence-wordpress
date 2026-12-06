@@ -13,6 +13,7 @@ use Classifence\Net\IpRange;
 use Classifence\Options;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
+use Classifence\Stats\Stats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -145,16 +146,15 @@ class LoginLockout {
 		}
 		$verdict->check = 'login_lockout';
 		$this->counter->reset( $ip );
-		Log::record(
-			new Submission(
-				array(
-					'area' => Areas::LOGIN,
-					'ip'   => $ip,
-					'name' => (string) $username,
-				)
-			),
-			$verdict
+		$submission = new Submission(
+			array(
+				'area' => Areas::LOGIN,
+				'ip'   => $ip,
+				'name' => (string) $username,
+			)
 		);
+		Log::record( $submission, $verdict );
+		Stats::record( $submission, $verdict );
 	}
 
 	/**
