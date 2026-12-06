@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.12.0
+Stable tag: 0.12.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -152,11 +152,15 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 
 == Changelog ==
 
+= 0.12.1 =
+* Smart routing now also routes Elementor Pro form notifications (the Email action; a copy to the visitor is never changed).
+* In a Custom profile, "No team" and "Urgent" left empty use the Default profile's addresses, as teams already did.
+* The AI and email tab explains that logged-in editors and administrators skip the checks, so their test messages are not routed.
+
 = 0.12.0 =
 * Smart routing by profile: fetch your profiles and their teams from your Classifence account, set each team's addresses (plus addresses for messages with no team, and for urgent ones), and choose a profile for each form from a list of the site's forms (Contact Form 7, WPForms, Forminator, Fluent Forms, Elementor Pro, comments and registration). Forms follow a profile you rename in your account.
 * A profile that is deleted or no longer in your plan no longer turns off a form's checks: the Default profile is used, and you are told in the AI and email tab, on the Dashboard, in Site Health and by one email.
-* Smart routing now also routes Elementor Pro form notifications (the Email action; a copy to the visitor is never changed).
-* Test a submission shows which profile was used, and the AI and email tab explains that logged-in editors and administrators skip the checks, so their test messages are not routed.
+* Test a submission shows which profile was used.
 
 = 0.11.0 =
 * The activity log: chips to see one kind of stop at a time, and a details panel for each entry that says what its reason means and how to fix a mistake, with the whole message, the country and the AI's signals. "Block this domain" adds a spammer's email domain to your block list in one click (never a shared service such as Gmail, nor your own domain).
