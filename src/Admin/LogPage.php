@@ -45,7 +45,6 @@ class LogPage {
 	 * @return void
 	 */
 	public function register() {
-		add_action( 'admin_menu', array( $this, 'add_menu' ), 20 );
 		add_action( 'admin_post_classifence_log_action', array( $this, 'handle_action' ) );
 		add_action( 'admin_post_classifence_log_csv', array( $this, 'handle_csv' ) );
 		add_action( 'admin_post_classifence_log_clear', array( $this, 'handle_clear' ) );
@@ -59,16 +58,6 @@ class LogPage {
 	 */
 	public static function url( array $args = array() ) {
 		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'admin.php' ) );
-	}
-
-	/**
-	 * Add Settings and Activity log under Classifence.
-	 *
-	 * @return void
-	 */
-	public function add_menu() {
-		add_submenu_page( SettingsPage::SLUG, __( 'Classifence settings', 'classifence' ), __( 'Settings', 'classifence' ), 'manage_options', SettingsPage::SLUG );
-		add_submenu_page( SettingsPage::SLUG, __( 'Classifence activity log', 'classifence' ), __( 'Activity log', 'classifence' ), 'manage_options', self::SLUG, array( $this, 'render' ) );
 	}
 
 	/**
@@ -100,19 +89,17 @@ class LogPage {
 		$deleted = $this->bulk_delete( $table );
 		$table->prepare_items();
 
-		echo '<div class="wrap classifence">';
-		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Activity log', 'classifence' ) . '</h1>';
-		$this->render_notice( $deleted );
-		printf(
-			'<p>%s</p>',
-			esc_html(
-				sprintf(
-					/* translators: %d: days. */
-					_n( 'Submissions Classifence stopped, or would have in monitor mode. Entries are kept for %d day (General tab).', 'Submissions Classifence stopped, or would have in monitor mode. Entries are kept for %d days (General tab).', (int) $this->options->get( 'log_retention_days' ), 'classifence' ),
-					(int) $this->options->get( 'log_retention_days' )
-				)
+		Chrome::open(
+			'activity',
+			__( 'Activity log', 'classifence' ),
+			sprintf(
+				/* translators: %d: days. */
+				_n( 'Submissions Classifence stopped, or would have in monitor mode. Entries are kept for %d day (Settings, General).', 'Submissions Classifence stopped, or would have in monitor mode. Entries are kept for %d days (Settings, General).', (int) $this->options->get( 'log_retention_days' ), 'classifence' ),
+				(int) $this->options->get( 'log_retention_days' )
 			)
 		);
+		$this->render_notice( $deleted );
+		echo '<div class="classifence-card cf-card cf-table-card">';
 		echo '<form method="get">';
 		printf( '<input type="hidden" name="page" value="%s">', esc_attr( self::SLUG ) );
 		$table->search_box( __( 'Search', 'classifence' ), 'classifence-log' );
@@ -128,6 +115,7 @@ class LogPage {
 		submit_button( __( 'Clear the log', 'classifence' ), 'delete', 'submit', false );
 		echo '</form></div>';
 		echo '</div>';
+		Chrome::close();
 	}
 
 	/**

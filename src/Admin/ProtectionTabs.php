@@ -75,7 +75,7 @@ class ProtectionTabs {
 			array(
 				'forms'      => __( 'Forms', 'classifence' ),
 				'cloud'      => __( 'AI & email', 'classifence' ),
-				'protection' => __( 'Protection', 'classifence' ),
+				'protection' => __( 'Traps and limits', 'classifence' ),
 				'countries'  => __( 'Countries', 'classifence' ),
 				'rules'      => __( 'Rules', 'classifence' ),
 				'turnstile'  => __( 'Turnstile', 'classifence' ),
@@ -114,7 +114,7 @@ class ProtectionTabs {
 	 * @return void
 	 */
 	public function enqueue( $hook_suffix ) {
-		if ( 'toplevel_page_' . SettingsPage::SLUG !== $hook_suffix ) {
+		if ( '' === $hook_suffix || Menu::hook( SettingsPage::SLUG ) !== $hook_suffix ) {
 			return;
 		}
 		wp_enqueue_script( 'classifence-admin', plugins_url( 'assets/admin.js', CLASSIFENCE_FILE ), array(), CLASSIFENCE_VERSION, array( 'in_footer' => true ) );
@@ -804,7 +804,7 @@ class ProtectionTabs {
 	 */
 	private function checkbox( $field, $label ) {
 		printf(
-			'<p><label><input type="checkbox" name="%1$s[%2$s]" value="1"%3$s> %4$s</label></p>',
+			'<p class="cf-switch-row"><label><input type="checkbox" class="cf-switch" role="switch" name="%1$s[%2$s]" value="1"%3$s> <span>%4$s</span></label></p>',
 			esc_attr( Options::OPTION ),
 			esc_attr( $field ),
 			checked( (bool) $this->options->get( $field ), true, false ),

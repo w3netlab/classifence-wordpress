@@ -1,96 +1,770 @@
-/* Classifence settings page. WordPress's admin styles do the rest. */
-.classifence .classifence-card {
-	max-width: 960px;
-	margin-top: 16px;
-	padding: 4px 20px 16px;
-	background: #fff;
-	border: 1px solid #c3c4c7;
-	border-radius: 4px;
+/*
+ * Classifence admin screens, in the Classifence customer dashboard's look
+ * (portal/app/app.css in classifence-api): a grey canvas, white panels with
+ * 12px corners, teal accent. Everything is scoped to .cf-app (the frame
+ * Chrome draws), so WordPress's own screens keep their look. Icons are the
+ * dashboard's own SVG files, drawn with CSS masks in the text's colour.
+ * No outside files: no web fonts, no CDN.
+ */
+
+/* Tokens */
+.cf-app,
+.classifence-widget {
+	--cf-bg: #f6f7f9;
+	--cf-panel: #fff;
+	--cf-line: #e3e6ea;
+	--cf-line-soft: #eef0f3;
+	--cf-field: #cfd4dc;
+	--cf-ink: #111827;
+	--cf-text: #344054;
+	--cf-muted: #5b6475;
+	--cf-accent: #087d75;
+	--cf-accent-ink: #066a63;
+	--cf-accent-soft: #e8f4f2;
+	--cf-accent-mid: #5dcaa5;
+	--cf-danger: #b42318;
+	--cf-danger-soft: #fef3f2;
+	--cf-danger-line: #f4c7c3;
+	--cf-warn: #93500a;
+	--cf-warn-soft: #fffaeb;
+	--cf-warn-line: #f5dfae;
+	--cf-shadow-xs: 0 1px 2px rgba(16, 24, 40, .05);
+	--cf-radius: 12px;
+	--cf-radius-sm: 8px;
 }
 
-.classifence .classifence-actions {
+body.classifence-screen,
+body.classifence-screen #wpcontent,
+body.classifence-screen #wpbody-content {
+	background: #f6f7f9;
+}
+
+.cf-app {
+	max-width: 1180px;
+	margin-right: 20px;
+	color: var(--cf-text);
+	font-size: 14px;
+}
+
+.cf-app a {
+	color: var(--cf-accent);
+}
+
+.cf-app a:hover,
+.cf-app a:focus {
+	color: var(--cf-accent-ink);
+}
+
+.cf-app a:focus-visible,
+.cf-app button:focus-visible,
+.cf-app input:focus-visible,
+.cf-app select:focus-visible,
+.cf-app textarea:focus-visible {
+	outline: 3px solid #8bcac4;
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+/* Icons */
+.cf-app [class*="cf-icon-"]::before {
+	content: "";
+	display: inline-block;
+	flex-shrink: 0;
+	width: 18px;
+	height: 18px;
+	background: currentColor;
+	-webkit-mask: var(--cf-icon) center / contain no-repeat;
+	mask: var(--cf-icon) center / contain no-repeat;
+}
+
+.cf-app .cf-icon-dashboard { --cf-icon: url(icons/dashboard.svg); }
+.cf-app .cf-icon-audit { --cf-icon: url(icons/audit.svg); }
+.cf-app .cf-icon-shield { --cf-icon: url(icons/shield.svg); }
+.cf-app .cf-icon-messages { --cf-icon: url(icons/messages.svg); }
+.cf-app .cf-icon-rules { --cf-icon: url(icons/rules.svg); }
+.cf-app .cf-icon-settings { --cf-icon: url(icons/settings.svg); }
+.cf-app .cf-icon-external { --cf-icon: url(icons/external.svg); }
+.cf-app .cf-icon-support { --cf-icon: url(icons/support.svg); }
+.cf-app .cf-icon-key { --cf-icon: url(icons/key.svg); }
+.cf-app .cf-icon-email { --cf-icon: url(icons/email.svg); }
+
+/* Header: brand row and main navigation */
+.cf-header {
+	margin: 16px 0 0;
+	background: var(--cf-panel);
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius);
+	box-shadow: var(--cf-shadow-xs);
+}
+
+.cf-brand {
 	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	padding: 14px 18px 10px;
+}
+
+.cf-app .cf-logo {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--cf-ink);
+	font-size: 18px;
+	font-weight: 680;
+	letter-spacing: -.02em;
+	text-decoration: none;
+}
+
+.cf-logo-mark {
+	display: block;
+	border-radius: 8px;
+}
+
+.cf-app .cf-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: var(--cf-accent-soft);
+	color: var(--cf-accent-ink);
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.cf-app .cf-badge-muted {
+	background: var(--cf-line-soft);
+	color: var(--cf-muted);
+}
+
+.cf-app .cf-badge-danger {
+	background: var(--cf-danger-soft);
+	color: var(--cf-danger);
+}
+
+.cf-brand-links {
+	display: flex;
+	gap: 16px;
+	margin-left: auto;
+}
+
+.cf-app .cf-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--cf-muted);
+	font-size: 13px;
+	text-decoration: none;
+}
+
+.cf-app .cf-link::before {
+	width: 15px !important;
+	height: 15px !important;
+}
+
+.cf-app .cf-link:hover {
+	color: var(--cf-ink);
+}
+
+.cf-nav {
+	display: flex;
+	gap: 2px;
+	padding: 0 10px;
+	overflow-x: auto;
+	border-top: 1px solid var(--cf-line-soft);
+	scrollbar-width: none;
+}
+
+.cf-app .cf-nav-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: -1px;
+	padding: 12px 12px 11px;
+	border-bottom: 2px solid transparent;
+	color: var(--cf-muted);
+	font-size: 13.5px;
+	font-weight: 550;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.cf-app .cf-nav-item:hover {
+	color: var(--cf-ink);
+}
+
+.cf-app .cf-nav-item.is-current {
+	border-bottom-color: var(--cf-accent);
+	color: var(--cf-accent-ink);
+}
+
+/* Page heading */
+.cf-page-head {
+	margin: 22px 0 14px;
+}
+
+.cf-app h1.cf-title {
+	margin: 0;
+	padding: 0;
+	color: var(--cf-ink);
+	font-size: 24px;
+	font-weight: 680;
+	line-height: 1.25;
+	letter-spacing: -.02em;
+}
+
+.cf-subtitle {
+	margin: 4px 0 0;
+	color: var(--cf-muted);
+	font-size: 14px;
+}
+
+.cf-app hr.wp-header-end {
+	margin: 0;
+}
+
+/* Section pills */
+.cf-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0 0 14px;
+}
+
+.cf-app .cf-pill {
+	padding: 6px 14px;
+	border: 1px solid var(--cf-line);
+	border-radius: 999px;
+	background: var(--cf-panel);
+	color: var(--cf-text);
+	font-size: 13px;
+	font-weight: 550;
+	text-decoration: none;
+}
+
+.cf-app .cf-pill:hover {
+	border-color: var(--cf-field);
+	color: var(--cf-ink);
+}
+
+.cf-app .cf-pill.is-current {
+	border-color: var(--cf-accent);
+	background: var(--cf-accent-soft);
+	color: var(--cf-accent-ink);
+}
+
+/* Cards */
+.cf-app .classifence-card,
+.cf-app .cf-card {
+	box-sizing: border-box;
+	max-width: none;
+	margin: 0 0 16px;
+	padding: 6px 22px 18px;
+	background: var(--cf-panel);
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius);
+	box-shadow: var(--cf-shadow-xs);
+}
+
+.cf-app .classifence-card > h2,
+.cf-app .cf-card-title {
+	margin: 14px 0 8px;
+	color: var(--cf-ink);
+	font-size: 15px;
+	font-weight: 650;
+}
+
+.cf-card-foot {
+	margin: 14px 0 0;
+	font-size: 13px;
+}
+
+.cf-empty {
+	color: var(--cf-muted);
+}
+
+/* Settings forms */
+.cf-app .form-table {
+	margin-top: 4px;
+}
+
+.cf-app .form-table th {
+	width: 220px;
+	padding: 18px 16px 18px 0;
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
+.cf-app .form-table td {
+	padding: 14px 0;
+	color: var(--cf-text);
+}
+
+.cf-app .form-table tr + tr th,
+.cf-app .form-table tr + tr td {
+	border-top: 1px solid var(--cf-line-soft);
+}
+
+.cf-app .description,
+.cf-app .form-table td .description {
+	color: var(--cf-muted);
+	font-size: 13px;
+}
+
+.cf-app input[type="text"],
+.cf-app input[type="email"],
+.cf-app input[type="password"],
+.cf-app input[type="number"],
+.cf-app input[type="search"],
+.cf-app select,
+.cf-app textarea {
+	border: 1px solid var(--cf-field);
+	border-radius: var(--cf-radius-sm);
+	box-shadow: none;
+	color: var(--cf-ink);
+}
+
+.cf-app input[type="text"]:focus,
+.cf-app input[type="email"]:focus,
+.cf-app input[type="password"]:focus,
+.cf-app input[type="number"]:focus,
+.cf-app input[type="search"]:focus,
+.cf-app select:focus,
+.cf-app textarea:focus {
+	border-color: var(--cf-accent);
+	box-shadow: 0 0 0 3px #d9efeb;
+	outline: 0;
+}
+
+.cf-app input[type="radio"]:checked {
+	border-color: var(--cf-accent);
+	background-color: var(--cf-accent);
+}
+
+.cf-app input[type="radio"]:checked::before {
+	background-color: #fff;
+}
+
+.cf-app input[type="radio"]:focus,
+.cf-app input[type="checkbox"]:focus {
+	border-color: var(--cf-accent);
+	box-shadow: 0 0 0 2px #d9efeb;
+}
+
+.cf-app input[type="checkbox"]:not(.cf-switch):checked {
+	border-color: var(--cf-accent);
+	background: var(--cf-accent);
+}
+
+.cf-app input[type="checkbox"]:not(.cf-switch):checked::before {
+	content: "";
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.2 6.8 11 12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+/* Switches: a checkbox, drawn as a switch (role="switch") */
+.cf-app .cf-switch-row {
+	margin: 6px 0;
+}
+
+.cf-app .cf-switch-row label,
+.cf-app .cf-switch-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--cf-ink);
+}
+
+.cf-app input[type="checkbox"].cf-switch {
+	position: relative;
+	flex-shrink: 0;
+	width: 34px;
+	min-width: 34px;
+	height: 20px;
+	margin: 0;
+	border: 0;
+	border-radius: 999px;
+	background: var(--cf-field);
+	box-shadow: none;
+	transition: background-color .15s ease;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.cf-app input[type="checkbox"].cf-switch::before,
+.cf-app input[type="checkbox"].cf-switch:checked::before {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, .2);
+	filter: none;
+	transition: transform .15s ease;
+}
+
+.cf-app input[type="checkbox"].cf-switch:checked {
+	background: var(--cf-accent);
+}
+
+.cf-app input[type="checkbox"].cf-switch:checked::before {
+	transform: translateX(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cf-app input[type="checkbox"].cf-switch,
+	.cf-app input[type="checkbox"].cf-switch::before {
+		transition: none;
+	}
+}
+
+/* Place chips (Login, Registration, …): checkboxes in pill labels.
+   Padding, not margin: core's ".form-table td fieldset label" sets margin with !important. */
+.cf-app .classifence-area {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 12px 4px 8px;
+	border: 1px solid var(--cf-line);
+	border-radius: 999px;
+	background: var(--cf-panel);
+	color: var(--cf-text);
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+.cf-app fieldset .classifence-area {
+	margin: 4px 6px 4px 0 !important;
+}
+
+.cf-app .classifence-area:has(input:checked) {
+	border-color: var(--cf-accent);
+	background: var(--cf-accent-soft);
+	color: var(--cf-accent-ink);
+}
+
+.cf-app .classifence-area input[type="checkbox"] {
+	margin: 0;
+}
+
+/* Buttons */
+.cf-app .button,
+.cf-app .button-secondary {
+	min-height: 34px;
+	padding: 0 14px;
+	border: 1px solid var(--cf-field);
+	border-radius: var(--cf-radius-sm);
+	background: var(--cf-panel);
+	box-shadow: var(--cf-shadow-xs);
+	color: var(--cf-ink);
+	font-weight: 550;
+	line-height: 32px;
+}
+
+.cf-app .button:hover,
+.cf-app .button-secondary:hover {
+	border-color: #b8c0cc;
+	background: #f9fafb;
+	color: var(--cf-ink);
+}
+
+.cf-app .button-primary {
+	border-color: var(--cf-accent);
+	background: var(--cf-accent);
+	color: #fff;
+}
+
+.cf-app .button-primary:hover,
+.cf-app .button-primary:focus {
+	border-color: var(--cf-accent-ink);
+	background: var(--cf-accent-ink);
+	color: #fff;
+}
+
+.cf-app .button.delete,
+.cf-app input.delete {
+	border-color: var(--cf-danger-line);
+	color: var(--cf-danger);
+}
+
+.cf-app p.submit {
+	margin: 8px 0 0;
+	padding: 14px 0 0;
+	border-top: 1px solid var(--cf-line-soft);
+}
+
+.cf-app .classifence-actions {
+	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	margin: 12px 0;
 }
 
-.classifence .classifence-actions form {
+.cf-app .classifence-actions form {
 	margin: 0;
 }
 
-.classifence .classifence-status {
+/* Notices and hints */
+.cf-app .notice {
+	margin: 0 0 14px;
+	border: 1px solid var(--cf-line);
+	border-left-width: 4px;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.cf-app .classifence-status {
 	margin: 12px 0;
-	padding: 8px 12px;
-	border-left: 4px solid #72aee6;
-	background: #f6f7f7;
+	padding: 12px 14px;
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius-sm);
+	background: #f9fafb;
 }
 
-.classifence .classifence-status-ok {
-	border-left-color: #00a32a;
+.cf-app .classifence-status-ok {
+	border-color: #b9e2da;
+	background: var(--cf-accent-soft);
 }
 
-.classifence .classifence-status-error {
-	border-left-color: #d63638;
+.cf-app .classifence-status-error {
+	border-color: var(--cf-danger-line);
+	background: var(--cf-danger-soft);
 }
 
-.classifence .classifence-status table {
+.cf-app .classifence-status table {
 	max-width: 720px;
 }
 
-.classifence .classifence-indent {
+.cf-app .classifence-hint {
+	padding: 10px 14px;
+	border: 1px solid var(--cf-warn-line);
+	border-radius: var(--cf-radius-sm);
+	background: var(--cf-warn-soft);
+	color: var(--cf-warn);
+}
+
+.cf-app .classifence-indent {
 	margin-left: 24px;
 }
 
-.classifence .classifence-hint {
-	padding: 8px 12px;
-	border-left: 4px solid #dba617;
-	background: #fcf9e8;
+.cf-app .classifence-inline {
+	display: inline-block;
+	margin-top: 8px;
 }
 
-.classifence .classifence-countries {
+.cf-app .classifence-turnstile-problem {
+	color: var(--cf-danger);
+}
+
+/* Countries */
+.cf-app .classifence-countries {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 	gap: 2px 16px;
 	max-height: 320px;
 	overflow-y: auto;
-	padding: 8px 12px;
-	border: 1px solid #c3c4c7;
-	background: #fff;
+	padding: 10px 14px;
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius-sm);
+	background: var(--cf-panel);
 }
 
-.classifence .classifence-countries label[hidden] {
+.cf-app .classifence-countries label[hidden] {
 	display: none;
 }
 
-.classifence .classifence-code {
-	color: #646970;
+.cf-app .classifence-code {
+	color: var(--cf-muted);
 	font-size: 11px;
 }
 
-/* Padding, not margin: core's ".form-table td fieldset label" sets margin with !important. */
-.classifence .classifence-area {
-	display: inline-block;
-	padding-right: 16px;
+/* Tables: the activity log and status tables */
+.cf-app .cf-table-card {
+	padding-top: 12px;
 }
 
-.classifence .classifence-inline {
-	display: inline-block;
-	margin-top: 8px;
+.cf-app .wp-list-table {
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius-sm);
+	box-shadow: none;
 }
 
-.classifence .classifence-turnstile-problem {
-	color: #b32d2e;
+.cf-app .wp-list-table thead th,
+.cf-app .wp-list-table thead td,
+.cf-app .wp-list-table tfoot th,
+.cf-app .wp-list-table tfoot td {
+	background: #f9fafb;
+	color: var(--cf-muted);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.cf-app .striped > tbody > :nth-child(odd) {
+	background: #fbfcfd;
+}
+
+.cf-app .wp-list-table td,
+.cf-app .wp-list-table th {
+	border-color: var(--cf-line-soft);
+}
+
+.cf-app .tablenav .actions select,
+.cf-app .search-box input[type="search"] {
+	min-height: 34px;
 }
 
 .classifence-badge {
 	display: inline-block;
-	padding: 0 6px;
-	border-radius: 3px;
-	background: #f0f6fc;
-	color: #2271b1;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #fffaeb;
+	color: #93500a;
 	font-size: 11px;
+	font-weight: 600;
 }
 
+/* Dashboard: tiles, bars, meters */
+.cf-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
+	margin: 0 0 16px;
+}
+
+.cf-tile {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 16px 18px;
+	background: var(--cf-panel);
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius);
+	box-shadow: var(--cf-shadow-xs);
+}
+
+.cf-tile-label {
+	color: var(--cf-muted);
+	font-size: 13px;
+	font-weight: 550;
+}
+
+.cf-tile-value {
+	color: var(--cf-ink);
+	font-size: 26px;
+	font-weight: 680;
+	letter-spacing: -.02em;
+	font-variant-numeric: tabular-nums;
+}
+
+.cf-tile-note {
+	color: var(--cf-muted);
+	font-size: 12.5px;
+}
+
+.cf-tile-accent .cf-tile-note {
+	color: var(--cf-accent-ink);
+	font-weight: 600;
+}
+
+.cf-tile-warn {
+	border-color: var(--cf-warn-line);
+	background: var(--cf-warn-soft);
+}
+
+.cf-tile-warn .cf-tile-note {
+	color: var(--cf-warn);
+}
+
+.cf-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	gap: 16px;
+}
+
+@media (max-width: 960px) {
+	.cf-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.cf-bars {
+	display: grid;
+	grid-template-columns: auto minmax(80px, 1fr) auto;
+	gap: 10px 12px;
+	align-items: center;
+	margin-top: 6px;
+	font-size: 13px;
+}
+
+.cf-bar-label {
+	color: var(--cf-text);
+}
+
+.cf-bar-track,
+.cf-meter-track {
+	display: block;
+	height: 8px;
+	border-radius: 999px;
+	background: var(--cf-line-soft);
+	overflow: hidden;
+}
+
+.cf-bar,
+.cf-meter-fill {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--cf-accent);
+}
+
+.cf-bar-value,
+.cf-meter-value {
+	color: var(--cf-ink);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.cf-meter {
+	margin: 10px 0 14px;
+}
+
+.cf-meter-head {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 6px;
+	font-size: 13px;
+}
+
+.cf-meter-fill.is-high {
+	background: #c4320a;
+}
+
+/* Narrow screens */
+@media (max-width: 782px) {
+	.cf-app {
+		margin-right: 10px;
+	}
+
+	.cf-brand-links {
+		width: 100%;
+		margin-left: 0;
+	}
+
+	.cf-app .form-table th {
+		width: auto;
+		padding-bottom: 4px;
+	}
+}
+
+/* WordPress's Dashboard box (redesigned in a later step) */
 .classifence-widget .classifence-widget-total {
 	font-size: 14px;
 }
@@ -111,8 +785,8 @@
 .classifence-widget .classifence-bar {
 	display: block;
 	height: 10px;
-	border-radius: 2px;
-	background: #2271b1;
+	border-radius: 999px;
+	background: var(--cf-accent);
 }
 
 .classifence-widget .classifence-bar-count {
@@ -125,7 +799,7 @@
 	height: 6px;
 	margin-left: 6px;
 	border-radius: 3px;
-	background: #dcdcde;
+	background: var(--cf-line-soft);
 	vertical-align: middle;
 }
 
@@ -133,7 +807,7 @@
 	display: block;
 	height: 6px;
 	border-radius: 3px;
-	background: #00a32a;
+	background: var(--cf-accent);
 }
 
 .classifence-widget .classifence-hint {

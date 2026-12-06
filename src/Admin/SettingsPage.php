@@ -51,9 +51,7 @@ class SettingsPage {
 	 * @return void
 	 */
 	public function register() {
-		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_action( 'admin_post_classifence_save_key', array( $this, 'handle_save_key' ) );
 		add_action( 'admin_post_classifence_remove_key', array( $this, 'handle_remove_key' ) );
 		add_action( 'admin_post_classifence_test_connection', array( $this, 'handle_test_connection' ) );
@@ -81,23 +79,6 @@ class SettingsPage {
 	}
 
 	/**
-	 * Add Classifence to the admin menu.
-	 *
-	 * @return void
-	 */
-	public function add_menu() {
-		add_menu_page(
-			__( 'Classifence', 'classifence' ),
-			__( 'Classifence', 'classifence' ),
-			'manage_options',
-			self::SLUG,
-			array( $this, 'render' ),
-			'dashicons-shield-alt',
-			81
-		);
-	}
-
-	/**
 	 * Register the settings with the settings API.
 	 *
 	 * @return void
@@ -113,19 +94,6 @@ class SettingsPage {
 				'show_in_rest'      => false,
 			)
 		);
-	}
-
-	/**
-	 * The plugin's stylesheet, on its own pages and the Dashboard only.
-	 *
-	 * @param string $hook_suffix The admin page.
-	 * @return void
-	 */
-	public function enqueue( $hook_suffix ) {
-		if ( ! in_array( $hook_suffix, array( 'toplevel_page_' . self::SLUG, 'classifence_page_' . LogPage::SLUG, 'index.php' ), true ) ) {
-			return;
-		}
-		wp_enqueue_style( 'classifence-admin', plugins_url( 'assets/admin.css', CLASSIFENCE_FILE ), array(), CLASSIFENCE_VERSION );
 	}
 
 	/**
@@ -173,20 +141,12 @@ class SettingsPage {
 		if ( ! isset( $tabs[ $tab ] ) ) {
 			$tab = 'connection';
 		}
-		echo '<div class="wrap classifence">';
-		echo '<h1>' . esc_html__( 'Classifence', 'classifence' ) . '</h1>';
+		$section = Chrome::section_for_tab( $tab );
+		$heads   = self::section_heads();
+		Chrome::open( $section, $heads[ $section ][0], $heads[ $section ][1] );
 		$this->render_notice();
 		settings_errors();
-		echo '<nav class="nav-tab-wrapper">';
-		foreach ( $tabs as $slug => $title ) {
-			printf(
-				'<a href="%s" class="nav-tab%s">%s</a>',
-				esc_url( self::url( $slug ) ),
-				$slug === $tab ? ' nav-tab-active' : '',
-				esc_html( $title )
-			);
-		}
-		echo '</nav>';
+		Chrome::pills( Chrome::subnav( $section, $tabs ), $tab );
 		if ( 'connection' === $tab ) {
 			$this->render_connection();
 		} elseif ( 'general' === $tab ) {
@@ -199,7 +159,21 @@ class SettingsPage {
 			 */
 			do_action( 'classifence_settings_tab_' . $tab, $this->options );
 		}
-		echo '</div>';
+		Chrome::close();
+	}
+
+	/**
+	 * Each section's heading and the line under it.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function section_heads() {
+		return array(
+			'protection' => array( __( 'Protection', 'classifence' ), __( 'Which forms are protected, and the checks that run on your site.', 'classifence' ) ),
+			'cloud'      => array( __( 'AI and email', 'classifence' ), __( 'Classifence\'s own checks: disposable email, AI spam detection and smart routing.', 'classifence' ) ),
+			'rules'      => array( __( 'Rules', 'classifence' ), __( 'Your own block lists and allowlists, and what visitors are told.', 'classifence' ) ),
+			'settings'   => array( __( 'Settings', 'classifence' ), __( 'Your Classifence key, how the plugin works on this site, and tools.', 'classifence' ) ),
+		);
 	}
 
 	/**
@@ -422,7 +396,7 @@ class SettingsPage {
 		// Monitor mode.
 		echo '<tr><th scope="row">' . esc_html__( 'Monitor mode', 'classifence' ) . '</th><td>';
 		printf(
-			'<label><input type="checkbox" name="%1$s[monitor_mode]" value="1"%2$s> %3$s</label>',
+			'<label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[monitor_mode]" value="1"%2$s> <span>%3$s</span></label>',
 			esc_attr( $name ),
 			checked( ! empty( $values['monitor_mode'] ), true, false ),
 			esc_html__( 'Log what would be stopped, but stop nothing', 'classifence' )
@@ -504,7 +478,7 @@ class SettingsPage {
 		// The weekly report.
 		echo '<tr><th scope="row">' . esc_html__( 'Weekly report', 'classifence' ) . '</th><td>';
 		printf(
-			'<label><input type="checkbox" name="%1$s[weekly_report]" value="1"%2$s> %3$s</label>',
+			'<label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[weekly_report]" value="1"%2$s> <span>%3$s</span></label>',
 			esc_attr( $name ),
 			checked( ! empty( $values['weekly_report'] ), true, false ),
 			esc_html__( 'Email me a summary every week', 'classifence' )
@@ -522,7 +496,7 @@ class SettingsPage {
 		// Uninstall.
 		echo '<tr><th scope="row">' . esc_html__( 'When the plugin is deleted', 'classifence' ) . '</th><td>';
 		printf(
-			'<label><input type="checkbox" name="%1$s[delete_data_on_uninstall]" value="1"%2$s> %3$s</label>',
+			'<label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[delete_data_on_uninstall]" value="1"%2$s> <span>%3$s</span></label>',
 			esc_attr( $name ),
 			checked( ! empty( $values['delete_data_on_uninstall'] ), true, false ),
 			esc_html__( 'Also delete its settings, API key and log', 'classifence' )

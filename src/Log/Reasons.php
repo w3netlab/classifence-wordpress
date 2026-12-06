@@ -73,6 +73,17 @@ class Reasons {
 	}
 
 	/**
+	 * A reason's group, or other when unknown.
+	 *
+	 * @param string $reason The reason.
+	 * @return string
+	 */
+	public static function group( $reason ) {
+		$all = self::all();
+		return isset( $all[ $reason ] ) ? $all[ $reason ][1] : 'other';
+	}
+
+	/**
 	 * Counts per reason, added up per group, in display order, without empty groups.
 	 *
 	 * @param array<string, int> $by_reason Counts per reason.
