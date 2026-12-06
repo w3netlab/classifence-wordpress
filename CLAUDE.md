@@ -82,8 +82,16 @@ PHPCS's PHPCompatibilityWP checks this.
   `$formData`, not `$_POST`), Forminator (`forminator_render_form_submit_markup`,
   `forminator_custom_form_submit_errors` as a list of field => message),
   Elementor (`elementor/widget/render_content` before `</form>`,
-  `elementor_pro/forms/validation`; Elementor Pro is paid and was only
-  tested with stand-ins). A form with its plugin's own CAPTCHA passes
+  `elementor_pro/forms/validation`; tested live 2026-12-05 with Elementor
+  4.4.2 + Pro; the Form widget is marked dynamic with
+  `elementor/element/is_dynamic_content` so Elementor's element cache never
+  stores our fields, and Elementor's cache is cleared once per version).
+  Any markup we add to a form must stay out of caches that way: a cached
+  stamp disables the time trap, a cached form without Turnstile refuses
+  everyone. Comments pass `settle` so a refusal kept in the Spam folder is
+  logged as spam. Classifence's checks never run on login or lost password
+  (`Areas::cloud_slugs()`, enforced in `ClassifenceCheck::request()` and the
+  `cloud_areas` sanitizer). A form with its plugin's own CAPTCHA passes
   `skip => turnstile` and draws no Classifence widget (tokens verify once).
   `Custom` backs `classifence_form_fields()` / `classifence_check()` (src/functions.php).
 - `src/Checks/ClassifenceCheck.php` (id classifence, always last): one

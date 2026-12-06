@@ -19,8 +19,18 @@ defined( 'ABSPATH' ) || exit;
  * for extra form markup, so the fields go into the widget's output through
  * elementor/widget/render_content, just before the form closes; Elementor
  * Pro posts every input of the form element, so they arrive in $_POST.
+ *
+ * Elementor 3.22+ caches each page's rendered elements ("element caching"),
+ * which would keep the fields as first rendered: a time stamp that never
+ * changes and no Turnstile widget if it was turned on later, so every visitor
+ * would be refused. The Form widget is marked dynamic with
+ * elementor/element/is_dynamic_content (Element_Base::should_render_shortcode),
+ * so Elementor renders it on every request, and Elementor's cache is cleared
+ * once per Classifence version so pages cached before lose the old form.
  */
 class Elementor extends Integration {
+
+	const CACHE_CLEARED_OPTION = 'classifence_elementor_cache_cleared';
 
 	/**
 	 * Hook into Elementor Pro.
@@ -32,7 +42,54 @@ class Elementor extends Integration {
 			return;
 		}
 		add_filter( 'elementor/widget/render_content', array( $this, 'add_fields' ), 20, 2 );
+		add_filter( 'elementor/element/is_dynamic_content', array( $this, 'is_dynamic' ), 10, 3 );
 		add_action( 'elementor_pro/forms/validation', array( $this, 'validate' ), 20, 2 );
+		add_action( 'admin_init', array( $this, 'clear_cache_once' ) );
+	}
+
+	/**
+	 * Keep the Form widget out of Elementor's element cache.
+	 *
+	 * @param bool                 $is_dynamic What Elementor decided.
+	 * @param array<string, mixed> $raw_data   The element's saved data.
+	 * @param mixed                $element    The element.
+	 * @return bool
+	 */
+	public function is_dynamic( $is_dynamic, $raw_data = array(), $element = null ) {
+		unset( $element );
+		if ( is_array( $raw_data ) && isset( $raw_data['widgetType'] ) && 'form' === $raw_data['widgetType'] ) {
+			return true;
+		}
+		return (bool) $is_dynamic;
+	}
+
+	/**
+	 * Clear Elementor's cache once for this Classifence version, so no page
+	 * keeps a form cached before the Form widget was marked dynamic.
+	 *
+	 * @return void
+	 */
+	public function clear_cache_once() {
+		if ( CLASSIFENCE_VERSION === get_option( self::CACHE_CLEARED_OPTION ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		update_option( self::CACHE_CLEARED_OPTION, CLASSIFENCE_VERSION, false );
+		self::clear_elementor_cache();
+	}
+
+	/**
+	 * Ask Elementor to clear its cache (CSS files and cached elements).
+	 *
+	 * @return void
+	 */
+	public static function clear_elementor_cache() {
+		if ( ! class_exists( '\Elementor\Plugin' ) ) {
+			return;
+		}
+		$elementor = \Elementor\Plugin::$instance;
+		if ( is_object( $elementor ) && isset( $elementor->files_manager ) && is_object( $elementor->files_manager ) && method_exists( $elementor->files_manager, 'clear_cache' ) ) {
+			$elementor->files_manager->clear_cache();
+		}
 	}
 
 	/**

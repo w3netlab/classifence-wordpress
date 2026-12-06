@@ -37,6 +37,23 @@ class Connection {
 	}
 
 	/**
+	 * Refresh the plan and this month's usage (the daily task). Unlike
+	 * test(), a failed call keeps the last good outcome: a short outage
+	 * should not turn the Connection tab and Site Health red for a day.
+	 *
+	 * @param Client $client A client with the site's key.
+	 * @return bool Whether the outcome was refreshed.
+	 */
+	public static function refresh( Client $client ) {
+		$status = self::summarize( $client->plan() );
+		if ( empty( $status['ok'] ) ) {
+			return false;
+		}
+		update_option( self::OPTION, $status, false );
+		return true;
+	}
+
+	/**
 	 * The last outcome, or an empty array when the key was never tested.
 	 *
 	 * @return array<string, mixed>

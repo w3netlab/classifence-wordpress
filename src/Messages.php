@@ -23,6 +23,8 @@ class Messages {
 	const TURNSTILE  = 'msg_turnstile';
 	const DISPOSABLE = 'msg_disposable';
 
+	const UNDELIVERABLE = 'msg_undeliverable';
+
 	/**
 	 * The default text of each message.
 	 *
@@ -30,11 +32,12 @@ class Messages {
 	 */
 	public static function defaults() {
 		return array(
-			self::BLOCKED    => __( 'Sorry, we could not accept this. If you think this is a mistake, please contact us another way.', 'classifence' ),
-			self::DISPOSABLE => __( 'Please use a permanent email address: temporary inboxes are not accepted.', 'classifence' ),
-			self::COUNTRY    => __( 'Sorry, we do not accept this from your location.', 'classifence' ),
-			self::RATE_LIMIT => __( 'Too many attempts. Please wait a few minutes, then try again.', 'classifence' ),
-			self::TURNSTILE  => __( 'Please complete the security check, then try again.', 'classifence' ),
+			self::BLOCKED       => __( 'Sorry, we could not accept this. If you think this is a mistake, please contact us another way.', 'classifence' ),
+			self::DISPOSABLE    => __( 'Please use a permanent email address: temporary inboxes are not accepted.', 'classifence' ),
+			self::UNDELIVERABLE => __( 'This email address cannot receive mail. Please check it for typos.', 'classifence' ),
+			self::COUNTRY       => __( 'Sorry, we do not accept this from your location.', 'classifence' ),
+			self::RATE_LIMIT    => __( 'Too many attempts. Please wait a few minutes, then try again.', 'classifence' ),
+			self::TURNSTILE     => __( 'Please complete the security check, then try again.', 'classifence' ),
 		);
 	}
 

@@ -259,6 +259,31 @@ class CloudTest extends TestCase {
 			)
 		);
 		$this->assertSame( 'undeliverable_email', $undeliverable->reason );
+		$this->assertStringContainsString( 'cannot receive mail', $undeliverable->message, 'A typo in the domain is not called a temporary inbox.' );
+	}
+
+	public function test_login_and_lost_password_are_never_sent_whatever_is_stored() {
+		$check = $this->check(
+			$this->options(
+				array(
+					'cloud_disposable_areas' => array( 'login', 'lost_password', 'register' ),
+					'cloud_spam_areas'       => array( 'login', 'lost_password', 'comment' ),
+				)
+			)
+		);
+		$this->assertNull( $check->request( $this->submission( array( 'area' => 'login' ) ) ) );
+		$this->assertNull( $check->request( $this->submission( array( 'area' => 'lost_password' ) ) ) );
+		$this->assertNotNull( $check->request( $this->submission( array( 'area' => 'register' ) ) ) );
+
+		$clean = Options::sanitize_fields(
+			array(
+				'cloud_disposable_areas' => array( 'login', 'register', 'lost_password', 'form' ),
+				'cloud_spam_areas'       => array( 'lost_password', 'comment' ),
+			),
+			array( 'cloud_disposable_areas', 'cloud_spam_areas' )
+		);
+		$this->assertSame( array( 'register', 'form' ), $clean['cloud_disposable_areas'] );
+		$this->assertSame( array( 'comment' ), $clean['cloud_spam_areas'] );
 	}
 
 	public function test_spam_is_marked_spam_and_clean_mail_is_remembered_for_routing() {

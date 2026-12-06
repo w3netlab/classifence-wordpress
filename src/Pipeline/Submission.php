@@ -95,11 +95,23 @@ class Submission {
 	public $skip = array();
 
 	/**
+	 * How the form applies a decision to stop, before it is logged: given the
+	 * Verdict, returns the Verdict as applied (a comment refused by a trap is
+	 * kept in the Spam folder). Null keeps decisions as they are.
+	 *
+	 * @var callable|null
+	 */
+	public $settle = null;
+
+	/**
 	 * Create a submission.
 	 *
-	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id, tokens, skip.
+	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id, tokens, skip, settle.
 	 */
 	public function __construct( array $fields ) {
+		if ( isset( $fields['settle'] ) && is_callable( $fields['settle'] ) ) {
+			$this->settle = $fields['settle'];
+		}
 		if ( isset( $fields['skip'] ) && is_array( $fields['skip'] ) ) {
 			$this->skip = array_values( array_filter( $fields['skip'], 'is_string' ) );
 		}

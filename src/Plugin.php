@@ -307,6 +307,10 @@ class Plugin {
 	 */
 	public function daily() {
 		Log::purge( (int) $this->options->get( 'log_retention_days' ) );
+		// This month's usage for the Connection tab, the dashboard box and the report.
+		if ( '' !== $this->options->api_key() ) {
+			Connection::refresh( $this->client() );
+		}
 		( new WeeklyReport( $this->options ) )->maybe_send( time() );
 		if ( 'off' !== $this->options->get( 'country_mode' ) ) {
 			$updater = new Updater();

@@ -104,6 +104,14 @@ class Pipeline {
 		if ( ! $verdict->stops() ) {
 			return $verdict;
 		}
+		// The form says how it will apply a refusal (comments: often the Spam
+		// folder), so the log records what really happens.
+		if ( null !== $submission->settle ) {
+			$settled = call_user_func( $submission->settle, $verdict );
+			if ( $settled instanceof Verdict ) {
+				$verdict = $settled;
+			}
+		}
 		if ( $this->monitor ) {
 			$verdict->monitored = true;
 		}

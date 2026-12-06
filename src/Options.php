@@ -36,7 +36,7 @@ class Options {
 		'general'    => array( 'monitor_mode', 'proxy_mode', 'proxy_header', 'trusted_proxies', 'log_retention_days', 'delete_data_on_uninstall', 'weekly_report', 'report_email' ),
 		'protection' => array( 'bypass_users', 'rate_limit_enabled', 'rate_limit_max', 'rate_limit_window', 'rate_limit_block_minutes', 'login_lockout_enabled', 'login_max_failures', 'login_window_minutes', 'login_lockout_minutes', 'traps_enabled', 'trap_min_seconds' ),
 		'countries'  => array( 'country_mode', 'countries', 'country_areas' ),
-		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_disposable', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
+		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_disposable', 'msg_undeliverable', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
 		'cloud'      => array( 'cloud_disposable', 'cloud_disposable_areas', 'cloud_check_dns', 'cloud_spam', 'cloud_spam_areas', 'profile_default', 'form_profiles', 'routing_enabled', 'routing_mode', 'routing_rules', 'subject_tags' ),
 		'turnstile'  => array( 'turnstile_site_key', 'turnstile_areas', 'turnstile_theme', 'turnstile_size' ),
 		'forms'      => array( 'protect_comments', 'protect_login', 'protect_register', 'protect_lost_password', 'protect_woocommerce', 'protect_cf7', 'protect_wpforms', 'protect_elementor', 'protect_fluentforms', 'protect_forminator', 'comment_caught', 'comment_remove_url' ),
@@ -80,6 +80,7 @@ class Options {
 		'allowed_emails'           => array( 'emails' ),
 		'msg_blocked'              => array( 'message' ),
 		'msg_disposable'           => array( 'message' ),
+		'msg_undeliverable'        => array( 'message' ),
 		'msg_country'              => array( 'message' ),
 		'msg_rate_limit'           => array( 'message' ),
 		'msg_turnstile'            => array( 'message' ),
@@ -99,10 +100,10 @@ class Options {
 		'protect_forminator'       => array( 'bool' ),
 		'comment_caught'           => array( 'enum', array( 'spam', 'refuse' ) ),
 		'cloud_disposable'         => array( 'bool' ),
-		'cloud_disposable_areas'   => array( 'areas' ),
+		'cloud_disposable_areas'   => array( 'cloud_areas' ),
 		'cloud_check_dns'          => array( 'bool' ),
 		'cloud_spam'               => array( 'bool' ),
-		'cloud_spam_areas'         => array( 'areas' ),
+		'cloud_spam_areas'         => array( 'cloud_areas' ),
 		'profile_default'          => array( 'profile' ),
 		'form_profiles'            => array( 'form_profiles' ),
 		'routing_enabled'          => array( 'bool' ),
@@ -149,7 +150,7 @@ class Options {
 			'login_window_minutes'     => 15,
 			'login_lockout_minutes'    => 30,
 			'traps_enabled'            => true,
-			'trap_min_seconds'         => 3,
+			'trap_min_seconds'         => 5,
 			'country_mode'             => 'off',
 			'countries'                => array(),
 			'country_areas'            => array( Areas::REGISTER, Areas::COMMENT, Areas::FORM ),
@@ -164,6 +165,7 @@ class Options {
 			'allowed_emails'           => '',
 			'msg_blocked'              => '',
 			'msg_disposable'           => '',
+			'msg_undeliverable'        => '',
 			'msg_country'              => '',
 			'msg_rate_limit'           => '',
 			'msg_turnstile'            => '',
@@ -400,6 +402,9 @@ class Options {
 			case 'areas':
 				$areas = is_array( $value ) ? $value : array();
 				return array_values( array_intersect( Areas::slugs(), $areas ) );
+			case 'cloud_areas':
+				$areas = is_array( $value ) ? $value : array();
+				return array_values( array_intersect( Areas::cloud_slugs(), $areas ) );
 			case 'message':
 				return mb_substr( sanitize_text_field( $text ), 0, 300 );
 			case 'email':

@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.1
+Stable tag: 0.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,10 @@ No. Nothing runs while pages load except Turnstile's script on the forms where y
 
 Open Classifence → Activity log, find the entry, and choose "Always allow this email" or "Always allow this address". Monitor mode lets you try new rules without stopping anyone.
 
+= I use a page cache. Anything to know? =
+
+After turning Turnstile on or off for a form, clear your page cache, so no cached page shows the form without the widget. Elementor's own element cache needs nothing: Classifence keeps Elementor Pro's Form widget out of it.
+
 == Screenshots ==
 
 1. The activity log: what was stopped, where and why, with filters, search, CSV export and one-click fixes.
@@ -128,6 +132,9 @@ Open Classifence → Activity log, find the entry, and choose "Always allow this
 7. Forms: choose which WordPress, WooCommerce and form plugin forms are protected.
 
 == Changelog ==
+
+= 0.7.2 =
+* Fixes from testing on a live site. Elementor Pro forms are no longer kept in Elementor's element cache, which froze the bot trap's time stamp and could hide Turnstile, refusing every visitor. Disposable email and AI checks can no longer be switched on for login or lost password forms. The bot trap's default minimum is 5 seconds. Comments caught by a trap are logged as spam, as they are kept. An email domain that cannot receive mail gets its own message ("check it for typos"). Plan usage refreshes daily, and the Countries tab warns about your own address before the country database is downloaded.
 
 = 0.7.1 =
 * The Tools tab holds only the settings export and import.

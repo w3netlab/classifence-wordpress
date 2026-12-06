@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-05T15:09:16+00:00\n"
-"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.7.1\n"
+"POT-Creation-Date: 2026-12-05T17:05:45+00:00\n"
+"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.7.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -86,7 +86,7 @@ msgstr ""
 
 #: src/Admin/LogPage.php:97
 #: src/Admin/LogPage.php:329
-#: src/Admin/ProtectionTabs.php:724
+#: src/Admin/ProtectionTabs.php:728
 #: src/Admin/SettingsPage.php:168
 #: src/Admin/SettingsPage.php:610
 #: src/Admin/ToolsTab.php:182
@@ -430,7 +430,7 @@ msgid "Also refuse addresses whose domain cannot receive email"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:247
-msgid "Each checked address uses one check of your plan's Email quota (Free: 500 a month). The visitor sees the \"temporary email\" message from the Rules tab."
+msgid "Each checked address uses one check of your plan's Email quota (Free: 500 a month). The visitor sees the \"temporary email\" or \"cannot receive mail\" message from the Rules tab. Never used on login or lost password forms."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:250
@@ -639,209 +639,217 @@ msgid "No country is chosen, so the rule does nothing yet."
 msgstr ""
 
 #. translators: %s: a country name.
-#: src/Admin/ProtectionTabs.php:426
+#: src/Admin/ProtectionTabs.php:428
 #, php-format
 msgid "Careful: your own address is in %s, which this rule refuses. Allowlist your address on the Rules tab, or keep Login unticked below."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:441
+#: src/Admin/ProtectionTabs.php:443
 msgid "Country database"
 msgstr ""
 
 #. translators: 1: release month (YYYY-MM), 2: IPv4 ranges, 3: IPv6 ranges, 4: how long ago.
-#: src/Admin/ProtectionTabs.php:446
+#: src/Admin/ProtectionTabs.php:448
 #, php-format
 msgid "DB-IP Lite %1$s: %2$s IPv4 and %3$s IPv6 ranges, built %4$s ago. It updates itself each month while a country rule is on."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:454
+#: src/Admin/ProtectionTabs.php:456
 msgid "Not downloaded yet. It downloads by itself in the background once a country rule is saved, or now with the button below (about 5 MB, then about 15 MB on disk in uploads/classifence)."
 msgstr ""
 
 #. translators: %s: the error.
-#: src/Admin/ProtectionTabs.php:460
+#: src/Admin/ProtectionTabs.php:462
 #, php-format
 msgid "The last download failed: %s"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:468
+#: src/Admin/ProtectionTabs.php:470
 msgid "Update now"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:468
+#: src/Admin/ProtectionTabs.php:470
 msgid "Download now"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:472
+#: src/Admin/ProtectionTabs.php:474
 msgid "IP Geolocation by DB-IP"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:473
+#: src/Admin/ProtectionTabs.php:475
 msgid "licensed under"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:486
+#: src/Admin/ProtectionTabs.php:488
 msgid "Block these"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:487
+#: src/Admin/ProtectionTabs.php:489
 msgid "IP addresses or networks (203.0.113.7, 198.51.100.0/24), one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:488
+#: src/Admin/ProtectionTabs.php:490
 msgid "Email domains (example.com also blocks mail.example.com), one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:489
-#: src/Admin/ProtectionTabs.php:504
+#: src/Admin/ProtectionTabs.php:491
+#: src/Admin/ProtectionTabs.php:506
 msgid "Email addresses, or @domain, one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:490
+#: src/Admin/ProtectionTabs.php:492
 msgid "Words or phrases in the name, subject or message, one per line (not case-sensitive)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:491
+#: src/Admin/ProtectionTabs.php:493
 msgid "Most links in a message:"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:493
+#: src/Admin/ProtectionTabs.php:495
 msgid "(0 for no limit)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:496
+#: src/Admin/ProtectionTabs.php:498
 msgid "Email rules"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:497
+#: src/Admin/ProtectionTabs.php:499
 msgid "Refuse plus-addresses (name+tag@example.com)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:498
+#: src/Admin/ProtectionTabs.php:500
 msgid "Refuse Gmail addresses that look generated (many dots, or random-looking plus-tags)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:499
+#: src/Admin/ProtectionTabs.php:501
 msgid "Both refuse some real people too: turn them on only if such sign-ups trouble you. Disposable email detection comes with a Classifence key."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:502
+#: src/Admin/ProtectionTabs.php:504
 msgid "Always allow"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:503
+#: src/Admin/ProtectionTabs.php:505
 msgid "IP addresses or networks, one per line: your office, your own address"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:507
+#: src/Admin/ProtectionTabs.php:509
 msgid "Messages for visitors"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:509
+#: src/Admin/ProtectionTabs.php:511
 msgid "Refused (lists, traps, spam)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:510
+#: src/Admin/ProtectionTabs.php:512
 msgid "A temporary (disposable) email address"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:511
+#: src/Admin/ProtectionTabs.php:513
+msgid "An email domain that cannot receive mail"
+msgstr ""
+
+#: src/Admin/ProtectionTabs.php:514
 msgid "Refused by the country rule"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:512
+#: src/Admin/ProtectionTabs.php:515
 msgid "Too many attempts"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:513
+#: src/Admin/ProtectionTabs.php:516
 msgid "Security check missing or failed"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:526
+#: src/Admin/ProtectionTabs.php:529
 msgid "Leave a message empty to use the one shown. Messages never say which rule matched; the log does."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:538
+#: src/Admin/ProtectionTabs.php:541
 msgid "Cloudflare Turnstile"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:541
+#: src/Admin/ProtectionTabs.php:544
 msgid "A free check that tells people from bots, usually without a puzzle. Create a widget for this site's domain in Cloudflare (no Cloudflare hosting needed), then copy its site key and secret key here."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:542
+#: src/Admin/ProtectionTabs.php:545
 msgid "Open Turnstile in Cloudflare"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:547
+#: src/Admin/ProtectionTabs.php:550
 msgid "Site key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:549
+#: src/Admin/ProtectionTabs.php:552
 msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SITE_KEY)."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:554
+#: src/Admin/ProtectionTabs.php:557
 msgid "Show it on"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:557
+#: src/Admin/ProtectionTabs.php:559
+msgid "Using a page cache (a caching plugin or your host's)? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused."
+msgstr ""
+
+#: src/Admin/ProtectionTabs.php:561
 msgid "Look"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:562
+#: src/Admin/ProtectionTabs.php:566
 msgid "Match the visitor's light or dark mode"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:563
+#: src/Admin/ProtectionTabs.php:567
 msgid "Light"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:564
+#: src/Admin/ProtectionTabs.php:568
 msgid "Dark"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:571
+#: src/Admin/ProtectionTabs.php:575
 msgid "Full width of the form"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:572
+#: src/Admin/ProtectionTabs.php:576
 msgid "Normal (300 px)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:573
+#: src/Admin/ProtectionTabs.php:577
 msgid "Compact (150 px)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:590
+#: src/Admin/ProtectionTabs.php:594
 msgid "Secret key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:592
+#: src/Admin/ProtectionTabs.php:596
 msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY)."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:600
+#: src/Admin/ProtectionTabs.php:604
 msgid "Saved. Paste a new one to replace it."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:602
+#: src/Admin/ProtectionTabs.php:606
 msgid "Save the secret key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:608
+#: src/Admin/ProtectionTabs.php:612
 msgid "Remove it"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:614
+#: src/Admin/ProtectionTabs.php:618
 msgid "Test the keys"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:616
+#: src/Admin/ProtectionTabs.php:620
 msgid "Save both keys first."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:628
+#: src/Admin/ProtectionTabs.php:632
 msgid "Test"
 msgstr ""
 
@@ -1347,23 +1355,27 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: src/Messages.php:33
+#: src/Messages.php:35
 msgid "Sorry, we could not accept this. If you think this is a mistake, please contact us another way."
 msgstr ""
 
-#: src/Messages.php:34
+#: src/Messages.php:36
 msgid "Please use a permanent email address: temporary inboxes are not accepted."
 msgstr ""
 
-#: src/Messages.php:35
+#: src/Messages.php:37
+msgid "This email address cannot receive mail. Please check it for typos."
+msgstr ""
+
+#: src/Messages.php:38
 msgid "Sorry, we do not accept this from your location."
 msgstr ""
 
-#: src/Messages.php:36
+#: src/Messages.php:39
 msgid "Too many attempts. Please wait a few minutes, then try again."
 msgstr ""
 
-#: src/Messages.php:37
+#: src/Messages.php:40
 msgid "Please complete the security check, then try again."
 msgstr ""
 
