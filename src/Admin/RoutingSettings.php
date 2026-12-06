@@ -108,7 +108,7 @@ class RoutingSettings {
 		foreach ( $profiles as $id => $profile ) {
 			$this->profile_card( (string) $id, $profile, isset( $addresses[ $id ] ) && is_array( $addresses[ $id ] ) ? $addresses[ $id ] : array() );
 		}
-		echo '<p class="description">' . esc_html__( 'Addresses are comma-separated. A team without addresses gets the form\'s own recipients; a Custom profile\'s team without addresses uses the Default profile\'s team of the same name, if set. Copies sent to the visitor are never changed.', 'classifence' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Addresses are comma-separated. A team without addresses gets the form\'s own recipients. In a Custom profile, a team, No team or Urgent left empty uses the Default profile\'s of the same name, if set. Copies sent to the visitor are never changed.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
 		echo '<tr><th scope="row">' . esc_html__( 'Profile for each form', 'classifence' ) . '</th><td>';
