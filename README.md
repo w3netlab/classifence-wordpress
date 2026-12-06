@@ -25,8 +25,8 @@ comments, logins, registrations and contact forms from spam and fake accounts.
 | P7 Release | Release zip with Plugin Check, translation template, banner, icon and screenshots, readme, release guide (docs/release.md); submission by the operator | Merged (#7) |
 | Live test | Tested on a real host; fixes for Elementor caching, cloud areas, log wording, messages (docs/live-test-plan.md) | Merged (#8, #9) |
 | D1 Statistics | Daily counts per form and outcome (no personal data), countries, domains, teams, languages; 13-month retention | Merged (#10) |
-| D2 Design | The customer dashboard's look, brand header, navigation, switches | This branch |
-| D3 Dashboard | Insights tab: tiles, charts, forms, routing, checklist, export | |
+| D2 Design | The customer dashboard's look, brand header, navigation, switches | Merged (#11) |
+| D3 Dashboard | Insights tab: tiles, charts, forms, routing, checklist, export | This branch |
 | D4 Extras | Activity drawer, setup guide, test a submission, attack alert, email redesign | |
 
 ## Development

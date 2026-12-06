@@ -122,8 +122,16 @@ PHPCS's PHPCompatibilityWP checks this.
   go under Settings); `pills()` is a section's sub-navigation. On/off
   settings are `.cf-switch` checkboxes with `role="switch"`; area checkboxes
   are chips. Keep SVG markup through `wp_kses( …, Chrome::svg_tags() )`.
-  `DashboardPage` is the interim Dashboard (7-day tiles from Stats); D3
-  extends it.
+  Dashboard (D3): `DashboardPage` (spans 7/30/90 days and 12 whole months,
+  `?range=`; `span()` gives this and the previous span; tiles with
+  `change()`, daily or monthly `buckets()`, `forms()` with readable names
+  (comments and core forms one row each), `checklist()`, quota `pace()`,
+  latest log entries, CSV `write_csv()` via admin-post
+  `classifence_stats_csv`). `Admin\Charts` draws server-side SVG (stacked
+  bars, weekday × hour heatmap from the `when` dimension, bar lists) with
+  `<title>` tooltips, aria-labels and a "Show as a table" fallback; every
+  value is escaped inside Charts, and callers echo its output with a
+  phpcs:ignore saying so. No chart library, no script.
 - Statistics (D1): `src/Stats/Stats.php`, two tables with no personal data:
   `{prefix}classifence_stats` (day, area, integration, form_id, outcome,
   reason => hits; outcomes allowed/blocked/spam/held/monitored) and

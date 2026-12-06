@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-06T04:59:26+00:00\n"
-"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.9.0\n"
+"POT-Creation-Date: 2026-12-06T05:17:31+00:00\n"
+"Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.10.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -39,8 +39,26 @@ msgstr ""
 msgid "https://classifence.com"
 msgstr ""
 
+#. translators: 1: a day or month, 2: let through, 3: stopped, 4: monitor mode.
+#: src/Admin/Charts.php:60
+#, php-format
+msgid "%1$s: %2$s let through, %3$s stopped, %4$s in monitor mode"
+msgstr ""
+
+#. translators: 1: weekday, 2: hour such as 14:00, 3: number stopped.
+#: src/Admin/Charts.php:124
+#, php-format
+msgid "%1$s %2$s: %3$s stopped"
+msgid_plural "%1$s %2$s: %3$s stopped"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Charts.php:169
+msgid "Show as a table"
+msgstr ""
+
 #: src/Admin/Chrome.php:47
-#: src/Admin/DashboardPage.php:87
+#: src/Admin/DashboardPage.php:347
 #: src/Admin/Menu.php:75
 msgid "Dashboard"
 msgstr ""
@@ -135,7 +153,84 @@ msgstr[1] ""
 msgid "Activity log"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:79
+#: src/Admin/DashboardPage.php:237
+msgid "Custom form"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:259
+msgid "No Classifence key: disposable email and AI spam detection are off"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:261
+msgid "Your Classifence key is not working"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:263
+msgid "Classifence key connected"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:266
+msgid "AI spam detection is on"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:267
+msgid "AI spam detection is off"
+msgstr ""
+
+#. translators: %d: number of forms.
+#: src/Admin/DashboardPage.php:290
+#, php-format
+msgid "%d kind of form protected"
+msgid_plural "%d kinds of form protected"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of form plugins.
+#: src/Admin/DashboardPage.php:293
+#, php-format
+msgid "%d active form plugin is not protected"
+msgid_plural "%d active form plugins are not protected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/DashboardPage.php:297
+msgid "Bot traps are on"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:298
+msgid "Bot traps are off"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:300
+msgid "Rate limit and login lockout are on"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:301
+msgid "Rate limit or login lockout is off"
+msgstr ""
+
+#. translators: %d: number of places.
+#: src/Admin/DashboardPage.php:306
+#, php-format
+msgid "Turnstile on %d place"
+msgid_plural "Turnstile on %d places"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/DashboardPage.php:308
+msgid "Turnstile is not set up (optional)"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:312
+msgid "Country rule is on"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:315
+msgid "Monitor mode is on: nothing is stopped, only logged"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:337
+#: src/Admin/DashboardPage.php:839
 #: src/Admin/LogPage.php:86
 #: src/Admin/LogPage.php:317
 #: src/Admin/ProtectionTabs.php:728
@@ -145,115 +240,331 @@ msgstr ""
 msgid "Sorry, you are not allowed to manage Classifence."
 msgstr ""
 
-#: src/Admin/DashboardPage.php:82
-msgid "The last 7 days on this site."
+#: src/Admin/DashboardPage.php:342
+msgid "What Classifence checked and stopped on this site."
 msgstr ""
 
 #. translators: %s: a date.
-#: src/Admin/DashboardPage.php:85
+#: src/Admin/DashboardPage.php:345
 #, php-format
-msgid "The last 7 days on this site. Counting since %s."
+msgid "What Classifence checked and stopped on this site. Counting since %s."
 msgstr ""
 
-#: src/Admin/DashboardPage.php:91
+#: src/Admin/DashboardPage.php:384
+msgid "7 days"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:385
+msgid "30 days"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:386
+msgid "90 days"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:387
+msgid "12 months"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:389
+msgid "Time span"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:410
+msgid "Download CSV"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:423
+#: src/Admin/DashboardPage.php:533
 msgid "Checked"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:91
-msgid "submissions on protected forms"
-msgstr ""
-
-#: src/Admin/DashboardPage.php:93
+#: src/Admin/DashboardPage.php:425
+#: src/Admin/DashboardPage.php:479
+#: src/Admin/DashboardPage.php:485
+#: src/Admin/DashboardPage.php:533
 msgid "Stopped"
 msgstr ""
 
 #. translators: %s: a percentage.
-#: src/Admin/DashboardPage.php:96
+#: src/Admin/DashboardPage.php:428
 #, php-format
 msgid "%s%% of submissions"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:99
+#: src/Admin/DashboardPage.php:431
 msgid "Caught on your site"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:99
+#: src/Admin/DashboardPage.php:431
 msgid "traps, limits, rules: no quota used"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:101
+#: src/Admin/DashboardPage.php:433
+#: src/Admin/DashboardPage.php:479
+#: src/Admin/DashboardPage.php:485
 #: src/Admin/SettingsPage.php:397
 #: src/Admin/SiteHealth.php:186
 msgid "Monitor mode"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:101
+#: src/Admin/DashboardPage.php:433
 msgid "would have been stopped"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:108
+#: src/Admin/DashboardPage.php:449
+msgid "the 12 months before"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:449
+msgid "the span before"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:451
+msgid "nothing yet"
+msgstr ""
+
+#. translators: %s: the span compared with.
+#: src/Admin/DashboardPage.php:455
+#, php-format
+msgid "none in %s"
+msgstr ""
+
+#. translators: %s: the span compared with.
+#: src/Admin/DashboardPage.php:460
+#, php-format
+msgid "same as %s"
+msgstr ""
+
+#. translators: 1: a percentage, 2: the span compared with.
+#: src/Admin/DashboardPage.php:464
+#, php-format
+msgid "▲ %1$s%% on %2$s"
+msgstr ""
+
+#. translators: 1: a percentage, 2: the span compared with.
+#: src/Admin/DashboardPage.php:467
+#, php-format
+msgid "▼ %1$s%% on %2$s"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:478
+msgid "Submissions per month"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:478
+msgid "Submissions per day"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:479
+#: src/Admin/DashboardPage.php:485
+msgid "Let through"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:480
+msgid "Submissions let through and stopped, over time."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:485
+#: src/Admin/LogTable.php:57
+msgid "When"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:496
 msgid "What was stopped"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:111
-msgid "Nothing stopped in the last 7 days. Submissions appear here as protected forms are used."
+#: src/Admin/DashboardPage.php:499
+msgid "Nothing stopped in this span. Entries appear here as protected forms are used."
 msgstr ""
 
-#: src/Admin/DashboardPage.php:126
-msgid "See every entry in the activity log"
+#: src/Admin/DashboardPage.php:508
+#: src/Reports/WeeklyReport.php:122
+msgid "Top reasons"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:129
+#: src/Admin/DashboardPage.php:527
+#: src/Admin/ProtectionTabs.php:76
+msgid "Forms"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:530
+msgid "No protected form has been used in this span."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:533
+#: src/Admin/DashboardPage.php:865
+msgid "Form"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:533
+msgid "Stop rate"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:571
+msgid "Protection checklist"
+msgstr ""
+
+#. translators: 1: items done, 2: items.
+#: src/Admin/DashboardPage.php:576
+#, php-format
+msgid "%1$d of %2$d in place"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:602
+msgid "When attacks come"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:604
+msgid "Nothing stopped in this span yet."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:607
+msgid "Stopped submissions by weekday and hour (this site's time zone). Darker is more."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:608
+msgid "Stopped submissions by weekday and hour."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:625
+msgid "Where stopped visitors came from"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:627
+msgid "Countries show here once the country database is downloaded (Protection, Countries) and something is stopped."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:632
+msgid "Temporary email domains refused"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:644
+msgid "Latest stopped"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:647
+msgid "Nothing stopped yet."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:657
+msgid "monitor mode"
+msgstr ""
+
+#. translators: %s: time, such as 5 mins.
+#: src/Admin/DashboardPage.php:661
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:665
+#: src/Reports/WeeklyReport.php:141
+msgid "Open the activity log"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:675
 #: src/Reports/WeeklyReport.php:131
 msgid "Your plan this month"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:163
-#: src/Admin/ProtectionTabs.php:250
-#: src/Log/Reasons.php:42
-msgid "AI spam detection"
-msgstr ""
-
-#: src/Admin/DashboardPage.php:163
-msgid "Off"
-msgstr ""
-
-#: src/Admin/DashboardPage.php:163
-msgid "add a free key in Settings"
-msgstr ""
-
-#. translators: 1: analyses used, 2: monthly quota.
-#: src/Admin/DashboardPage.php:170
-#, php-format
-msgid "%1$s / %2$s"
-msgstr ""
-
-#: src/Admin/DashboardPage.php:172
-#: src/Reports/Summary.php:64
-msgid "AI analyses"
-msgstr ""
-
-#: src/Admin/DashboardPage.php:172
-msgid "this month"
-msgstr ""
-
-#: src/Admin/DashboardPage.php:208
+#: src/Admin/DashboardPage.php:680
 msgid "Without a key, protection runs on your site only. A free Classifence key adds disposable email and AI spam detection."
 msgstr ""
 
-#: src/Admin/DashboardPage.php:210
+#: src/Admin/DashboardPage.php:682
 #: src/Admin/ProtectionTabs.php:235
 msgid "Add a key"
 msgstr ""
 
 #. translators: 1: checks used, 2: monthly quota.
-#: src/Admin/DashboardPage.php:219
+#: src/Admin/DashboardPage.php:691
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:229
+#. translators: %s: time, such as 3 hours.
+#: src/Admin/DashboardPage.php:708
+#, php-format
+msgid "As of %s ago; refreshed daily."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:710
 msgid "Usage and plans in your account"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:728
+msgid "This month's quota is used up: checks are skipped and visitors are let through until it renews."
+msgstr ""
+
+#. translators: %s: a date.
+#: src/Admin/DashboardPage.php:738
+#, php-format
+msgid "At this pace the quota runs out around %s."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:754
+msgid "No team"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:756
+#: src/Admin/ProtectionTabs.php:256
+msgid "Smart routing"
+msgstr ""
+
+#. translators: %s: languages and counts, such as EN 40, ES 3.
+#: src/Admin/DashboardPage.php:765
+#, php-format
+msgid "Languages: %s"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:797
+#: src/Admin/ProtectionTabs.php:250
+#: src/Log/Reasons.php:42
+msgid "AI spam detection"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:797
+msgid "Off"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:797
+msgid "add a free key in Settings"
+msgstr ""
+
+#. translators: 1: analyses used, 2: monthly quota.
+#: src/Admin/DashboardPage.php:804
+#, php-format
+msgid "%1$s / %2$s"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:806
+#: src/Reports/Summary.php:64
+msgid "AI analyses"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:806
+msgid "this month"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:865
+msgid "Date"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:865
+msgid "Place"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:865
+msgid "Outcome"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:865
+#: src/Privacy.php:112
+msgid "Reason"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:865
+msgid "Count"
 msgstr ""
 
 #. translators: %d: days.
@@ -318,10 +629,6 @@ msgstr[1] ""
 
 #: src/Admin/LogPage.php:231
 msgid "Unknown action."
-msgstr ""
-
-#: src/Admin/LogTable.php:57
-msgid "When"
 msgstr ""
 
 #: src/Admin/LogTable.php:58
@@ -426,10 +733,6 @@ msgstr ""
 #: src/Admin/Menu.php:77
 #: src/Admin/SiteHealth.php:235
 msgid "Classifence settings"
-msgstr ""
-
-#: src/Admin/ProtectionTabs.php:76
-msgid "Forms"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:77
@@ -610,10 +913,6 @@ msgstr ""
 
 #: src/Admin/ProtectionTabs.php:253
 msgid "Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one analysis of your Messages quota (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing."
-msgstr ""
-
-#: src/Admin/ProtectionTabs.php:256
-msgid "Smart routing"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:257
@@ -1594,10 +1893,6 @@ msgstr ""
 msgid "Date (UTC)"
 msgstr ""
 
-#: src/Privacy.php:112
-msgid "Reason"
-msgstr ""
-
 #: src/Privacy.php:120
 msgid "Subject"
 msgstr ""
@@ -1670,20 +1965,12 @@ msgstr ""
 msgid "(%d in monitor mode: logged, let through)"
 msgstr ""
 
-#: src/Reports/WeeklyReport.php:122
-msgid "Top reasons"
-msgstr ""
-
 #: src/Reports/WeeklyReport.php:128
 msgid "Nothing was stopped this week."
 msgstr ""
 
 #: src/Reports/WeeklyReport.php:136
 msgid "As of the last connection test on the Connection tab."
-msgstr ""
-
-#: src/Reports/WeeklyReport.php:141
-msgid "Open the activity log"
 msgstr ""
 
 #: src/Reports/WeeklyReport.php:143

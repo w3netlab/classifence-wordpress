@@ -57,6 +57,8 @@ class Stats {
 		'domain'   => 100,
 		'team'     => 40,
 		'language' => 12,
+		// Weekday (1 = Monday) and hour of a stop, "3-14": when attacks come.
+		'when'     => 5,
 	);
 
 	/**
@@ -196,6 +198,7 @@ class Stats {
 		if ( self::ALLOWED === $outcome ) {
 			return;
 		}
+		self::dimension( 'when', (string) wp_date( 'N-G', $time > 0 ? (int) $time : null ), $time );
 		$country = isset( $verdict->details['country'] ) && is_string( $verdict->details['country'] ) ? $verdict->details['country'] : self::local_country( $submission->ip );
 		if ( '' !== $country ) {
 			self::dimension( 'country', $country, $time );
@@ -410,5 +413,51 @@ class Stats {
 	 */
 	public static function since() {
 		return (string) get_option( self::SINCE_OPTION, '' );
+	}
+
+	/**
+	 * Every row of the main table between two days, oldest first (CSV).
+	 *
+	 * @param string $from Y-m-d.
+	 * @param string $to   Y-m-d.
+	 * @return array<int, array{day: string, area: string, integration: string, form_id: string, outcome: string, reason: string, hits: int}>
+	 */
+	public static function rows( $from, $to ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT day, area, integration, form_id, outcome, reason, hits FROM %i WHERE day BETWEEN %s AND %s ORDER BY day, area, integration, form_id, outcome, reason', self::table(), $from, $to ), ARRAY_A );
+		$out  = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$out[] = array(
+				'day'         => (string) $row['day'],
+				'area'        => (string) $row['area'],
+				'integration' => (string) $row['integration'],
+				'form_id'     => (string) $row['form_id'],
+				'outcome'     => (string) $row['outcome'],
+				'reason'      => (string) $row['reason'],
+				'hits'        => (int) $row['hits'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Stops per weekday and hour, every cell present.
+	 *
+	 * @param string $from Y-m-d.
+	 * @param string $to   Y-m-d.
+	 * @return array<int, array<int, int>> Weekday (1 = Monday … 7) => hour (0-23) => hits.
+	 */
+	public static function heatmap( $from, $to ) {
+		$out = array();
+		for ( $day = 1; $day <= 7; $day++ ) {
+			$out[ $day ] = array_fill( 0, 24, 0 );
+		}
+		foreach ( self::top( 'when', $from, $to, 168 ) as $value => $hits ) {
+			if ( preg_match( '/^([1-7])-(\d{1,2})$/', (string) $value, $m ) && (int) $m[2] < 24 ) {
+				$out[ (int) $m[1] ][ (int) $m[2] ] += $hits;
+			}
+		}
+		return $out;
 	}
 }
