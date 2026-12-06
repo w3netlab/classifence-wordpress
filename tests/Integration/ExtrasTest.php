@@ -361,9 +361,9 @@ class ExtrasTest extends TestCase {
 		update_option( Options::KEY_OPTION, 'clf_live_fixture_key' );
 		$this->settings(
 			array(
-				'routing_enabled' => true,
-				'routing_rules'   => 'billing = accounts@example.com',
-				'subject_tags'    => true,
+				'routing_enabled'   => true,
+				'routing_addresses' => array( 'default' => array( 'billing' => 'accounts@example.com' ) ),
+				'subject_tags'      => true,
 			)
 		);
 		$this->components = array(

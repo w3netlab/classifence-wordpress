@@ -15,12 +15,14 @@ use Classifence\Admin\DashboardPage;
 use Classifence\Admin\LogPage;
 use Classifence\Admin\Menu;
 use Classifence\Admin\ProtectionTabs;
+use Classifence\Admin\RoutingSettings;
 use Classifence\Admin\SettingsPage;
 use Classifence\Admin\Setup;
 use Classifence\Admin\SiteHealth;
 use Classifence\Admin\Tester;
 use Classifence\Admin\ToolsTab;
 use Classifence\Reports\AttackAlert;
+use Classifence\Reports\ProfileNotice;
 use Classifence\Reports\WeeklyReport;
 use Classifence\Api\Client;
 use Classifence\Checks\AllowlistCheck;
@@ -52,6 +54,7 @@ use Classifence\Pipeline\Verdict;
 use Classifence\Protection\LoginLockout;
 use Classifence\Protection\Traps;
 use Classifence\Protection\Turnstile;
+use Classifence\Routing\Profiles;
 use Classifence\Stats\Stats;
 
 /**
@@ -137,11 +140,13 @@ class Plugin {
 		( new Privacy() )->register();
 		( new SiteHealth( $this->options ) )->register();
 		( new AttackAlert( $this->options ) )->register();
+		( new ProfileNotice( $this->options ) )->register();
 		if ( is_admin() ) {
 			( new Menu( $this->options ) )->register();
 			( new DashboardPage( $this->options ) )->register();
 			( new SettingsPage( $this->options ) )->register();
 			( new ProtectionTabs( $this->options ) )->register();
+			( new RoutingSettings( $this->options ) )->register();
 			( new LogPage( $this->options ) )->register();
 			( new ToolsTab( $this->options ) )->register();
 			( new Tester( $this->options ) )->register();
@@ -303,6 +308,7 @@ class Plugin {
 	public static function deactivate() {
 		wp_clear_scheduled_hook( self::CRON_DAILY );
 		wp_clear_scheduled_hook( AttackAlert::SEND_ACTION );
+		wp_clear_scheduled_hook( Profiles::REFRESH_ACTION );
 	}
 
 	/**
@@ -328,6 +334,8 @@ class Plugin {
 		// This month's usage for the Connection tab, the dashboard box and the report.
 		if ( '' !== $this->options->api_key() ) {
 			Connection::refresh( $this->client() );
+			// The profiles, to notice one that was deleted or left the plan.
+			( new ProfileNotice( $this->options ) )->refresh();
 		}
 		( new WeeklyReport( $this->options ) )->maybe_send( time() );
 		if ( 'off' !== $this->options->get( 'country_mode' ) ) {

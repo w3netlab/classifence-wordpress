@@ -41,6 +41,9 @@ abstract class TestCase extends \WP_UnitTestCase {
 		delete_option( Options::OPTION );
 		delete_option( Options::KEY_OPTION );
 		delete_option( Connection::OPTION );
+		delete_option( \Classifence\Routing\Profiles::OPTION );
+		delete_option( \Classifence\Routing\Profiles::NOTIFIED_OPTION );
+		delete_transient( \Classifence\Routing\Profiles::SOON_TRANSIENT );
 		Plugin::instance()->options()->flush();
 		$this->requests = array();
 		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );

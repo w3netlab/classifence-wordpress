@@ -42,6 +42,9 @@ class Uninstaller {
 		delete_option( Reports\AttackAlert::SENT_OPTION );
 		delete_transient( Reports\AttackAlert::CHECKED_TRANSIENT );
 		delete_option( Admin\Setup::OPTION );
+		delete_option( Routing\Profiles::OPTION );
+		delete_option( Routing\Profiles::NOTIFIED_OPTION );
+		delete_transient( Routing\Profiles::SOON_TRANSIENT );
 		( new Updater() )->remove();
 		$dir = CountryDb::default_dir();
 		wp_delete_file( $dir . '/index.php' );
@@ -51,6 +54,7 @@ class Uninstaller {
 		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
 		wp_clear_scheduled_hook( Plugin::CRON_DAILY );
 		wp_clear_scheduled_hook( Reports\AttackAlert::SEND_ACTION );
+		wp_clear_scheduled_hook( Routing\Profiles::REFRESH_ACTION );
 		return true;
 	}
 }

@@ -16,6 +16,7 @@ use Classifence\Options;
 use Classifence\Pipeline\Check;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
+use Classifence\Routing\Profiles;
 use Classifence\Routing\Router;
 use Classifence\Stats\Stats;
 
@@ -29,6 +30,13 @@ defined( 'ABSPATH' ) || exit;
  * language_detection, with the form's Custom profile if one is set. If the
  * API cannot answer (no key, a timeout, quota or rate limit, an error), the
  * submission passes and the problem is recorded for the settings page.
+ *
+ * Each form uses the profile mapped to it on the AI and email tab, by ID. A
+ * profile that is gone or no longer in the plan (deleted or renamed in the
+ * customer portal, or the plan ended) is never sent: the Default profile is
+ * used instead, and if the API still refuses the profile, the request is
+ * sent again once with Default and the list of profiles is refreshed soon,
+ * so the form keeps its disposable email and spam checks.
  */
 class ClassifenceCheck implements Check {
 
@@ -50,6 +58,17 @@ class ClassifenceCheck implements Check {
 	 * @var Client|null
 	 */
 	private $client;
+
+	/**
+	 * The profile the last request used: its ID (Profiles::DEFAULT_ID for
+	 * Default), and the ID mapped to the form when that one could not be used.
+	 *
+	 * @var array{id: string, missing: string}
+	 */
+	private $profile = array(
+		'id'      => Profiles::DEFAULT_ID,
+		'missing' => '',
+	);
 
 	/**
 	 * Create the check.
@@ -85,12 +104,46 @@ class ClassifenceCheck implements Check {
 		if ( null === $body ) {
 			return null;
 		}
-		$response = $this->client->analyze( $body );
+		$response = $this->analyze( $body );
 		if ( ! $response->ok() ) {
 			Connection::record_issue( $response->error_code(), $response->error_message() );
 			return null;
 		}
 		return $this->verdict( $submission, $body, $response );
+	}
+
+	/**
+	 * Send the request; when the API refuses its profile (deleted, renamed,
+	 * or no longer in the plan), send it once more with the Default profile
+	 * and refresh the list of profiles soon.
+	 *
+	 * @param array<string, mixed> $body The request; its profile is changed when Default is used instead.
+	 * @return Response
+	 */
+	public function analyze( array &$body ) {
+		$client   = $this->client;
+		$response = null === $client ? Response::no_key() : $client->analyze( $body );
+		if ( null === $client || $response->ok() || ! isset( $body['profile'] ) || Profiles::DEFAULT_ID === $body['profile'] || ! in_array( $response->error_code(), array( 'profile_not_found', 'feature_not_in_plan' ), true ) ) {
+			return $response;
+		}
+		Connection::record_issue( $response->error_code(), $response->error_message() );
+		Profiles::refresh_soon();
+		$this->profile   = array(
+			'id'      => Profiles::DEFAULT_ID,
+			'missing' => '' !== $this->profile['missing'] ? $this->profile['missing'] : $this->profile['id'],
+		);
+		$body['profile'] = Profiles::DEFAULT_ID;
+		return $client->analyze( $body );
+	}
+
+	/**
+	 * The profile the last request used, and the one mapped to the form when
+	 * that could not be used.
+	 *
+	 * @return array{id: string, missing: string}
+	 */
+	public function profile_used() {
+		return $this->profile;
 	}
 
 	/**
@@ -132,36 +185,58 @@ class ClassifenceCheck implements Check {
 				$body['features']['ticket_classification'] = true;
 				$body['features']['language_detection']    = true;
 			}
-			$profile = $this->profile_for( $submission );
-			if ( '' !== $profile ) {
-				$body['profile'] = $profile;
+			$this->profile = $this->profile_for( $submission );
+			if ( '' !== $this->profile['name'] ) {
+				$body['profile'] = $this->profile['name'];
 			}
 		}
 		return $body;
 	}
 
 	/**
-	 * The Custom profile for a form: its own line, its plugin's * line, or the
-	 * default; empty for the key's own profile.
+	 * The profile for a submission's form (AI and email tab, by ID): its own,
+	 * else the one for every other form, else the key's own. A mapped profile
+	 * that is gone or no longer in the plan gives the Default profile.
+	 *
+	 * @param Submission $submission What the visitor sent.
+	 * @return array{id: string, name: string, missing: string} The ID used, the name to send (empty: none, the key's own), and the mapped ID that could not be used.
+	 */
+	public function profile_for( Submission $submission ) {
+		$map = $this->options->get( 'form_profile_map' );
+		$map = is_array( $map ) ? $map : array();
+		$key = self::form_key( $submission );
+		$id  = isset( $map[ $key ] ) ? (string) $map[ $key ] : ( isset( $map['default'] ) ? (string) $map['default'] : '' );
+		if ( '' === $id ) {
+			return array(
+				'id'      => Profiles::key_profile(),
+				'name'    => '',
+				'missing' => '',
+			);
+		}
+		$profile = Profiles::get( $id );
+		if ( Profiles::DEFAULT_ID === $id || null === $profile || ! $profile['usable'] ) {
+			return array(
+				'id'      => Profiles::DEFAULT_ID,
+				'name'    => Profiles::DEFAULT_ID,
+				'missing' => Profiles::DEFAULT_ID === $id ? '' : $id,
+			);
+		}
+		return array(
+			'id'      => $id,
+			'name'    => $profile['name'],
+			'missing' => '',
+		);
+	}
+
+	/**
+	 * A submission's form, as the AI and email tab names it: integration:form
+	 * for form plugins, area:comment or area:register for WordPress's own.
 	 *
 	 * @param Submission $submission What the visitor sent.
 	 * @return string
 	 */
-	public function profile_for( Submission $submission ) {
-		$wanted = array( $submission->integration . ':' . $submission->form_id, $submission->integration . ':*' );
-		$found  = array();
-		foreach ( $this->options->list_of( 'form_profiles' ) as $line ) {
-			$parts = array_map( 'trim', explode( '=', $line, 2 ) );
-			if ( 2 === count( $parts ) ) {
-				$found[ $parts[0] ] = $parts[1];
-			}
-		}
-		foreach ( $wanted as $key ) {
-			if ( isset( $found[ $key ] ) ) {
-				return $found[ $key ];
-			}
-		}
-		return (string) $this->options->get( 'profile_default' );
+	public static function form_key( Submission $submission ) {
+		return Areas::FORM === $submission->area ? $submission->integration . ':' . $submission->form_id : 'area:' . $submission->area;
 	}
 
 	/**
@@ -213,7 +288,7 @@ class ClassifenceCheck implements Check {
 			);
 		}
 		if ( $routed && ! $is_spam ) {
-			Router::remember( $team, $urgent, $code, $submission->email );
+			Router::remember( $team, $urgent, $code, $submission->email, $this->profile['id'] );
 			if ( $submission->test ) {
 				return null;
 			}

@@ -40,8 +40,9 @@ class ConnectionTest extends TestCase {
 		global $wpdb;
 		$this->assertContains( $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Options::KEY_OPTION ) ), array( 'no', 'off' ) );
 
-		$this->assertCount( 1, $this->requests );
+		$this->assertCount( 2, $this->requests, 'The plan, then the profiles the key can use.' );
 		$this->assertSame( 'https://api.classifence.com/v1/plan', $this->requests[0]['url'] );
+		$this->assertSame( 'https://api.classifence.com/v1/profiles', $this->requests[1]['url'] );
 		$this->assertSame( 'Bearer ' . self::KEY, $this->requests[0]['args']['headers']['Authorization'] );
 
 		$status = Connection::status();

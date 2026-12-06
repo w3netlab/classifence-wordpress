@@ -83,6 +83,15 @@ class Client {
 	}
 
 	/**
+	 * GET /v1/profiles: the profiles the key can use, with their teams.
+	 *
+	 * @return Response
+	 */
+	public function profiles() {
+		return $this->request( 'GET', '/v1/profiles', null, self::ADMIN_TIMEOUT );
+	}
+
+	/**
 	 * POST /v1/analyze: the selected checks in one request.
 	 *
 	 * @param array<string, mixed> $body The request (email, ip, message, features, options, profile).
