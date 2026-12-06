@@ -17,14 +17,17 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const site = 'http://localhost:8888';
+// {entry} becomes the ID of the example AI spam entry, for the details drawer.
 const shots = [
-  { path: '/wp-admin/admin.php?page=classifence-log', caption: 'Activity log' },
+  { path: '/wp-admin/admin.php?page=classifence-dashboard&range=30', caption: 'Dashboard' },
+  { path: '/wp-admin/admin.php?page=classifence-log&entry={entry}', caption: 'Activity log with an entry open' },
   { path: '/wp-admin/index.php', caption: 'Dashboard box', focus: '#classifence_dashboard' },
+  { path: '/wp-admin/admin.php?page=classifence-dashboard&setup=1', caption: 'Setup guide' },
+  { path: '/wp-admin/admin.php?page=classifence&tab=tools', caption: 'Test a submission', scroll: '#cf-test' },
   { path: '/wp-admin/admin.php?page=classifence&tab=countries', caption: 'Countries' },
   { path: '/wp-admin/admin.php?page=classifence&tab=protection', caption: 'Protection' },
-  { path: '/wp-admin/admin.php?page=classifence&tab=rules', caption: 'Rules' },
   { path: '/wp-admin/admin.php?page=classifence&tab=cloud', caption: 'AI & email' },
-  { path: '/wp-admin/admin.php?page=classifence&tab=forms', caption: 'Forms' },
+  { path: '/wp-admin/admin.php?page=classifence&tab=rules', caption: 'Rules' },
 ];
 const width = 1280;
 const height = 860;
@@ -58,6 +61,7 @@ const cookieJson = wp('eval', [
   ') );',
 ].join(' ')).split('\n').find((l) => l.startsWith('['));
 const cookies = JSON.parse(cookieJson);
+const entry = wp('eval', "echo (int) ( Classifence\\Log\\Log::query( array( 'reason' => 'ai_spam' ) )['rows'][0]['id'] ?? 0 );").split('\n').pop();
 
 const profile = mkdtempSync(join(tmpdir(), 'classifence-shots-'));
 const proc = spawn(browser, [
@@ -109,8 +113,9 @@ try {
 
   for (const [i, shot] of shots.entries()) {
     events.length = 0;
-    await page('Page.navigate', { url: site + shot.path });
-    for (let t = 0; t < 150 && !events.some((e) => e.method === 'Page.loadEventFired'); t++) {
+    await page('Page.navigate', { url: site + shot.path.replace('{entry}', entry) });
+    // The local site can be slow on Docker for Windows: wait up to a minute.
+    for (let t = 0; t < 600 && !events.some((e) => e.method === 'Page.loadEventFired'); t++) {
       await new Promise((r) => setTimeout(r, 100));
     }
     const { result } = await page('Runtime.evaluate', {
@@ -128,6 +133,12 @@ try {
           document.querySelectorAll('#welcome-panel, .welcome-panel').forEach((n) => n.remove());
         }
         window.scrollTo(0, 0);
+        const scroll = ${JSON.stringify(shot.scroll || '')};
+        if (scroll) {
+          const el = document.querySelector(scroll);
+          if (!el) return 'missing ' + scroll;
+          el.scrollIntoView();
+        }
         return 'ok';
       })()`,
     });

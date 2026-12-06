@@ -475,22 +475,31 @@ class SettingsPage {
 		echo '<p class="description">' . esc_html__( 'Daily counts for the Dashboard: how many submissions each form had and what happened to them. No email addresses, IP addresses or messages.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
-		// The weekly report.
-		echo '<tr><th scope="row">' . esc_html__( 'Weekly report', 'classifence' ) . '</th><td>';
+		// The emails: weekly report and attack alert.
+		echo '<tr><th scope="row">' . esc_html__( 'Emails', 'classifence' ) . '</th><td>';
 		printf(
 			'<label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[weekly_report]" value="1"%2$s> <span>%3$s</span></label>',
 			esc_attr( $name ),
 			checked( ! empty( $values['weekly_report'] ), true, false ),
-			esc_html__( 'Email me a summary every week', 'classifence' )
+			esc_html__( 'Weekly report: what was stopped, by reason, and this month\'s use of your plan', 'classifence' )
+		);
+		printf(
+			'<p class="cf-switch-row"><label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[attack_alert]" value="1"%2$s> <span>%3$s</span></label> <input type="number" class="small-text" min="10" max="10000" name="%1$s[attack_alert_threshold]" value="%4$d" aria-label="%5$s"> %6$s</p>',
+			esc_attr( $name ),
+			checked( ! empty( $values['attack_alert'] ), true, false ),
+			esc_html__( 'Attack alert: email me when more than', 'classifence' ),
+			(int) $values['attack_alert_threshold'],
+			esc_attr__( 'Submissions stopped in an hour', 'classifence' ),
+			esc_html__( 'submissions are stopped in an hour', 'classifence' )
 		);
 		printf(
 			'<p><label>%1$s<br><input type="email" class="regular-text" name="%2$s[report_email]" value="%3$s" placeholder="%4$s"></label></p>',
-			esc_html__( 'Send it to', 'classifence' ),
+			esc_html__( 'Send them to', 'classifence' ),
 			esc_attr( $name ),
 			esc_attr( (string) $values['report_email'] ),
 			esc_attr( (string) get_option( 'admin_email' ) )
 		);
-		echo '<p class="description">' . esc_html__( 'What was stopped, by reason, and this month\'s use of your plan. Leave the address empty for the site\'s admin email.', 'classifence' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Leave the address empty for the site\'s admin email. Attack alerts come at most once every 6 hours and hold no visitor\'s email, address or message.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
 		// Uninstall.

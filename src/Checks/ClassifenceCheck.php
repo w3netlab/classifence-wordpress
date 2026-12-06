@@ -214,6 +214,9 @@ class ClassifenceCheck implements Check {
 		}
 		if ( $routed && ! $is_spam ) {
 			Router::remember( $team, $urgent, $code, $submission->email );
+			if ( $submission->test ) {
+				return null;
+			}
 			// For the Dashboard: which teams and languages messages are for.
 			Stats::dimension( 'team', '' !== $team ? $team : 'none' );
 			if ( '' !== $code && 'und' !== $code ) {

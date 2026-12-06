@@ -7,14 +7,20 @@
 
 namespace Classifence;
 
+// Before the imports: Plugin Check looks for this near the top of the file.
+defined( 'ABSPATH' ) || exit;
+
 use Classifence\Admin\Dashboard;
 use Classifence\Admin\DashboardPage;
 use Classifence\Admin\LogPage;
 use Classifence\Admin\Menu;
 use Classifence\Admin\ProtectionTabs;
 use Classifence\Admin\SettingsPage;
+use Classifence\Admin\Setup;
 use Classifence\Admin\SiteHealth;
+use Classifence\Admin\Tester;
 use Classifence\Admin\ToolsTab;
+use Classifence\Reports\AttackAlert;
 use Classifence\Reports\WeeklyReport;
 use Classifence\Api\Client;
 use Classifence\Checks\AllowlistCheck;
@@ -47,8 +53,6 @@ use Classifence\Protection\LoginLockout;
 use Classifence\Protection\Traps;
 use Classifence\Protection\Turnstile;
 use Classifence\Stats\Stats;
-
-defined( 'ABSPATH' ) || exit;
 
 /**
  * Wires the plugin into WordPress and gives its parts what they need.
@@ -132,6 +136,7 @@ class Plugin {
 		}
 		( new Privacy() )->register();
 		( new SiteHealth( $this->options ) )->register();
+		( new AttackAlert( $this->options ) )->register();
 		if ( is_admin() ) {
 			( new Menu( $this->options ) )->register();
 			( new DashboardPage( $this->options ) )->register();
@@ -139,7 +144,9 @@ class Plugin {
 			( new ProtectionTabs( $this->options ) )->register();
 			( new LogPage( $this->options ) )->register();
 			( new ToolsTab( $this->options ) )->register();
-			( new Dashboard() )->register();
+			( new Tester( $this->options ) )->register();
+			( new Setup( $this->options ) )->register();
+			( new Dashboard( $this->options ) )->register();
 		}
 	}
 
@@ -295,6 +302,7 @@ class Plugin {
 	 */
 	public static function deactivate() {
 		wp_clear_scheduled_hook( self::CRON_DAILY );
+		wp_clear_scheduled_hook( AttackAlert::SEND_ACTION );
 	}
 
 	/**

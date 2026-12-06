@@ -132,6 +132,24 @@ PHPCS's PHPCompatibilityWP checks this.
   `<title>` tooltips, aria-labels and a "Show as a table" fallback; every
   value is escaped inside Charts, and callers echo its output with a
   phpcs:ignore saying so. No chart library, no script.
+  Extras (D4): the activity log has reason-group chips (`group` filter,
+  `Reasons::in_group()`, `FIND_IN_SET` in the fixed SQL) and a details drawer
+  (`?entry=ID`, a fixed `<aside>` closed by a link, no script) with
+  `Reasons::explain()` and drawer actions (`stay=1` comes back to the entry).
+  "Block this domain" (`block_domain`) refuses shared mail services
+  (`LogPage::SHARED_MAIL_DOMAINS`, filter `classifence_shared_mail_domains`)
+  and the site's own domain. `Reports\Summary` now reads Stats (shared by the
+  Dashboard box and the weekly email); `Reports\Email` is the HTML email
+  layout (inline styles, tables, no images). `Reports\AttackAlert` (options
+  `attack_alert`, `attack_alert_threshold`) looks at the log's last hour at
+  most every 5 minutes on `classifence_stopped` and sends from a single cron
+  event, at most every 6 hours. `Admin\Setup` is the first-run guide
+  (`?page=classifence-dashboard&setup=1`, option `classifence_setup`
+  done/skipped; a notice on plugins.php and index.php, never an activation
+  redirect). `Admin\Tester` ("Test a submission" on the Tools tab) runs the
+  local checks in order with `Submission::$test` (ClassifenceCheck then
+  records no stats), leaves out rate limit, traps and Turnstile, asks the API
+  only when ticked, and keeps the result in a per-user transient.
 - Statistics (D1): `src/Stats/Stats.php`, two tables with no personal data:
   `{prefix}classifence_stats` (day, area, integration, form_id, outcome,
   reason => hits; outcomes allowed/blocked/spam/held/monitored) and
