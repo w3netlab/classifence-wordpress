@@ -86,9 +86,9 @@ class Router {
 
 	/**
 	 * A team's addresses for a profile (AI and email tab). Without addresses
-	 * there, a team of the same name in the Default profile's addresses, so a
-	 * message analysed by Default after a profile was deleted still finds its
-	 * team.
+	 * there, the Default profile's for a team of the same name, or its "no
+	 * team" or "urgent" addresses, so they need setting once, and a message
+	 * analysed by Default after a profile was deleted still finds its team.
 	 *
 	 * @param string $team    The team; Profiles::NO_TEAM or Profiles::URGENT for those addresses.
 	 * @param string $profile The profile's ID.
@@ -98,7 +98,7 @@ class Router {
 		$map  = $this->options->get( 'routing_addresses' );
 		$map  = is_array( $map ) ? $map : array();
 		$list = isset( $map[ $profile ][ $team ] ) ? (string) $map[ $profile ][ $team ] : '';
-		if ( '' === $list && Profiles::DEFAULT_ID !== $profile && Profiles::is_team( (string) $team ) && isset( $map[ Profiles::DEFAULT_ID ][ $team ] ) ) {
+		if ( '' === $list && Profiles::DEFAULT_ID !== $profile && isset( $map[ Profiles::DEFAULT_ID ][ $team ] ) ) {
 			$list = (string) $map[ Profiles::DEFAULT_ID ][ $team ];
 		}
 		return array_values( array_filter( array_map( 'trim', explode( ',', $list ) ), array( __CLASS__, 'is_address' ) ) );

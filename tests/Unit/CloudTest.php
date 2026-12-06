@@ -503,6 +503,8 @@ class CloudTest extends TestCase {
 		$this->assertSame( array( 'owner@example.com', 'quotes@example.com', 'boss@example.com' ), $router->route( array( 'owner@example.com' ) ) );
 		Router::remember( 'billing', false, 'en', 'asha@example.com', 'p-sales' );
 		$this->assertSame( array( 'owner@example.com', 'accounts@example.com', 'finance@example.com' ), $router->route( array( 'owner@example.com' ) ), 'A team the profile has no addresses for uses Default\'s of the same name.' );
+		Router::remember( '', false, 'en', 'asha@example.com', 'p-sales' );
+		$this->assertSame( array( 'owner@example.com', 'inbox@example.com' ), $router->route( array( 'owner@example.com' ) ), 'No team, unset in the profile: Default\'s "no team" addresses.' );
 
 		$replace = new Router(
 			$this->options(

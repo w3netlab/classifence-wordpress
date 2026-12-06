@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-06T16:30:12+00:00\n"
+"POT-Creation-Date: 2026-12-06T17:24:54+00:00\n"
 "Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.12.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
@@ -306,7 +306,7 @@ msgstr[1] ""
 #: src/Admin/DashboardPage.php:858
 #: src/Admin/LogPage.php:92
 #: src/Admin/LogPage.php:585
-#: src/Admin/ProtectionTabs.php:709
+#: src/Admin/ProtectionTabs.php:710
 #: src/Admin/RoutingSettings.php:72
 #: src/Admin/SettingsPage.php:138
 #: src/Admin/SettingsPage.php:609
@@ -905,7 +905,7 @@ msgid "Traps and limits"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:79
-#: src/Admin/ProtectionTabs.php:346
+#: src/Admin/ProtectionTabs.php:347
 #: src/Reports/AttackAlert.php:195
 msgid "Countries"
 msgstr ""
@@ -1085,361 +1085,365 @@ msgid "Tag the notification's subject with the team, Urgent and the language, su
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:263
-msgid "For Contact Form 7, WPForms, Fluent Forms and Forminator. It uses the same single analysis as spam detection, and never changes a copy sent to the visitor. Set each team's addresses below; a message whose team has none goes as usual."
+msgid "For Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator. It uses the same single analysis as spam detection, and never changes a copy sent to the visitor. Set each team's addresses below; a message whose team has none goes as usual."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:279
+#: src/Admin/ProtectionTabs.php:264
+msgid "Testing it? Send the form logged out, or from a private window: by default editors and administrators skip every check (Protection, Traps and limits, Who skips the checks), so their messages are not analysed or routed. Settings, Tools, Test a submission shows the routing without sending anything."
+msgstr ""
+
+#: src/Admin/ProtectionTabs.php:280
 msgid "Who skips the checks"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:283
+#: src/Admin/ProtectionTabs.php:284
 msgid "Signed-in editors and administrators (recommended)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:284
+#: src/Admin/ProtectionTabs.php:285
 msgid "Every signed-in user"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:285
+#: src/Admin/ProtectionTabs.php:286
 msgid "Nobody: check signed-in users too"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:288
+#: src/Admin/ProtectionTabs.php:289
 msgid "Addresses and emails on the Rules tab's allowlists always skip the checks too."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:291
+#: src/Admin/ProtectionTabs.php:292
 #: src/Admin/Tester.php:135
 msgid "Rate limit"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:292
+#: src/Admin/ProtectionTabs.php:293
 msgid "Limit how often one address may send protected forms"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:295
+#: src/Admin/ProtectionTabs.php:296
 msgid "submissions in"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:297
+#: src/Admin/ProtectionTabs.php:298
 msgid "seconds, then blocked for"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:299
-#: src/Admin/ProtectionTabs.php:311
+#: src/Admin/ProtectionTabs.php:300
+#: src/Admin/ProtectionTabs.php:312
 msgid "minutes"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:300
+#: src/Admin/ProtectionTabs.php:301
 msgid "Applies to registration, lost password, comments and contact forms. Logins have their own lockout below."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:303
+#: src/Admin/ProtectionTabs.php:304
 #: src/Log/Reasons.php:29
 msgid "Login lockout"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:304
+#: src/Admin/ProtectionTabs.php:305
 msgid "Lock out an address after failed logins"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:307
+#: src/Admin/ProtectionTabs.php:308
 msgid "failed logins in"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:309
+#: src/Admin/ProtectionTabs.php:310
 msgid "minutes lock the address out for"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:312
+#: src/Admin/ProtectionTabs.php:313
 msgid "Counted per address, never per user name, so nobody can lock a real user out by failing logins in their name. The right password does not get through a lockout."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:315
+#: src/Admin/ProtectionTabs.php:316
 #: src/Admin/Tester.php:136
 msgid "Bot traps"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:316
+#: src/Admin/ProtectionTabs.php:317
 msgid "Add a hidden field and a time stamp to protected forms"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:317
+#: src/Admin/ProtectionTabs.php:318
 msgid "Stop forms sent back within"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:319
+#: src/Admin/ProtectionTabs.php:320
 msgid "seconds of being shown"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:320
+#: src/Admin/ProtectionTabs.php:321
 msgid "People never see the hidden field; bots fill it in. No puzzles, nothing for visitors to do."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:334
+#: src/Admin/ProtectionTabs.php:335
 #: src/Admin/Tester.php:137
 #: src/Log/Reasons.php:30
 #: src/Log/Reasons.php:57
 msgid "Country rule"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:338
+#: src/Admin/ProtectionTabs.php:339
 msgid "Off: accept every country"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:339
+#: src/Admin/ProtectionTabs.php:340
 msgid "Accept only the countries chosen below"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:340
+#: src/Admin/ProtectionTabs.php:341
 msgid "Refuse the countries chosen below"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:343
+#: src/Admin/ProtectionTabs.php:344
 msgid "For a business that only serves its own country: choose \"Accept only\" and tick that country. Visitors whose country is unknown (a private network, for example) are always accepted."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:348
+#: src/Admin/ProtectionTabs.php:349
 msgid "Find a country…"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:348
+#: src/Admin/ProtectionTabs.php:349
 msgid "Find a country"
 msgstr ""
 
 #. translators: %d: number of countries.
-#: src/Admin/ProtectionTabs.php:366
+#: src/Admin/ProtectionTabs.php:367
 #, php-format
 msgid "%d country chosen."
 msgid_plural "%d countries chosen."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ProtectionTabs.php:374
+#: src/Admin/ProtectionTabs.php:375
 msgid "Where it applies"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:376
+#: src/Admin/ProtectionTabs.php:377
 msgid "Leave Login unticked unless you never sign in from abroad yourself."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:393
+#: src/Admin/ProtectionTabs.php:394
 msgid "No country is chosen, so the rule does nothing yet."
 msgstr ""
 
 #. translators: %s: a country name.
-#: src/Admin/ProtectionTabs.php:409
+#: src/Admin/ProtectionTabs.php:410
 #, php-format
 msgid "Careful: your own address is in %s, which this rule refuses. Allowlist your address on the Rules tab, or keep Login unticked below."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:424
+#: src/Admin/ProtectionTabs.php:425
 msgid "Country database"
 msgstr ""
 
 #. translators: 1: release month (YYYY-MM), 2: IPv4 ranges, 3: IPv6 ranges, 4: how long ago.
-#: src/Admin/ProtectionTabs.php:429
+#: src/Admin/ProtectionTabs.php:430
 #, php-format
 msgid "DB-IP Lite %1$s: %2$s IPv4 and %3$s IPv6 ranges, built %4$s ago. It updates itself each month while a country rule is on."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:437
+#: src/Admin/ProtectionTabs.php:438
 msgid "Not downloaded yet. It downloads by itself in the background once a country rule is saved, or now with the button below (about 5 MB, then about 15 MB on disk in uploads/classifence)."
 msgstr ""
 
 #. translators: %s: the error.
-#: src/Admin/ProtectionTabs.php:443
+#: src/Admin/ProtectionTabs.php:444
 #, php-format
 msgid "The last download failed: %s"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:451
+#: src/Admin/ProtectionTabs.php:452
 msgid "Update now"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:451
+#: src/Admin/ProtectionTabs.php:452
 msgid "Download now"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:455
+#: src/Admin/ProtectionTabs.php:456
 msgid "IP Geolocation by DB-IP"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:456
+#: src/Admin/ProtectionTabs.php:457
 msgid "licensed under"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:469
+#: src/Admin/ProtectionTabs.php:470
 msgid "Block these"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:470
+#: src/Admin/ProtectionTabs.php:471
 msgid "IP addresses or networks (203.0.113.7, 198.51.100.0/24), one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:471
+#: src/Admin/ProtectionTabs.php:472
 msgid "Email domains (example.com also blocks mail.example.com), one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:472
-#: src/Admin/ProtectionTabs.php:487
+#: src/Admin/ProtectionTabs.php:473
+#: src/Admin/ProtectionTabs.php:488
 msgid "Email addresses, or @domain, one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:473
+#: src/Admin/ProtectionTabs.php:474
 msgid "Words or phrases in the name, subject or message, one per line (not case-sensitive)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:474
+#: src/Admin/ProtectionTabs.php:475
 msgid "Most links in a message:"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:476
+#: src/Admin/ProtectionTabs.php:477
 msgid "(0 for no limit)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:479
+#: src/Admin/ProtectionTabs.php:480
 msgid "Email rules"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:480
+#: src/Admin/ProtectionTabs.php:481
 msgid "Refuse plus-addresses (name+tag@example.com)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:481
+#: src/Admin/ProtectionTabs.php:482
 msgid "Refuse Gmail addresses that look generated (many dots, or random-looking plus-tags)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:482
+#: src/Admin/ProtectionTabs.php:483
 msgid "Both refuse some real people too: turn them on only if such sign-ups trouble you. Disposable email detection comes with a Classifence key."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:485
+#: src/Admin/ProtectionTabs.php:486
 msgid "Always allow"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:486
+#: src/Admin/ProtectionTabs.php:487
 msgid "IP addresses or networks, one per line: your office, your own address"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:490
+#: src/Admin/ProtectionTabs.php:491
 msgid "Messages for visitors"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:492
+#: src/Admin/ProtectionTabs.php:493
 msgid "Refused (lists, traps, spam)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:493
+#: src/Admin/ProtectionTabs.php:494
 msgid "A temporary (disposable) email address"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:494
+#: src/Admin/ProtectionTabs.php:495
 msgid "An email domain that cannot receive mail"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:495
+#: src/Admin/ProtectionTabs.php:496
 msgid "Refused by the country rule"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:496
+#: src/Admin/ProtectionTabs.php:497
 msgid "Too many attempts"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:497
+#: src/Admin/ProtectionTabs.php:498
 msgid "Security check missing or failed"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:510
+#: src/Admin/ProtectionTabs.php:511
 msgid "Leave a message empty to use the one shown. Messages never say which rule matched; the log does."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:522
+#: src/Admin/ProtectionTabs.php:523
 #: src/Admin/Tester.php:140
 msgid "Cloudflare Turnstile"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:525
+#: src/Admin/ProtectionTabs.php:526
 msgid "A free check that tells people from bots, usually without a puzzle. Create a widget for this site's domain in Cloudflare (no Cloudflare hosting needed), then copy its site key and secret key here."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:526
+#: src/Admin/ProtectionTabs.php:527
 msgid "Open Turnstile in Cloudflare"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:531
+#: src/Admin/ProtectionTabs.php:532
 msgid "Site key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:533
+#: src/Admin/ProtectionTabs.php:534
 msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SITE_KEY)."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:538
+#: src/Admin/ProtectionTabs.php:539
 msgid "Show it on"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:540
+#: src/Admin/ProtectionTabs.php:541
 msgid "Using a page cache (a caching plugin or your host's)? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:542
+#: src/Admin/ProtectionTabs.php:543
 msgid "Look"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:547
+#: src/Admin/ProtectionTabs.php:548
 msgid "Match the visitor's light or dark mode"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:548
+#: src/Admin/ProtectionTabs.php:549
 msgid "Light"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:549
+#: src/Admin/ProtectionTabs.php:550
 msgid "Dark"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:556
+#: src/Admin/ProtectionTabs.php:557
 msgid "Full width of the form"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:557
+#: src/Admin/ProtectionTabs.php:558
 msgid "Normal (300 px)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:558
+#: src/Admin/ProtectionTabs.php:559
 msgid "Compact (150 px)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:575
+#: src/Admin/ProtectionTabs.php:576
 msgid "Secret key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:577
+#: src/Admin/ProtectionTabs.php:578
 msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY)."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:585
+#: src/Admin/ProtectionTabs.php:586
 msgid "Saved. Paste a new one to replace it."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:587
+#: src/Admin/ProtectionTabs.php:588
 msgid "Save the secret key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:593
+#: src/Admin/ProtectionTabs.php:594
 msgid "Remove it"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:599
+#: src/Admin/ProtectionTabs.php:600
 msgid "Test the keys"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:601
+#: src/Admin/ProtectionTabs.php:602
 msgid "Save both keys first."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:613
+#: src/Admin/ProtectionTabs.php:614
 msgid "Test"
 msgstr ""
 
@@ -1460,7 +1464,7 @@ msgid "Profiles and team addresses"
 msgstr ""
 
 #: src/Admin/RoutingSettings.php:111
-msgid "Addresses are comma-separated. A team without addresses gets the form's own recipients; a Custom profile's team without addresses uses the Default profile's team of the same name, if set. Copies sent to the visitor are never changed."
+msgid "Addresses are comma-separated. A team without addresses gets the form's own recipients. In a Custom profile, a team, No team or Urgent left empty uses the Default profile's of the same name, if set. Copies sent to the visitor are never changed."
 msgstr ""
 
 #: src/Admin/RoutingSettings.php:114
