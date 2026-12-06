@@ -104,9 +104,17 @@ class Submission {
 	public $settle = null;
 
 	/**
+	 * True for "Test a submission" (Settings, Tools): checks record no
+	 * statistics for a test.
+	 *
+	 * @var bool
+	 */
+	public $test = false;
+
+	/**
 	 * Create a submission.
 	 *
-	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id, tokens, skip, settle.
+	 * @param array<string, mixed> $fields area, integration, form_id, ip, email, name, subject, message, user_id, tokens, skip, settle, test.
 	 */
 	public function __construct( array $fields ) {
 		if ( isset( $fields['settle'] ) && is_callable( $fields['settle'] ) ) {
@@ -131,6 +139,7 @@ class Submission {
 		$this->subject     = self::text( $fields, 'subject' );
 		$this->message     = self::text( $fields, 'message' );
 		$this->user_id     = isset( $fields['user_id'] ) ? (int) $fields['user_id'] : 0;
+		$this->test        = ! empty( $fields['test'] );
 	}
 
 	/**

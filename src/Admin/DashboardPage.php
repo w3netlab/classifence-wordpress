@@ -122,10 +122,11 @@ class DashboardPage {
 	 * The numbers for a span of days, ending today.
 	 *
 	 * @param int $days Days, today included.
+	 * @param int $now  A Unix time; now when 0.
 	 * @return array{checked: int, stopped: int, monitored: int, local: int, rate: float, groups: array<string, int>, reasons: array<string, int>, previous_checked: int, previous_stopped: int}
 	 */
-	public static function overview( $days = 7 ) {
-		$span     = self::span( $days );
+	public static function overview( $days = 7, $now = 0 ) {
+		$span     = self::span( $days, $now );
 		$totals   = Stats::totals( $span['from'], $span['to'] );
 		$previous = Stats::totals( $span['previous_from'], $span['previous_to'] );
 		$reasons  = Stats::by_reason( $span['from'], $span['to'] );
@@ -155,10 +156,11 @@ class DashboardPage {
 	 * The chart's bars: one per day, or per month for 12 months.
 	 *
 	 * @param int $days Days.
+	 * @param int $now  A Unix time; now when 0.
 	 * @return array<int, array{label: string, title: string, allowed: int, stopped: int, monitored: int}>
 	 */
-	public static function buckets( $days ) {
-		$span    = self::span( $days );
+	public static function buckets( $days, $now = 0 ) {
+		$span    = self::span( $days, $now );
 		$by_day  = Stats::by_day( $span['from'], $span['to'] );
 		$monthly = $days > 90;
 		$out     = array();
@@ -336,6 +338,10 @@ class DashboardPage {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to manage Classifence.', 'classifence' ) );
 		}
+		if ( Setup::requested() ) {
+			( new Setup( $this->options ) )->render();
+			return;
+		}
 		$range    = self::range();
 		$span     = self::span( $range );
 		$since    = Stats::since();
@@ -345,6 +351,10 @@ class DashboardPage {
 			$subtitle = sprintf( __( 'What Classifence checked and stopped on this site. Counting since %s.', 'classifence' ), date_i18n( get_option( 'date_format' ), (int) strtotime( $since ) ) );
 		}
 		Chrome::open( 'dashboard', __( 'Dashboard', 'classifence' ), $subtitle );
+		$this->render_notice();
+		if ( ! Setup::is_done() ) {
+			Setup::card();
+		}
 		$this->toolbar( $range );
 
 		$data = self::overview( $range );
@@ -371,6 +381,23 @@ class DashboardPage {
 		echo '</div>';
 		echo '</div>';
 		Chrome::close();
+	}
+
+	/**
+	 * The notice after the setup guide, by code (never text from the address bar).
+	 *
+	 * @return void
+	 */
+	private function render_notice() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only selects one of our fixed messages.
+		$code     = isset( $_GET['classifence_notice'] ) ? sanitize_key( wp_unslash( $_GET['classifence_notice'] ) ) : '';
+		$messages = array(
+			'setup_done'        => array( 'success', __( 'Classifence is set up. Numbers appear here as visitors send your forms.', 'classifence' ) ),
+			'setup_key_invalid' => array( 'warning', __( 'Your choices are saved, but the key did not look like a Classifence key. Copy it again into Settings, Connection.', 'classifence' ) ),
+		);
+		if ( isset( $messages[ $code ] ) ) {
+			printf( '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>', esc_attr( $messages[ $code ][0] ), esc_html( $messages[ $code ][1] ) );
+		}
 	}
 
 	/**
@@ -812,21 +839,7 @@ class DashboardPage {
 	 * @return array<string, array{used: int, quota: int|null}>
 	 */
 	private function usage() {
-		$status = Connection::status();
-		$out    = array();
-		if ( empty( $status['ok'] ) || ! isset( $status['products'] ) || ! is_array( $status['products'] ) ) {
-			return $out;
-		}
-		foreach ( array( 'email', 'messages' ) as $product ) {
-			if ( isset( $status['products'][ $product ] ) && is_array( $status['products'][ $product ] ) ) {
-				$item            = $status['products'][ $product ];
-				$out[ $product ] = array(
-					'used'  => isset( $item['used'] ) ? (int) $item['used'] : 0,
-					'quota' => isset( $item['quota'] ) ? (int) $item['quota'] : null,
-				);
-			}
-		}
-		return $out;
+		return Summary::usage();
 	}
 
 	/**

@@ -17,6 +17,7 @@ use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
 use Classifence\Plugin;
 use Classifence\Reports\WeeklyReport;
+use Classifence\Stats\Stats;
 
 /**
  * P6 on a real site.
@@ -37,6 +38,13 @@ class AdminTest extends TestCase {
 		update_option( Options::OPTION, Options::defaults() );
 		Plugin::instance()->options()->flush();
 		delete_option( WeeklyReport::SENT_OPTION );
+		// The statistics, as the box and the report read them (a TRUNCATE in another test commits).
+		global $wpdb;
+		Stats::install();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- test fixtures in the plugin's own tables.
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', Stats::table() ) );
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', Stats::dims_table() ) );
+		// phpcs:enable
 	}
 
 	/**
@@ -63,21 +71,20 @@ class AdminTest extends TestCase {
 	private function entry( $reason, array $fields = array(), $monitor = false ) {
 		$verdict            = Verdict::block( $reason, 'No.' );
 		$verdict->monitored = $monitor;
-		Log::record(
-			new Submission(
-				array_merge(
-					array(
-						'area'    => 'form',
-						'email'   => 'visitor@example.com',
-						'ip'      => '203.0.113.9',
-						'subject' => 'Hello',
-						'message' => 'A message',
-					),
-					$fields
-				)
-			),
-			$verdict
+		$submission         = new Submission(
+			array_merge(
+				array(
+					'area'    => 'form',
+					'email'   => 'visitor@example.com',
+					'ip'      => '203.0.113.9',
+					'subject' => 'Hello',
+					'message' => 'A message',
+				),
+				$fields
+			)
 		);
+		Log::record( $submission, $verdict );
+		Stats::record( $submission, $verdict );
 	}
 
 	public function test_the_log_filters_searches_and_pages() {
@@ -188,12 +195,17 @@ class AdminTest extends TestCase {
 		$this->entry( 'honeypot' );
 		$this->entry( 'too_fast' );
 		$this->entry( 'ai_spam' );
+		Stats::record( new Submission( array( 'area' => 'form' ) ), Verdict::allow() );
 		ob_start();
-		( new Dashboard() )->render();
+		( new Dashboard( Plugin::instance()->options() ) )->render();
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( '<strong>3</strong>', $html );
+		$this->assertStringContainsString( '<span class="cf-tile-value">4</span>', $html, 'Checked.' );
+		$this->assertStringContainsString( '<span class="cf-tile-value">3</span>', $html, 'Stopped.' );
+		$this->assertStringContainsString( 'class="cf-chart"', $html, 'A bar per day.' );
 		$this->assertStringContainsString( 'Bots caught by the traps', $html );
 		$this->assertStringContainsString( 'AI spam', $html );
+		$this->assertStringContainsString( 'Finish setting up Classifence', $html );
+		$this->assertStringContainsString( 'Open the dashboard', $html );
 	}
 
 	public function test_the_weekly_report() {
@@ -218,7 +230,10 @@ class AdminTest extends TestCase {
 		$this->assertSame( 'owner@example.com', $this->mails[0]['to'] );
 		$this->assertStringContainsString( 'stopped 2 submissions this week', $this->mails[0]['subject'] );
 		$this->assertStringContainsString( 'Disposable email', $this->mails[0]['message'] );
+		$this->assertStringContainsString( '#087d75', $this->mails[0]['message'], 'In the Classifence colours.' );
+		$this->assertStringContainsString( 'page=classifence-dashboard', $this->mails[0]['message'] );
 		$this->assertStringNotContainsString( 'quickchart', $this->mails[0]['message'] );
+		$this->assertStringNotContainsString( '<img', $this->mails[0]['message'], 'Nothing loaded from outside.' );
 		$this->assertStringNotContainsString( 'visitor@example.com', $this->mails[0]['message'], 'No personal data in the report.' );
 
 		$this->assertFalse( $report->maybe_send( time() + DAY_IN_SECONDS ), 'Once a week.' );

@@ -8,6 +8,7 @@
 namespace Classifence\Admin;
 
 use Classifence\Api\Client;
+use Classifence\Country\Countries;
 use Classifence\Log\Log;
 use Classifence\Log\Reasons;
 use Classifence\Options;
@@ -22,6 +23,11 @@ defined( 'ABSPATH' ) || exit;
 class LogPage {
 
 	const SLUG = 'classifence-log';
+
+	/**
+	 * Mail services shared by many people: never blocked in one click.
+	 */
+	const SHARED_MAIL_DOMAINS = array( 'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com', 'aol.com', 'icloud.com', 'me.com', 'mac.com', 'proton.me', 'protonmail.com', 'gmx.com', 'gmx.net', 'gmx.de', 'web.de', 'mail.com', 'yandex.com', 'yandex.ru', 'mail.ru', 'zoho.com', 'qq.com', '163.com', '126.com', 'rediffmail.com' );
 
 	/**
 	 * The settings.
@@ -67,7 +73,7 @@ class LogPage {
 	 */
 	public static function filters() {
 		$filters = array();
-		foreach ( array( 'reason', 'area', 'monitored' ) as $name ) {
+		foreach ( array( 'reason', 'group', 'area', 'monitored' ) as $name ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters only read.
 			$filters[ $name ] = isset( $_REQUEST[ $name ] ) ? sanitize_key( wp_unslash( $_REQUEST[ $name ] ) ) : '';
 		}
@@ -99,9 +105,14 @@ class LogPage {
 			)
 		);
 		$this->render_notice( $deleted );
+		$this->chips();
 		echo '<div class="classifence-card cf-card cf-table-card">';
 		echo '<form method="get">';
 		printf( '<input type="hidden" name="page" value="%s">', esc_attr( self::SLUG ) );
+		$filters = self::filters();
+		if ( '' !== $filters['group'] ) {
+			printf( '<input type="hidden" name="group" value="%s">', esc_attr( $filters['group'] ) );
+		}
 		$table->search_box( __( 'Search', 'classifence' ), 'classifence-log' );
 		$table->display();
 		echo '</form>';
@@ -115,7 +126,250 @@ class LogPage {
 		submit_button( __( 'Clear the log', 'classifence' ), 'delete', 'submit', false );
 		echo '</form></div>';
 		echo '</div>';
+		$this->drawer();
 		Chrome::close();
+	}
+
+	/**
+	 * The reason groups as chips with their counts: one click filters the log.
+	 *
+	 * @return void
+	 */
+	private function chips() {
+		$counts  = Reasons::by_group( Log::counts_since( 0 )['reasons'] );
+		$current = self::filters()['group'];
+		if ( array() === $counts ) {
+			return;
+		}
+		$groups = Reasons::groups();
+		echo '<nav class="cf-chips" aria-label="' . esc_attr__( 'Filter by kind', 'classifence' ) . '">';
+		printf(
+			'<a class="cf-chip%1$s" href="%2$s"%3$s>%4$s <span class="cf-chip-count">%5$s</span></a>',
+			'' === $current ? ' is-current' : '',
+			esc_url( self::url() ),
+			'' === $current ? ' aria-current="page"' : '',
+			esc_html__( 'All', 'classifence' ),
+			esc_html( number_format_i18n( array_sum( $counts ) ) )
+		);
+		foreach ( $counts as $group => $count ) {
+			if ( 'other' === $group ) {
+				continue;
+			}
+			printf(
+				'<a class="cf-chip cf-chip-%1$s%2$s" href="%3$s"%4$s>%5$s <span class="cf-chip-count">%6$s</span></a>',
+				esc_attr( $group ),
+				$group === $current ? ' is-current' : '',
+				esc_url( self::url( array( 'group' => $group ) ) ),
+				$group === $current ? ' aria-current="page"' : '',
+				esc_html( $groups[ $group ] ),
+				esc_html( number_format_i18n( $count ) )
+			);
+		}
+		echo '</nav>';
+	}
+
+	/**
+	 * The entry asked for with ?entry=, or null.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public static function current_entry() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- opening an entry only reads.
+		$id = isset( $_GET['entry'] ) ? absint( $_GET['entry'] ) : 0;
+		return $id > 0 ? Log::get( $id ) : null;
+	}
+
+	/**
+	 * The open entry's details, in a drawer beside the table. A link closes
+	 * it: no script.
+	 *
+	 * @return void
+	 */
+	public function drawer() {
+		$row = self::current_entry();
+		if ( null === $row ) {
+			return;
+		}
+		$id = (int) $row['id'];
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the page number only reads.
+		$paged   = isset( $_GET['paged'] ) ? (string) absint( $_GET['paged'] ) : '';
+		$back    = self::url( array_filter( array_merge( self::filters(), array( 'paged' => $paged ) ) ) );
+		$details = json_decode( (string) $row['details'], true );
+		$details = is_array( $details ) ? $details : array();
+		$reason  = (string) $row['reason'];
+		$explain = Reasons::explain( $reason );
+		$actions = array(
+			'block' => __( 'Refused', 'classifence' ),
+			'spam'  => __( 'Marked as spam', 'classifence' ),
+			'hold'  => __( 'Held for review', 'classifence' ),
+		);
+		$when    = (int) strtotime( (string) $row['created_at'] . ' UTC' );
+
+		printf( '<a class="cf-drawer-backdrop" href="%1$s" aria-label="%2$s"></a>', esc_url( $back ), esc_attr__( 'Close the details', 'classifence' ) );
+		echo '<aside class="cf-drawer" aria-labelledby="cf-drawer-title">';
+		echo '<div class="cf-drawer-head">';
+		printf( '<span class="cf-chip cf-chip-%1$s">%2$s</span>', esc_attr( Reasons::group( $reason ) ), esc_html( Reasons::label( $reason ) ) );
+		printf( '<a class="cf-drawer-close" href="%1$s" aria-label="%2$s">&times;</a>', esc_url( $back ), esc_attr__( 'Close the details', 'classifence' ) );
+		echo '</div>';
+		$decision = isset( $actions[ (string) $row['action'] ] ) ? $actions[ (string) $row['action'] ] : (string) $row['action'];
+		if ( ! empty( $row['monitored'] ) ) {
+			/* translators: %s: what would have happened, such as Refused. */
+			$decision = sprintf( __( 'Monitor mode: let through (would have been: %s)', 'classifence' ), $decision );
+		}
+		echo '<h2 id="cf-drawer-title" class="cf-drawer-title">' . esc_html( $decision ) . '</h2>';
+		echo '<p class="cf-drawer-when">' . esc_html( (string) get_date_from_gmt( (string) $row['created_at'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+		/* translators: %s: time, such as 5 mins. */
+		echo ' · ' . esc_html( sprintf( __( '%s ago', 'classifence' ), human_time_diff( $when ) ) ) . '</p>';
+
+		echo '<div class="cf-drawer-explain"><p>' . esc_html( $explain[0] ) . '</p><p class="cf-drawer-fix">' . esc_html( $explain[1] ) . '</p></div>';
+
+		$fields = array(
+			__( 'Form', 'classifence' )  => DashboardPage::form_name( (string) $row['area'], (string) $row['integration'], (string) $row['form_id'] ),
+			__( 'Email', 'classifence' ) => (string) $row['email'],
+		);
+		$ip     = (string) $row['ip'];
+		if ( isset( $details['country'] ) && is_string( $details['country'] ) ) {
+			$names = Countries::all();
+			$code  = strtoupper( $details['country'] );
+			$ip   .= ' · ' . ( isset( $names[ $code ] ) ? $names[ $code ] : $code );
+		}
+		$fields[ __( 'IP address', 'classifence' ) ] = $ip;
+		if ( isset( $details['domain'] ) && is_string( $details['domain'] ) && '' !== $details['domain'] ) {
+			$fields[ __( 'Domain checked', 'classifence' ) ] = $details['domain'];
+		}
+		if ( isset( $details['signals'] ) && is_array( $details['signals'] ) && array() !== $details['signals'] ) {
+			$fields[ __( 'AI signals', 'classifence' ) ] = self::signals_text( $details['signals'] );
+		}
+		$fields[ __( 'Subject', 'classifence' ) ] = (string) $row['subject'];
+		if ( isset( $details['request_id'] ) && is_string( $details['request_id'] ) && '' !== $details['request_id'] ) {
+			$fields[ __( 'Request ID (for support)', 'classifence' ) ] = $details['request_id'];
+		}
+		echo '<dl class="cf-drawer-fields">';
+		foreach ( $fields as $label => $value ) {
+			if ( '' === trim( (string) $value ) ) {
+				continue;
+			}
+			printf( '<dt>%1$s</dt><dd>%2$s</dd>', esc_html( $label ), esc_html( (string) $value ) );
+		}
+		echo '</dl>';
+		if ( '' !== trim( (string) $row['excerpt'] ) ) {
+			echo '<h3 class="cf-drawer-sub">' . esc_html__( 'Message', 'classifence' ) . '</h3>';
+			echo '<div class="cf-drawer-message">' . esc_html( (string) $row['excerpt'] ) . '</div>';
+		}
+
+		echo '<div class="cf-drawer-actions">';
+		if ( '' !== (string) $row['email'] ) {
+			echo self::action_button( 'allow_email', $id, __( 'Always allow this email', 'classifence' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+		}
+		if ( '' !== (string) $row['ip'] ) {
+			echo self::action_button( 'allow_ip', $id, __( 'Always allow this address', 'classifence' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+		}
+		if ( in_array( $reason, array( 'disposable_email', 'undeliverable_email' ), true ) && '' !== $this->options->api_key() ) {
+			echo self::action_button( 'report', $id, __( 'Report: not disposable', 'classifence' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+		}
+		$domain = self::domain_of( (string) $row['email'] );
+		if ( self::can_block_domain( $domain ) && 'blocked_domain' !== $reason ) {
+			/* translators: %s: an email domain. */
+			echo self::action_button( 'block_domain', $id, sprintf( __( 'Block %s', 'classifence' ), $domain ), true, 'cf-button-danger' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+		}
+		echo self::action_button( 'delete', $id, __( 'Delete entry', 'classifence' ), false, 'cf-button-quiet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+		echo '</div>';
+		if ( '' !== $domain && ! self::can_block_domain( $domain ) ) {
+			echo '<p class="cf-card-note">' . esc_html__( 'Shared mail services such as Gmail cannot be blocked from here: it would refuse every one of their users. Block the email address on the Rules tab instead.', 'classifence' ) . '</p>';
+		}
+		echo '</aside>';
+	}
+
+	/**
+	 * The AI's signals as one line.
+	 *
+	 * @param array<int|string, mixed> $signals The signals.
+	 * @return string
+	 */
+	public static function signals_text( array $signals ) {
+		$parts = array();
+		foreach ( $signals as $key => $value ) {
+			if ( is_scalar( $value ) ) {
+				$parts[] = is_int( $key ) ? (string) $value : $key . ': ' . ( is_bool( $value ) ? ( $value ? 'yes' : 'no' ) : (string) $value );
+			}
+		}
+		return implode( ', ', $parts );
+	}
+
+	/**
+	 * An action button for the drawer, with its nonce.
+	 *
+	 * @param string $action The action.
+	 * @param int    $id     The entry.
+	 * @param string $label  The text.
+	 * @param bool   $stay   Whether to come back to the entry afterwards.
+	 * @param string $extra  An extra class.
+	 * @return string
+	 */
+	private static function action_button( $action, $id, $label, $stay, $extra = '' ) {
+		return sprintf(
+			'<a class="button %1$s" href="%2$s">%3$s</a>',
+			esc_attr( $extra ),
+			esc_url( self::action_url( $action, $id, $stay ) ),
+			esc_html( $label )
+		);
+	}
+
+	/**
+	 * A row action's URL, with its nonce.
+	 *
+	 * @param string $action The action.
+	 * @param int    $id     The entry.
+	 * @param bool   $stay   Whether to come back to the entry afterwards.
+	 * @return string
+	 */
+	public static function action_url( $action, $id, $stay = false ) {
+		$args = array(
+			'action'     => 'classifence_log_action',
+			'log_action' => $action,
+			'id'         => $id,
+		);
+		if ( $stay ) {
+			$args['stay'] = 1;
+		}
+		return wp_nonce_url( add_query_arg( $args, admin_url( 'admin-post.php' ) ), 'classifence_log_' . $action . '_' . $id );
+	}
+
+	/**
+	 * An email's domain, lower case.
+	 *
+	 * @param string $email The email.
+	 * @return string
+	 */
+	public static function domain_of( $email ) {
+		$at = strrpos( (string) $email, '@' );
+		return false === $at ? '' : strtolower( trim( substr( (string) $email, $at + 1 ) ) );
+	}
+
+	/**
+	 * Whether a domain may be blocked in one click: not a shared mail service
+	 * (blocking Gmail would refuse every Gmail user) and not this site's own.
+	 *
+	 * @param string $domain The domain.
+	 * @return bool
+	 */
+	public static function can_block_domain( $domain ) {
+		$domain = strtolower( (string) $domain );
+		if ( array( $domain ) !== Options::clean_domains( $domain ) ) {
+			return false;
+		}
+		$own = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		if ( '' !== $own && ( $domain === $own || 'www.' . $domain === $own ) ) {
+			return false;
+		}
+		/**
+		 * Mail services shared by many people, which the activity log never
+		 * offers to block.
+		 *
+		 * @param string[] $domains The domains.
+		 */
+		$shared = (array) apply_filters( 'classifence_shared_mail_domains', self::SHARED_MAIL_DOMAINS );
+		return ! in_array( $domain, $shared, true );
 	}
 
 	/**
@@ -146,6 +400,8 @@ class LogPage {
 		$messages = array(
 			'allowed_email' => array( 'success', __( 'The email is now always allowed (Rules tab).', 'classifence' ) ),
 			'allowed_ip'    => array( 'success', __( 'The address is now always allowed (Rules tab).', 'classifence' ) ),
+			'blocked'       => array( 'success', __( 'The domain is now blocked: emails from it are refused (Rules tab).', 'classifence' ) ),
+			'not_blocked'   => array( 'error', __( 'That domain cannot be blocked from here: it is a shared mail service or this site\'s own.', 'classifence' ) ),
 			'reported'      => array( 'success', __( 'Thanks: the domain was reported to Classifence as not disposable. It is checked by people before the list changes.', 'classifence' ) ),
 			'report_failed' => array( 'error', __( 'The report could not be sent. Check the connection on the Connection tab.', 'classifence' ) ),
 			'deleted'       => array( 'success', __( 'Entry deleted.', 'classifence' ) ),
@@ -171,7 +427,7 @@ class LogPage {
 	/**
 	 * Apply a row action to an entry.
 	 *
-	 * @param string $action allow_email, allow_ip, report or delete.
+	 * @param string $action allow_email, allow_ip, block_domain, report or delete.
 	 * @param int    $id     The entry.
 	 * @return string The notice code.
 	 */
@@ -187,6 +443,13 @@ class LogPage {
 			case 'allow_ip':
 				$this->add_to_list( 'allowed_ips', (string) $row['ip'] );
 				return 'allowed_ip';
+			case 'block_domain':
+				$domain = self::domain_of( (string) $row['email'] );
+				if ( ! self::can_block_domain( $domain ) ) {
+					return 'not_blocked';
+				}
+				$this->add_to_list( 'blocked_domains', $domain );
+				return 'blocked';
 			case 'report':
 				$domain   = strtolower( (string) substr( (string) strrchr( (string) $row['email'], '@' ), 1 ) );
 				$response = ( new Client( $this->options->api_key() ) )->feedback( $domain, 'clean' );
@@ -194,7 +457,7 @@ class LogPage {
 			default:
 				Log::delete( array( $id ) );
 				return 'deleted';
-		}
+		}//end switch
 	}
 
 	/**
@@ -225,12 +488,17 @@ class LogPage {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the nonce is checked below, for this action and entry.
 		$action = isset( $_GET['log_action'] ) ? sanitize_key( wp_unslash( $_GET['log_action'] ) ) : '';
 		$id     = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
+		$stay   = ! empty( $_GET['stay'] );
 		// phpcs:enable
 		$this->guard( 'classifence_log_' . $action . '_' . $id );
-		if ( ! in_array( $action, array( 'allow_email', 'allow_ip', 'report', 'delete' ), true ) ) {
+		if ( ! in_array( $action, array( 'allow_email', 'allow_ip', 'block_domain', 'report', 'delete' ), true ) ) {
 			wp_die( esc_html__( 'Unknown action.', 'classifence' ), 400 );
 		}
-		wp_safe_redirect( self::url( array( 'classifence_notice' => $this->apply( $action, $id ) ) ) );
+		$args = array( 'classifence_notice' => $this->apply( $action, $id ) );
+		if ( $stay && 'delete' !== $action ) {
+			$args['entry'] = (string) $id;
+		}
+		wp_safe_redirect( self::url( $args ) );
 		exit;
 	}
 

@@ -7,6 +7,7 @@
 
 namespace Classifence\Log;
 
+use Classifence\Country\CountryDb;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
 
@@ -179,21 +180,21 @@ class Log {
 	/**
 	 * A page of entries, newest first, with the total that match.
 	 *
-	 * @param array<string, mixed> $filters reason, area, monitored ('1' or '0'), search (in email, IP, subject, excerpt).
+	 * @param array<string, mixed> $filters reason, group (of reasons), area, monitored ('1' or '0'), search (in email, IP, subject, excerpt).
 	 * @param int                  $per_page Rows per page.
 	 * @param int                  $page     Page number, from 1.
 	 * @return array{rows: array<int, array<string, mixed>>, total: int}
 	 */
 	public static function query( array $filters, $per_page = 20, $page = 1 ) {
 		global $wpdb;
-		list( $reason, $area, $monitored, $like ) = self::filter_values( $filters );
-		$table                                    = self::table();
-		$per_page                                 = max( 1, min( 500, (int) $per_page ) );
-		$offset                                   = ( max( 1, (int) $page ) - 1 ) * $per_page;
+		list( $reason, $group, $area, $monitored, $like ) = self::filter_values( $filters );
+		$table    = self::table();
+		$per_page = max( 1, min( 500, (int) $per_page ) );
+		$offset   = ( max( 1, (int) $page ) - 1 ) * $per_page;
 		// Every filter is always in the SQL; an empty one is '' (or -1) and matches everything.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s)", $table, $reason, $reason, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like ) );
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) ORDER BY id DESC LIMIT %d OFFSET %d", $table, $reason, $reason, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $per_page, $offset ), ARRAY_A );
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR FIND_IN_SET(reason, %s) > 0) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s)", $table, $reason, $reason, $group, $group, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like ) );
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR FIND_IN_SET(reason, %s) > 0) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) ORDER BY id DESC LIMIT %d OFFSET %d", $table, $reason, $reason, $group, $group, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $per_page, $offset ), ARRAY_A );
 		// phpcs:enable
 		return array(
 			'rows'  => is_array( $rows ) ? $rows : array(),
@@ -210,13 +211,13 @@ class Log {
 	 */
 	public static function each( array $filters, $callback ) {
 		global $wpdb;
-		list( $reason, $area, $monitored, $like ) = self::filter_values( $filters );
-		$table                                    = self::table();
-		$after                                    = 0;
-		$count                                    = 0;
+		list( $reason, $group, $area, $monitored, $like ) = self::filter_values( $filters );
+		$table = self::table();
+		$after = 0;
+		$count = 0;
 		do {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table; filters as in query().
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) AND id > %d ORDER BY id ASC LIMIT 500", $table, $reason, $reason, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $after ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR FIND_IN_SET(reason, %s) > 0) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) AND id > %d ORDER BY id ASC LIMIT 500", $table, $reason, $reason, $group, $group, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $after ), ARRAY_A );
 			$rows = is_array( $rows ) ? $rows : array();
 			foreach ( $rows as $row ) {
 				call_user_func( $callback, $row );
@@ -252,6 +253,41 @@ class Log {
 			'reasons'   => $out,
 			'total'     => $total,
 			'monitored' => $monitored,
+		);
+	}
+
+	/**
+	 * Where entries since a time came from: per form and per country (as a check
+	 * recorded it, else from the site's own country database), most first. Reads the newest 2,000 at most.
+	 *
+	 * @param int $since A Unix time.
+	 * @return array{forms: array<string, int>, countries: array<string, int>} Form key (area|integration|form_id) => count, country code => count.
+	 */
+	public static function sources_since( $since ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
+		$rows      = $wpdb->get_results( $wpdb->prepare( 'SELECT area, integration, form_id, ip, details FROM %i WHERE created_at >= %s ORDER BY id DESC LIMIT 2000', self::table(), gmdate( 'Y-m-d H:i:s', (int) $since ) ), ARRAY_A );
+		$forms     = array();
+		$countries = array();
+		$db        = new CountryDb( CountryDb::default_dir() );
+		$local     = $db->available();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$form           = $row['area'] . '|' . $row['integration'] . '|' . $row['form_id'];
+			$forms[ $form ] = ( isset( $forms[ $form ] ) ? $forms[ $form ] : 0 ) + 1;
+			$details        = json_decode( (string) $row['details'], true );
+			$code           = is_array( $details ) && isset( $details['country'] ) && is_string( $details['country'] ) ? strtoupper( $details['country'] ) : '';
+			if ( '' === $code && $local && '' !== (string) $row['ip'] ) {
+				$code = strtoupper( (string) $db->lookup( (string) $row['ip'] ) );
+			}
+			if ( '' !== $code ) {
+				$countries[ $code ] = ( isset( $countries[ $code ] ) ? $countries[ $code ] : 0 ) + 1;
+			}
+		}
+		arsort( $forms );
+		arsort( $countries );
+		return array(
+			'forms'     => $forms,
+			'countries' => $countries,
 		);
 	}
 
@@ -299,7 +335,7 @@ class Log {
 	 * (or -1 for monitored), which turns its condition off.
 	 *
 	 * @param array<string, mixed> $filters As for query().
-	 * @return array{0: string, 1: string, 2: int, 3: string} reason, area, monitored, search LIKE pattern.
+	 * @return array{0: string, 1: string, 2: string, 3: int, 4: string} reason, the group's reasons comma-separated, area, monitored, search LIKE pattern.
 	 */
 	private static function filter_values( array $filters ) {
 		global $wpdb;
@@ -309,7 +345,8 @@ class Log {
 		$monitored = isset( $filters['monitored'] ) && in_array( (string) $filters['monitored'], array( '0', '1' ), true ) ? (int) $filters['monitored'] : -1;
 		$search    = $text( 'search' );
 		$like      = '' === $search ? '' : '%' . $wpdb->esc_like( $search ) . '%';
-		return array( $text( 'reason' ), $text( 'area' ), $monitored, $like );
+		$group     = implode( ',', Reasons::in_group( $text( 'group' ) ) );
+		return array( $text( 'reason' ), $group, $text( 'area' ), $monitored, $like );
 	}
 
 	/**

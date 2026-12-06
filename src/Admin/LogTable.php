@@ -110,15 +110,44 @@ class LogTable extends \WP_List_Table {
 	}
 
 	/**
-	 * The time, in the site's time zone, with the row actions.
+	 * The time, in the site's time zone.
 	 *
 	 * @param array<string, mixed> $item The entry.
 	 * @return string
 	 */
 	protected function column_created_at( $item ) {
-		$when    = get_date_from_gmt( (string) $item['created_at'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
-		$actions = array();
-		$id      = (int) $item['id'];
+		return esc_html( (string) get_date_from_gmt( (string) $item['created_at'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+	}
+
+	/**
+	 * The row actions, under the time (WordPress adds the toggle for small screens).
+	 *
+	 * @param array<string, mixed> $item        The entry.
+	 * @param string               $column_name The column.
+	 * @param string               $primary     The primary column.
+	 * @return string
+	 */
+	protected function handle_row_actions( $item, $column_name, $primary ) {
+		if ( $column_name !== $primary ) {
+			return '';
+		}
+		$actions            = array();
+		$id                 = (int) $item['id'];
+		$actions['details'] = sprintf(
+			'<a href="%1$s">%2$s</a>',
+			esc_url(
+				LogPage::url(
+					array_merge(
+						array_filter( $this->filters ),
+						array(
+							'entry' => (string) $id,
+							'paged' => (string) $this->get_pagenum(),
+						)
+					)
+				)
+			),
+			esc_html__( 'Details', 'classifence' )
+		);
 		if ( '' !== (string) $item['email'] ) {
 			$actions['allow_email'] = $this->action_link( 'allow_email', $id, __( 'Always allow this email', 'classifence' ) );
 		}
@@ -132,7 +161,7 @@ class LogTable extends \WP_List_Table {
 			$actions['spam_folder'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( admin_url( 'edit-comments.php?comment_status=spam' ) ), esc_html__( 'Spam comments', 'classifence' ) );
 		}
 		$actions['delete'] = $this->action_link( 'delete', $id, __( 'Delete', 'classifence' ) );
-		return esc_html( (string) $when ) . $this->row_actions( $actions );
+		return $this->row_actions( $actions );
 	}
 
 	/**
@@ -148,7 +177,8 @@ class LogTable extends \WP_List_Table {
 			'hold'  => __( 'Held for review', 'classifence' ),
 		);
 		$action  = isset( $actions[ (string) $item['action'] ] ) ? $actions[ (string) $item['action'] ] : (string) $item['action'];
-		$html    = '<strong>' . esc_html( Reasons::label( (string) $item['reason'] ) ) . '</strong><br>' . esc_html( $action );
+		$reason  = (string) $item['reason'];
+		$html    = '<span class="cf-chip cf-chip-' . esc_attr( Reasons::group( $reason ) ) . '">' . esc_html( Reasons::label( $reason ) ) . '</span><br>' . esc_html( $action );
 		if ( ! empty( $item['monitored'] ) ) {
 			$html .= ' <span class="classifence-badge">' . esc_html__( 'monitor mode: let through', 'classifence' ) . '</span>';
 		}
@@ -164,7 +194,7 @@ class LogTable extends \WP_List_Table {
 	protected function column_where( $item ) {
 		$areas = Areas::all();
 		$area  = isset( $areas[ (string) $item['area'] ] ) ? $areas[ (string) $item['area'] ] : (string) $item['area'];
-		$form  = trim( (string) $item['integration'] . ( '' !== (string) $item['form_id'] ? ' #' . $item['form_id'] : '' ) );
+		$form  = Areas::FORM === (string) $item['area'] ? DashboardPage::form_name( (string) $item['area'], (string) $item['integration'], (string) $item['form_id'] ) : (string) $item['integration'];
 		return esc_html( $area ) . '<br><span class="description">' . esc_html( $form ) . '</span>';
 	}
 
@@ -256,17 +286,7 @@ class LogTable extends \WP_List_Table {
 	 * @return string
 	 */
 	private function action_link( $action, $id, $label ) {
-		$url = wp_nonce_url(
-			add_query_arg(
-				array(
-					'action'     => 'classifence_log_action',
-					'log_action' => $action,
-					'id'         => $id,
-				),
-				admin_url( 'admin-post.php' )
-			),
-			'classifence_log_' . $action . '_' . $id
-		);
+		$url = LogPage::action_url( $action, $id );
 		return sprintf( '<a href="%1$s">%2$s</a>', esc_url( $url ), esc_html( $label ) );
 	}
 }

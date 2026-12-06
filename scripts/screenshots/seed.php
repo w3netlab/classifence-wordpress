@@ -18,7 +18,7 @@ if ( ! defined( 'WP_CLI' ) || 'local' !== wp_get_environment_type() ) {
 
 $classifence_entries = array(
 	// minutes ago, area, integration, form, action, reason, monitored, email, ip, subject, excerpt, details.
-	array( 4, 'form', 'cf7', '12', 'spam', 'ai_spam', 0, 'growth@rankboost.example', '198.51.100.23', 'Partnership opportunity', 'We can get your site to page 1 of Google in 30 days. Guaranteed backlinks from high-authority sites, cheap monthly packages…', '' ),
+	array( 4, 'form', 'cf7', '12', 'spam', 'ai_spam', 0, 'growth@rankboost.example', '198.51.100.23', 'Partnership opportunity', 'We can get your site to page 1 of Google in 30 days. Guaranteed backlinks from high-authority sites, cheap monthly packages…', '{"signals":{"promotional":true,"unsolicited_offer":true},"request_id":"req_example"}' ),
 	array( 19, 'register', 'core', '', 'block', 'disposable_email', 0, 'mark.t@tempinbox.example', '203.0.113.41', '', '', '' ),
 	array( 37, 'comment', 'core', '1', 'spam', 'honeypot', 0, 'best.deals@mailer.example', '192.0.2.77', '', 'Great article! Check out my site for the best deals on…', '' ),
 	array( 52, 'login', 'core', '', 'block', 'login_lockout', 0, '', '198.51.100.140', '', '', '' ),
@@ -55,3 +55,24 @@ foreach ( array_reverse( $classifence_entries ) as $classifence_entry ) {
 	);
 }
 echo count( $classifence_entries ) . " example entries.\n";
+
+// No setup card in the screenshots, and a result on the Tools tab for user 1.
+update_option( \Classifence\Admin\Setup::OPTION, 'done' );
+$classifence_test = array(
+	'area'    => 'form',
+	'ip'      => '',
+	'email'   => 'customer@example.com',
+	'name'    => 'Sam',
+	'subject' => 'Question about my invoice',
+	'message' => 'Hello, I was charged twice this month. Can you refund one of the payments?',
+);
+set_transient(
+	\Classifence\Admin\Tester::RESULT_TRANSIENT . '1',
+	array(
+		'input'  => $classifence_test,
+		'ask'    => false,
+		'result' => ( new \Classifence\Admin\Tester( \Classifence\Plugin::instance()->options() ) )->run( $classifence_test, false ),
+	),
+	HOUR_IN_SECONDS
+);
+echo "Setup marked done; a test result is ready on the Tools tab.\n";

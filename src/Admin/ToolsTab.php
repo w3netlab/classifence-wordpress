@@ -12,8 +12,8 @@ use Classifence\Options;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Move settings between sites as JSON. Exports never hold the API key or the
- * Turnstile secret key.
+ * Test a submission against the checks, and move settings between sites as
+ * JSON. Exports never hold the API key or the Turnstile secret key.
  */
 class ToolsTab {
 
@@ -65,6 +65,7 @@ class ToolsTab {
 	 */
 	public function render() {
 		$this->render_result();
+		( new Tester( $this->options ) )->render();
 		echo '<div class="classifence-card"><h2>' . esc_html__( 'Export settings', 'classifence' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Download these settings as a JSON file, to keep or to use on another site. The API key and the Turnstile secret key are never in the file.', 'classifence' ) . '</p>';
 		printf(

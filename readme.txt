@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.0
+Stable tag: 0.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,11 @@ Classifence protects your site's forms in two layers.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
-The activity log shows every stopped submission and why, with filters, search and CSV export, and lets you fix a mistake in one click: always allow that email or address. A dashboard box and an optional weekly email sum up what was stopped. Settings can be copied to another site with the export and import in Classifence → Tools.
+The Classifence Dashboard shows what was checked and stopped, when attacks come, which forms they hit and where they come from, with a protection checklist. Its numbers hold no personal data and stay on your site.
+
+The activity log shows every stopped submission and why, with filters, search and CSV export. Open an entry to see what its reason means, and fix a mistake in one click: always allow that email or address, or block a spammer's domain. A box on WordPress's Dashboard, an optional weekly email and an optional attack alert sum up what was stopped.
+
+A setup guide fits Classifence to your site in two minutes, and "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it. Settings can be copied to another site with the export and import in Settings → Tools.
 
 It protects:
 
@@ -115,7 +119,11 @@ No. Nothing runs while pages load except Turnstile's script on the forms where y
 
 = Something was stopped by mistake. What do I do? =
 
-Open Classifence → Activity log, find the entry, and choose "Always allow this email" or "Always allow this address". Monitor mode lets you try new rules without stopping anyone.
+Open Classifence → Activity log, find the entry, and choose "Always allow this email" or "Always allow this address". Its Details say what the reason means and what else can fix it. Monitor mode lets you try new rules without stopping anyone, and Settings → Tools → "Test a submission" shows what each check decides.
+
+= Will Classifence email me during an attack? =
+
+If you turn on the attack alert in Settings → General: when more submissions than the number you set (50 by default) are stopped within an hour, you get one email saying why, on which forms and from which countries, with tips that fit your settings. At most one every 6 hours. It holds no visitor's email, address or message.
 
 = I use a page cache. Anything to know? =
 
@@ -123,15 +131,24 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 
 == Screenshots ==
 
-1. The activity log: what was stopped, where and why, with filters, search, CSV export and one-click fixes.
-2. The dashboard box: the last 7 days at a glance.
-3. Country rules: accept only your own countries, or refuse some, for the forms you choose.
-4. Protection: rate limits, login lockout and hidden bot traps.
-5. Rules: your own block lists and allowlists, email rules and the messages visitors see.
-6. AI & email: disposable email detection, AI spam detection and smart routing with a Classifence key.
-7. Forms: choose which WordPress, WooCommerce and form plugin forms are protected.
+1. The Dashboard: what was checked and stopped, a chart per day, the top reasons, each form, a protection checklist and when attacks come.
+2. The activity log, with an entry open: what its reason means, the whole message, and one-click fixes.
+3. The box on WordPress's Dashboard: the last 7 days at a glance.
+4. The setup guide: forms, a free key, monitor mode and emails, on one page.
+5. Test a submission: what each check decides and what the visitor would be told.
+6. Country rules: accept only your own countries, or refuse some, for the forms you choose.
+7. Protection: rate limits, login lockout and hidden bot traps.
+8. AI & email: disposable email detection, AI spam detection and smart routing with a Classifence key.
+9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.11.0 =
+* The activity log: chips to see one kind of stop at a time, and a details panel for each entry that says what its reason means and how to fix a mistake, with the whole message, the country and the AI's signals. "Block this domain" adds a spammer's email domain to your block list in one click (never a shared service such as Gmail, nor your own domain).
+* WordPress's Dashboard box and the weekly email in the Classifence look: checked and stopped with a bar per day, what was stopped, and your plan's use.
+* Attack alert (Settings → General, off unless you turn it on): an email when more submissions than you choose are stopped within an hour, at most one every 6 hours.
+* A setup guide: which forms to protect, a free key, monitor mode first, and emails, in one page.
+* Test a submission (Settings → Tools): see what each check decides and what the visitor would be told, without logging or counting anything; Classifence's own check and smart routing only when you ask, as they use your plan.
 
 = 0.10.0 =
 * The full Dashboard: choose 7, 30 or 90 days or 12 months; see what was checked and stopped with the change against the span before, a chart per day (per month for 12 months), what was stopped and the top reasons, each form's stop rate, when attacks come (weekday and hour), where stopped visitors came from, refused temporary email domains, smart routing's teams and languages, a protection checklist with links to fix what is missing, your plan's use with a warning when the quota will run out early, and the latest stopped entries. The statistics download as CSV. Charts are drawn on your site, with no outside script.

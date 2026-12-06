@@ -9,16 +9,34 @@ namespace Classifence\Admin;
 
 use Classifence\Connection;
 use Classifence\Log\Reasons;
+use Classifence\Options;
 use Classifence\Reports\Summary;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * A small Classifence box on the Dashboard for administrators: what was
- * stopped this week, by group, and this month's use of the plan. It adds a
- * box; it never removes WordPress's own.
+ * A Classifence box on WordPress's Dashboard for administrators, in the
+ * Classifence look: the last 7 days checked and stopped, a bar per day, the
+ * main kinds stopped, this month's use of the plan, and anything that needs
+ * attention. It adds a box; it never removes WordPress's own.
  */
 class Dashboard {
+
+	/**
+	 * The settings.
+	 *
+	 * @var Options
+	 */
+	private $options;
+
+	/**
+	 * Create the box.
+	 *
+	 * @param Options $options The settings.
+	 */
+	public function __construct( Options $options ) {
+		$this->options = $options;
+	}
 
 	/**
 	 * Register with WordPress.
@@ -48,53 +66,98 @@ class Dashboard {
 	public function render() {
 		$summary = Summary::build( 7 );
 		echo '<div class="classifence-widget">';
-		echo '<p class="classifence-widget-total"><strong>' . esc_html( number_format_i18n( $summary['total'] ) ) . '</strong> ' . esc_html__( 'submissions stopped in the last 7 days', 'classifence' ) . '</p>';
+		echo '<div class="cfw-head">' . wp_kses( Chrome::logo_svg(), Chrome::svg_tags() ) . '<span class="cfw-title">' . esc_html__( 'Last 7 days', 'classifence' ) . '</span></div>';
+
+		echo '<div class="cfw-tiles">';
+		self::tile( __( 'Checked', 'classifence' ), number_format_i18n( $summary['checked'] ), '' );
+		/* translators: %s: a percentage. */
+		self::tile( __( 'Stopped', 'classifence' ), number_format_i18n( $summary['stopped'] ), sprintf( __( '%s%% of submissions', 'classifence' ), number_format_i18n( $summary['rate'], 1 ) ), 'accent' );
 		if ( $summary['monitored'] > 0 ) {
-			echo '<p class="description">' . esc_html(
-				sprintf(
-					/* translators: %d: count. */
-					_n( '%d of them in monitor mode: logged, let through.', '%d of them in monitor mode: logged, let through.', $summary['monitored'], 'classifence' ),
-					$summary['monitored']
-				)
-			) . '</p>';
+			self::tile( __( 'Monitor mode', 'classifence' ), number_format_i18n( $summary['monitored'] ), __( 'would have been stopped', 'classifence' ), 'warn' );
 		}
+		echo '</div>';
+
+		if ( $summary['checked'] > 0 ) {
+			echo Charts::stacked_bars( $summary['buckets'], __( 'Submissions let through and stopped in the last 7 days.', 'classifence' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+		} else {
+			echo '<p class="cf-empty">' . esc_html__( 'Nothing checked yet. Numbers appear here once visitors send your protected forms.', 'classifence' ) . '</p>';
+		}
+
 		$groups = Reasons::groups();
-		$max    = array() === $summary['groups'] ? 0 : max( $summary['groups'] );
-		if ( $max > 0 ) {
-			echo '<table class="classifence-bars">';
-			foreach ( $summary['groups'] as $group => $count ) {
-				printf(
-					'<tr><td>%1$s</td><td class="classifence-bar-cell"><span class="classifence-bar" style="width:%2$d%%"></span></td><td class="classifence-bar-count">%3$s</td></tr>',
-					esc_html( $groups[ $group ] ),
-					(int) Summary::percent( $count, $max ),
-					esc_html( number_format_i18n( $count ) )
-				);
-			}
-			echo '</table>';
+		$named  = array();
+		foreach ( array_slice( $summary['groups'], 0, 4, true ) as $group => $count ) {
+			$named[ $groups[ $group ] ] = $count;
 		}
+		if ( array() !== $named ) {
+			echo '<h3 class="cfw-sub">' . esc_html__( 'What was stopped', 'classifence' ) . '</h3>';
+			echo Charts::bar_list( $named ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+		}
+
 		foreach ( $summary['usage'] as $product => $usage ) {
 			if ( null === $usage['quota'] ) {
 				continue;
 			}
+			$percent = Summary::used_percent( $usage['used'], $usage['quota'] );
 			printf(
-				'<p class="classifence-usage">%1$s: %2$s / %3$s <span class="classifence-meter"><span style="width:%4$d%%"></span></span></p>',
+				'<div class="cf-meter"><div class="cf-meter-head"><span>%1$s</span><span class="cf-meter-value">%2$s</span></div><span class="cf-meter-track"><span class="cf-meter-fill%3$s" style="width:%4$d%%"></span></span></div>',
 				esc_html( Summary::product_label( $product ) ),
-				esc_html( number_format_i18n( $usage['used'] ) ),
-				esc_html( number_format_i18n( $usage['quota'] ) ),
-				(int) min( 100, $usage['quota'] > 0 ? round( 100 * $usage['used'] / $usage['quota'] ) : 0 )
+				/* translators: 1: checks used, 2: monthly quota. */
+				esc_html( sprintf( __( '%1$s of %2$s', 'classifence' ), number_format_i18n( $usage['used'] ), number_format_i18n( $usage['quota'] ) ) ),
+				$percent >= 80 ? ' is-high' : '',
+				(int) $percent
 			);
+		}
+
+		foreach ( $this->attention() as $note ) {
+			printf( '<p class="cfw-note"><a href="%1$s">%2$s</a></p>', esc_url( $note[1] ), esc_html( $note[0] ) );
+		}
+
+		printf(
+			'<p class="cfw-foot"><a class="button button-primary" href="%1$s">%2$s</a> <a href="%3$s">%4$s</a></p>',
+			esc_url( DashboardPage::url() ),
+			esc_html__( 'Open the dashboard', 'classifence' ),
+			esc_url( LogPage::url() ),
+			esc_html__( 'Activity log', 'classifence' )
+		);
+		echo '</div>';
+	}
+
+	/**
+	 * What needs the owner's attention: setup, monitor mode, the key.
+	 *
+	 * @return array<int, array{0: string, 1: string}> Text and link.
+	 */
+	public function attention() {
+		$notes = array();
+		if ( ! Setup::is_done() ) {
+			$notes[] = array( __( 'Finish setting up Classifence (2 minutes)', 'classifence' ), Setup::url() );
+		}
+		if ( $this->options->monitor_mode() ) {
+			$notes[] = array( __( 'Monitor mode is on: nothing is stopped, only logged', 'classifence' ), SettingsPage::url( 'general' ) );
 		}
 		$issue = Connection::recent_issue();
 		if ( ! empty( $issue ) ) {
-			echo '<p class="classifence-hint">' . esc_html( SettingsPage::error_text( (string) $issue['code'], (string) $issue['message'] ) ) . '</p>';
+			$notes[] = array( SettingsPage::error_text( (string) $issue['code'], (string) $issue['message'] ), SettingsPage::url( 'connection' ) );
 		}
+		return $notes;
+	}
+
+	/**
+	 * A small number tile.
+	 *
+	 * @param string $label The label.
+	 * @param string $value The number, formatted.
+	 * @param string $note  A line under it.
+	 * @param string $tone  accent, warn or empty.
+	 * @return void
+	 */
+	private static function tile( $label, $value, $note, $tone = '' ) {
 		printf(
-			'<p><a href="%1$s">%2$s</a> · <a href="%3$s">%4$s</a></p>',
-			esc_url( LogPage::url() ),
-			esc_html__( 'Activity log', 'classifence' ),
-			esc_url( SettingsPage::url() ),
-			esc_html__( 'Settings', 'classifence' )
+			'<div class="cf-tile%1$s"><span class="cf-tile-label">%2$s</span><span class="cf-tile-value">%3$s</span>%4$s</div>',
+			'' !== $tone ? ' cf-tile-' . esc_attr( $tone ) : '',
+			esc_html( $label ),
+			esc_html( $value ),
+			'' !== $note ? '<span class="cf-tile-note">' . esc_html( $note ) . '</span>' : ''
 		);
-		echo '</div>';
 	}
 }
