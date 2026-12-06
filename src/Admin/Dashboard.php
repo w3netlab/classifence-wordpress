@@ -10,6 +10,7 @@ namespace Classifence\Admin;
 use Classifence\Connection;
 use Classifence\Log\Reasons;
 use Classifence\Options;
+use Classifence\Reports\ProfileNotice;
 use Classifence\Reports\Summary;
 
 defined( 'ABSPATH' ) || exit;
@@ -134,6 +135,9 @@ class Dashboard {
 		}
 		if ( $this->options->monitor_mode() ) {
 			$notes[] = array( __( 'Monitor mode is on: nothing is stopped, only logged', 'classifence' ), SettingsPage::url( 'general' ) );
+		}
+		if ( array() !== ( new ProfileNotice( $this->options ) )->missing() ) {
+			$notes[] = array( __( 'A profile your forms use is gone: they use Default until you choose another', 'classifence' ), SettingsPage::url( 'cloud' ) );
 		}
 		$issue = Connection::recent_issue();
 		if ( ! empty( $issue ) ) {

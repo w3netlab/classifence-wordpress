@@ -221,10 +221,9 @@ class CloudTest extends TestCase {
 	public function test_a_contact_form_message_is_routed_and_tagged() {
 		$this->settings(
 			array(
-				'routing_enabled' => true,
-				'routing_rules'   => 'billing = accounts@example.com',
-				'subject_tags'    => true,
-				'form_profiles'   => 'cf7:12 = sales-inbox',
+				'routing_enabled'   => true,
+				'routing_addresses' => array( 'default' => array( 'billing' => 'accounts@example.com' ) ),
+				'subject_tags'      => true,
 			)
 		);
 		$this->components = array(
@@ -302,7 +301,33 @@ class CloudTest extends TestCase {
 	}
 
 	public function test_the_form_profile_is_sent() {
-		$this->settings( array( 'form_profiles' => 'custom:quote = sales-inbox' ) );
+		update_option(
+			\Classifence\Routing\Profiles::OPTION,
+			array(
+				'fetched_at' => time(),
+				'profiles'   => array(
+					'default' => array(
+						'id'          => 'default',
+						'name'        => 'default',
+						'version'     => 0,
+						'default'     => true,
+						'key_profile' => true,
+						'usable'      => true,
+						'teams'       => array(),
+					),
+					'p-sales' => array(
+						'id'          => 'p-sales',
+						'name'        => 'sales-inbox',
+						'version'     => 2,
+						'default'     => false,
+						'key_profile' => false,
+						'usable'      => true,
+						'teams'       => array(),
+					),
+				),
+			)
+		);
+		$this->settings( array( 'form_profile_map' => array( 'custom:quote' => 'p-sales' ) ) );
 		$this->components = array(
 			'spam' => array(
 				'is_spam' => 0,
@@ -346,7 +371,7 @@ class CloudTest extends TestCase {
 		$html = (string) ob_get_clean();
 		unset( $_GET['tab'] );
 		remove_all_filters( 'classifence_settings_tabs' );
-		foreach ( array( '[cloud_disposable]', '[cloud_check_dns]', '[cloud_spam]', '[routing_enabled]', '[routing_rules]', '[subject_tags]', '[profile_default]', '[form_profiles]', 'value="cloud"' ) as $needle ) {
+		foreach ( array( '[cloud_disposable]', '[cloud_check_dns]', '[cloud_spam]', '[routing_enabled]', '[routing_addresses][default][billing]', '[subject_tags]', 'Fetch profiles', 'value="cloud"' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $html, $needle );
 		}
 	}

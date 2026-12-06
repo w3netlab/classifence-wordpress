@@ -13,12 +13,14 @@ use Classifence\Protection\Turnstile;
 use Classifence\Log\Log;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
+use Classifence\Reports\ProfileNotice;
+use Classifence\Routing\Profiles;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Two tests in Tools → Site Health (the connection, and how visitors'
- * addresses are found) and a Classifence section in its Info tab, for
+ * Three tests in Tools → Site Health (the connection, the profiles forms
+ * use, and how visitors' addresses are found) and a Classifence section in its Info tab, for
  * support. Neither shows the key.
  */
 class SiteHealth {
@@ -59,6 +61,10 @@ class SiteHealth {
 		$tests['direct']['classifence_connection'] = array(
 			'label' => __( 'Classifence connection', 'classifence' ),
 			'test'  => array( $this, 'test_connection' ),
+		);
+		$tests['direct']['classifence_profiles']   = array(
+			'label' => __( 'Classifence profiles', 'classifence' ),
+			'test'  => array( $this, 'test_profiles' ),
 		);
 		$tests['direct']['classifence_proxy']      = array(
 			'label' => __( 'Classifence visitor addresses', 'classifence' ),
@@ -212,12 +218,43 @@ class SiteHealth {
 	}
 
 	/**
-	 * A Site Health result.
+	 * Is every profile the forms use still in the account and the plan?
 	 *
-	 * @param string $test        Test ID.
+	 * @return array<string, mixed>
+	 */
+	public function test_profiles() {
+		$missing = ( new ProfileNotice( $this->options ) )->missing();
+		if ( array() === $missing ) {
+			return $this->result(
+				'classifence_profiles',
+				'good',
+				__( 'Every profile your forms use is available', 'classifence' ),
+				__( 'Each form is analysed with the Classifence profile chosen for it on the AI and email tab.', 'classifence' )
+			);
+		}
+		$names = array();
+		foreach ( array_keys( $missing ) as $id ) {
+			$names[] = Profiles::label( (string) $id );
+		}
+		return $this->result(
+			'classifence_profiles',
+			'recommended',
+			__( 'A profile your forms use is no longer available', 'classifence' ),
+			sprintf(
+				/* translators: %s: profile names. */
+				__( 'These profiles were deleted or renamed in your Classifence account, or are no longer in your plan: %s. Their forms use the Default profile until you choose another on the AI and email tab.', 'classifence' ),
+				implode( ', ', $names )
+			)
+		);
+	}
+
+	/**
+	 * A test's result.
+	 *
+	 * @param string $test        The test.
 	 * @param string $status      good, recommended or critical.
-	 * @param string $label       Title.
-	 * @param string $description Explanation.
+	 * @param string $label       The headline.
+	 * @param string $description The text.
 	 * @return array<string, mixed>
 	 */
 	private function result( $test, $status, $label, $description ) {
@@ -231,7 +268,7 @@ class SiteHealth {
 			'description' => '<p>' . esc_html( $description ) . '</p>',
 			'actions'     => sprintf(
 				'<p><a href="%1$s">%2$s</a></p>',
-				esc_url( SettingsPage::url( 'classifence_proxy' === $test ? 'general' : 'connection' ) ),
+				esc_url( SettingsPage::url( 'classifence_proxy' === $test ? 'general' : ( 'classifence_profiles' === $test ? 'cloud' : 'connection' ) ) ),
 				esc_html__( 'Classifence settings', 'classifence' )
 			),
 			'test'        => $test,

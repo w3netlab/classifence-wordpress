@@ -14,6 +14,7 @@ use Classifence\Checks\ClassifenceCheck;
 use Classifence\Options;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
+use Classifence\Routing\Profiles;
 use Classifence\Routing\Router;
 
 /**
@@ -59,6 +60,36 @@ class CloudTest extends TestCase {
 			}
 		);
 		return new Options();
+	}
+
+	/**
+	 * Profiles as GET /v1/profiles listed them: Default, the key's own
+	 * (sales-inbox), and one the plan no longer covers (old-desk).
+	 *
+	 * @return void
+	 */
+	private function profiles() {
+		$profile                           = static function ( $id, $name, $key, $usable, array $teams ) {
+			return array(
+				'id'          => $id,
+				'name'        => $name,
+				'version'     => 1,
+				'default'     => 'default' === $id,
+				'key_profile' => $key,
+				'usable'      => $usable,
+				'teams'       => array_fill_keys( $teams, '' ),
+			);
+		};
+		$this->written[ Profiles::OPTION ] = array(
+			'fetched_at' => 1,
+			'allowed'    => true,
+			'limit'      => 3,
+			'profiles'   => array(
+				'default' => $profile( 'default', 'default', false, true, array( 'billing', 'sales' ) ),
+				'p-sales' => $profile( 'p-sales', 'sales-inbox', true, true, array( 'quotes', 'orders' ) ),
+				'p-old'   => $profile( 'p-old', 'old-desk', false, false, array( 'billing' ) ),
+			),
+		);
 	}
 
 	/**
@@ -184,13 +215,18 @@ class CloudTest extends TestCase {
 	}
 
 	public function test_dns_routing_and_profiles_are_added_when_on() {
+		$this->profiles();
 		$check = $this->check(
 			$this->options(
 				array(
-					'cloud_check_dns' => true,
-					'subject_tags'    => true,
-					'profile_default' => 'support-desk',
-					'form_profiles'   => "cf7:12 = sales-inbox\nwpforms:* = web-leads",
+					'cloud_check_dns'  => true,
+					'subject_tags'     => true,
+					'form_profile_map' => array(
+						'cf7:12'        => 'p-sales',
+						'wpforms:99'    => 'default',
+						'fluentforms:3' => 'p-old',
+						'forminator:5'  => 'p-gone',
+					),
 				)
 			)
 		);
@@ -198,19 +234,43 @@ class CloudTest extends TestCase {
 		$this->assertSame( array( 'check_dns' => true ), $body['options'] );
 		$this->assertTrue( $body['features']['ticket_classification'] );
 		$this->assertTrue( $body['features']['language_detection'] );
-		$this->assertSame( 'sales-inbox', $body['profile'] );
-		$this->assertSame(
-			'web-leads',
-			$check->profile_for(
-				$this->submission(
-					array(
-						'integration' => 'wpforms',
-						'form_id'     => '99',
-					)
+		$this->assertSame( 'sales-inbox', $body['profile'], 'The mapped ID is sent by its current name.' );
+		$form = function ( $integration, $id ) {
+			return $this->submission(
+				array(
+					'integration' => $integration,
+					'form_id'     => $id,
 				)
-			)
+			);
+		};
+		$this->assertSame(
+			array(
+				'id'      => 'default',
+				'name'    => 'default',
+				'missing' => '',
+			),
+			$check->profile_for( $form( 'wpforms', '99' ) )
 		);
-		$this->assertSame( 'support-desk', $check->profile_for( $this->submission( array( 'integration' => 'fluentforms' ) ) ) );
+		$this->assertSame(
+			array(
+				'id'      => 'default',
+				'name'    => 'default',
+				'missing' => 'p-old',
+			),
+			$check->profile_for( $form( 'fluentforms', '3' ) ),
+			'Not in the plan: Default.'
+		);
+		$this->assertSame( 'p-gone', $check->profile_for( $form( 'forminator', '5' ) )['missing'], 'Deleted: Default.' );
+		$this->assertSame(
+			array(
+				'id'      => 'p-sales',
+				'name'    => '',
+				'missing' => '',
+			),
+			$check->profile_for( $form( 'elementor', 'abc' ) ),
+			'Unmapped: the key\'s own, sent as no profile.'
+		);
+		$this->assertArrayNotHasKey( 'profile', $check->request( $form( 'elementor', 'abc' ) ) );
 		$this->assertArrayNotHasKey(
 			'profile',
 			$check->request(
@@ -290,8 +350,8 @@ class CloudTest extends TestCase {
 		$check = $this->check(
 			$this->options(
 				array(
-					'routing_enabled' => true,
-					'routing_rules'   => 'billing = accounts@example.com',
+					'routing_enabled'   => true,
+					'routing_addresses' => array( 'default' => array( 'billing' => 'accounts@example.com' ) ),
 				)
 			)
 		);
@@ -344,6 +404,7 @@ class CloudTest extends TestCase {
 				'urgent'   => true,
 				'language' => 'es',
 				'email'    => 'asha@example.com',
+				'profile'  => 'default',
 			),
 			Router::current()
 		);
@@ -404,9 +465,19 @@ class CloudTest extends TestCase {
 		$router = new Router(
 			$this->options(
 				array(
-					'routing_enabled' => true,
-					'routing_rules'   => "billing = accounts@example.com, finance@example.com\ntechnical = support@example.com",
-					'subject_tags'    => true,
+					'routing_enabled'   => true,
+					'routing_addresses' => array(
+						'default' => array(
+							'billing'   => 'accounts@example.com, finance@example.com',
+							'technical' => 'support@example.com',
+							'_none'     => 'inbox@example.com',
+						),
+						'p-sales' => array(
+							'quotes'  => 'quotes@example.com',
+							'_urgent' => 'boss@example.com',
+						),
+					),
+					'subject_tags'      => true,
 				)
 			)
 		);
@@ -421,37 +492,84 @@ class CloudTest extends TestCase {
 		$this->assertTrue( Router::is_to_visitor( array( 'ASHA@example.com' ) ) );
 
 		Router::remember( 'sales', false, 'und', 'asha@example.com' );
-		$this->assertSame( array( 'owner@example.com' ), $router->route( array( 'owner@example.com' ) ), 'No line for the team.' );
+		$this->assertSame( array( 'owner@example.com' ), $router->route( array( 'owner@example.com' ) ), 'No addresses for the team.' );
 		$this->assertSame( '[Sales] New message', $router->tag( 'New message' ) );
+
+		Router::remember( '', false, 'en', 'asha@example.com' );
+		$this->assertSame( array( 'owner@example.com', 'inbox@example.com' ), $router->route( array( 'owner@example.com' ) ), 'No team: the "no team" addresses.' );
+
+		// Each profile has its own teams; urgent messages also go to its urgent addresses.
+		Router::remember( 'quotes', true, 'en', 'asha@example.com', 'p-sales' );
+		$this->assertSame( array( 'owner@example.com', 'quotes@example.com', 'boss@example.com' ), $router->route( array( 'owner@example.com' ) ) );
+		Router::remember( 'billing', false, 'en', 'asha@example.com', 'p-sales' );
+		$this->assertSame( array( 'owner@example.com', 'accounts@example.com', 'finance@example.com' ), $router->route( array( 'owner@example.com' ) ), 'A team the profile has no addresses for uses Default\'s of the same name.' );
 
 		$replace = new Router(
 			$this->options(
 				array(
-					'routing_enabled' => true,
-					'routing_mode'    => 'replace',
-					'routing_rules'   => 'sales = sales@example.com',
+					'routing_enabled'   => true,
+					'routing_mode'      => 'replace',
+					'routing_addresses' => array(
+						'default' => array(
+							'sales'   => 'sales@example.com',
+							'_urgent' => 'boss@example.com',
+						),
+					),
 				)
 			)
 		);
+		Router::remember( 'sales', false, 'en', 'asha@example.com' );
 		$this->assertSame( array( 'sales@example.com' ), $replace->route( array( 'owner@example.com' ) ) );
 		$this->assertSame( 'New message', $replace->tag( 'New message' ), 'Tags are off.' );
 
-		Router::remember( '', false, 'en', 'asha@example.com' );
-		$this->assertSame( array( 'owner@example.com' ), $replace->route( array( 'owner@example.com' ) ), 'No team.' );
+		Router::remember( '', true, 'en', 'asha@example.com' );
+		$this->assertSame( array( 'owner@example.com', 'boss@example.com' ), $replace->route( array( 'owner@example.com' ) ), 'No team: the form\'s recipients stay, and urgent adds its addresses.' );
 	}
 
 	public function test_profile_and_routing_settings_are_checked() {
 		$clean = Options::sanitize_fields(
 			array(
-				'profile_default' => 'Support-Desk',
-				'form_profiles'   => "cf7:12 = Sales-Inbox\nnonsense\nwpforms:* = web leads\nfluentforms:3=ok",
-				'routing_rules'   => "Billing = a@example.com, not-an-email, b@example.com\nbad team! = c@example.com\nsales = nobody",
+				'form_profile_map'  => array(
+					'default'       => 'p-sales',
+					'cf7:12'        => 'default',
+					'wpforms:16'    => '',
+					'bad key'       => 'p-sales',
+					'fluentforms:3' => 'Not An ID!',
+					'area:comment'  => '20a94128-316d-449a-857c-277aee0edb56',
+				),
+				'routing_addresses' => array(
+					'default'   => array(
+						'billing'   => 'a@example.com, not-an-email, B@example.com, a@example.com',
+						'Bad Team!' => 'c@example.com',
+						'_none'     => 'inbox@example.com',
+						'sales'     => 'nobody',
+					),
+					'NOT AN ID' => array( 'billing' => 'd@example.com' ),
+				),
 			),
-			array( 'profile_default', 'form_profiles', 'routing_rules' )
+			array( 'form_profile_map', 'routing_addresses' )
 		);
-		$this->assertSame( 'support-desk', $clean['profile_default'] );
-		$this->assertSame( "cf7:12 = sales-inbox\nfluentforms:3 = ok", $clean['form_profiles'] );
-		$this->assertSame( 'billing = a@example.com, b@example.com', $clean['routing_rules'] );
-		$this->assertSame( '', Options::sanitize_fields( array( 'profile_default' => '-bad' ), array( 'profile_default' ) )['profile_default'] );
+		$this->assertSame(
+			array(
+				'default'      => 'p-sales',
+				'cf7:12'       => 'default',
+				'area:comment' => '20a94128-316d-449a-857c-277aee0edb56',
+			),
+			$clean['form_profile_map']
+		);
+		$this->assertSame(
+			array(
+				'default' => array(
+					'billing' => 'a@example.com, B@example.com',
+					'_none'   => 'inbox@example.com',
+				),
+			),
+			$clean['routing_addresses']
+		);
+		$this->assertSame(
+			array( 'default' => array( 'billing' => 'a@example.com, b@example.com' ) ),
+			Profiles::from_routing_lines( "Billing = a@example.com, b@example.com\nbad team! = c@example.com\nsales = nobody" ),
+			'Old team lines become the Default profile\'s addresses.'
+		);
 	}
 }

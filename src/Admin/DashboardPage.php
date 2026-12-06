@@ -13,6 +13,7 @@ use Classifence\Country\Countries;
 use Classifence\Log\Log;
 use Classifence\Log\Reasons;
 use Classifence\Options;
+use Classifence\Reports\ProfileNotice;
 use Classifence\Reports\Summary;
 use Classifence\Stats\Stats;
 
@@ -315,6 +316,11 @@ class DashboardPage {
 		}
 		if ( $this->options->monitor_mode() ) {
 			$items[] = array( 'warn', __( 'Monitor mode is on: nothing is stopped, only logged', 'classifence' ), SettingsPage::url( 'general' ) );
+		}
+		$missing = count( ( new ProfileNotice( $this->options ) )->missing() );
+		if ( $missing > 0 ) {
+			/* translators: %d: number of profiles. */
+			$items[] = array( 'warn', sprintf( _n( '%d profile your forms use is gone: they use Default', '%d profiles your forms use are gone: they use Default', $missing, 'classifence' ), $missing ), SettingsPage::url( 'cloud' ) );
 		}
 
 		return array_map(

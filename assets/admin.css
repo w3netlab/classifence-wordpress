@@ -1444,6 +1444,102 @@ body.classifence-screen #wpbody-content {
 	display: block;
 }
 
+/* Profiles and team addresses (AI and email) */
+.cf-fetch {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 12px;
+	color: var(--cf-muted);
+}
+
+.cf-app .cf-alert {
+	margin: 0 0 14px;
+	padding: 8px 14px;
+	border: 1px solid var(--cf-danger-line);
+	border-radius: var(--cf-radius-sm);
+	background: var(--cf-danger-soft);
+	color: var(--cf-danger);
+}
+
+.cf-app .cf-alert p {
+	margin: 4px 0;
+}
+
+.cf-profile {
+	margin: 0 0 14px;
+	padding: 12px 14px;
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius-sm);
+}
+
+.cf-profile-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 8px;
+	color: var(--cf-ink);
+	font-size: 14px;
+}
+
+.cf-teams {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.cf-app .cf-teams td {
+	padding: 6px 0;
+	border-top: 1px solid var(--cf-line-soft);
+	vertical-align: middle;
+}
+
+.cf-app .cf-teams td.cf-team {
+	width: 45%;
+	padding-right: 12px;
+}
+
+.cf-app .cf-teams label {
+	display: block;
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
+.cf-app .cf-teams .description,
+.cf-app .cf-form-profiles .description {
+	color: var(--cf-muted);
+	font-size: 12px;
+}
+
+.cf-app .cf-teams input[type="text"] {
+	width: 100%;
+	max-width: 100%;
+}
+
+.cf-app .cf-form-profiles {
+	max-width: 760px;
+	border-radius: var(--cf-radius-sm);
+}
+
+.cf-app .cf-form-profiles td {
+	vertical-align: middle;
+}
+
+.cf-app .cf-form-profiles tr.is-missing td {
+	background: var(--cf-danger-soft);
+}
+
+.cf-app .cf-form-profiles tr.is-missing select {
+	border-color: var(--cf-danger);
+}
+
+@media (max-width: 782px) {
+	.cf-app .cf-teams td.cf-team {
+		width: auto;
+	}
+}
+
 /* Narrow screens */
 @media (max-width: 782px) {
 	.cf-app {

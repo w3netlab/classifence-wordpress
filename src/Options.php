@@ -9,6 +9,7 @@ namespace Classifence;
 
 use Classifence\Country\Countries;
 use Classifence\Net\IpRange;
+use Classifence\Routing\Profiles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,7 +38,7 @@ class Options {
 		'protection' => array( 'bypass_users', 'rate_limit_enabled', 'rate_limit_max', 'rate_limit_window', 'rate_limit_block_minutes', 'login_lockout_enabled', 'login_max_failures', 'login_window_minutes', 'login_lockout_minutes', 'traps_enabled', 'trap_min_seconds' ),
 		'countries'  => array( 'country_mode', 'countries', 'country_areas' ),
 		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_disposable', 'msg_undeliverable', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
-		'cloud'      => array( 'cloud_disposable', 'cloud_disposable_areas', 'cloud_check_dns', 'cloud_spam', 'cloud_spam_areas', 'profile_default', 'form_profiles', 'routing_enabled', 'routing_mode', 'routing_rules', 'subject_tags' ),
+		'cloud'      => array( 'cloud_disposable', 'cloud_disposable_areas', 'cloud_check_dns', 'cloud_spam', 'cloud_spam_areas', 'form_profile_map', 'routing_enabled', 'routing_mode', 'routing_addresses', 'subject_tags' ),
 		'turnstile'  => array( 'turnstile_site_key', 'turnstile_areas', 'turnstile_theme', 'turnstile_size' ),
 		'forms'      => array( 'protect_comments', 'protect_login', 'protect_register', 'protect_lost_password', 'protect_woocommerce', 'protect_cf7', 'protect_wpforms', 'protect_elementor', 'protect_fluentforms', 'protect_forminator', 'comment_caught', 'comment_remove_url' ),
 	);
@@ -107,11 +108,10 @@ class Options {
 		'cloud_check_dns'          => array( 'bool' ),
 		'cloud_spam'               => array( 'bool' ),
 		'cloud_spam_areas'         => array( 'cloud_areas' ),
-		'profile_default'          => array( 'profile' ),
-		'form_profiles'            => array( 'form_profiles' ),
+		'form_profile_map'         => array( 'profile_map' ),
 		'routing_enabled'          => array( 'bool' ),
 		'routing_mode'             => array( 'enum', array( 'add', 'replace' ) ),
-		'routing_rules'            => array( 'routes' ),
+		'routing_addresses'        => array( 'route_map' ),
 		'subject_tags'             => array( 'bool' ),
 		'comment_remove_url'       => array( 'bool' ),
 	);
@@ -195,11 +195,10 @@ class Options {
 			'cloud_check_dns'          => false,
 			'cloud_spam'               => true,
 			'cloud_spam_areas'         => array( Areas::COMMENT, Areas::FORM ),
-			'profile_default'          => '',
-			'form_profiles'            => '',
+			'form_profile_map'         => array(),
 			'routing_enabled'          => false,
 			'routing_mode'             => 'add',
-			'routing_rules'            => '',
+			'routing_addresses'        => array(),
 			'subject_tags'             => false,
 			'comment_remove_url'       => false,
 		);
@@ -212,8 +211,13 @@ class Options {
 	 */
 	public function all() {
 		if ( null === $this->cache ) {
-			$stored      = get_option( self::OPTION, array() );
-			$this->cache = array_merge( self::defaults(), is_array( $stored ) ? $stored : array() );
+			$stored = get_option( self::OPTION, array() );
+			$stored = is_array( $stored ) ? $stored : array();
+			// Settings saved before profiles: the team lines become the Default profile's addresses.
+			if ( ! isset( $stored['routing_addresses'] ) && isset( $stored['routing_rules'] ) && is_string( $stored['routing_rules'] ) ) {
+				$stored['routing_addresses'] = Profiles::from_routing_lines( $stored['routing_rules'] );
+			}
+			$this->cache = array_intersect_key( array_merge( self::defaults(), $stored ), self::defaults() );
 		}
 		return $this->cache;
 	}
@@ -416,73 +420,15 @@ class Options {
 			case 'email':
 				$email = sanitize_email( trim( $text ) );
 				return is_email( $email ) ? $email : '';
-			case 'profile':
-				$name = strtolower( trim( $text ) );
-				return self::is_profile_name( $name ) ? $name : '';
-			case 'form_profiles':
-				return implode( "\n", self::clean_form_profiles( $text ) );
-			case 'routes':
-				return implode( "\n", self::clean_routes( $text ) );
+			case 'profile_map':
+				return Profiles::clean_map( $value );
+			case 'route_map':
+				return Profiles::clean_addresses( $value );
 			case 'site_key':
 				$key = trim( $text );
 				return preg_match( '/^[A-Za-z0-9_-]{10,100}$/', $key ) ? $key : '';
 		}//end switch
 		return $fallback;
-	}
-
-	/**
-	 * Whether a name is a Custom profile's name as the API accepts it.
-	 *
-	 * @param string $name The name.
-	 * @return bool
-	 */
-	public static function is_profile_name( $name ) {
-		return (bool) preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/', (string) $name );
-	}
-
-	/**
-	 * Form-to-profile lines, "integration:form = profile", such as
-	 * "cf7:12 = sales-inbox" or "wpforms:* = support".
-	 *
-	 * @param string $text The posted lines.
-	 * @return string[]
-	 */
-	public static function clean_form_profiles( $text ) {
-		$out = array();
-		foreach ( self::lines( $text ) as $line ) {
-			if ( preg_match( '/^([a-z0-9_]{2,20}):([A-Za-z0-9_*-]{1,64})\s*=\s*(\S+)$/', $line, $m ) && self::is_profile_name( strtolower( $m[3] ) ) ) {
-				$out[ $m[1] . ':' . $m[2] ] = $m[1] . ':' . $m[2] . ' = ' . strtolower( $m[3] );
-			}
-		}
-		return array_slice( array_values( $out ), 0, 200 );
-	}
-
-	/**
-	 * Routing lines, "team = address, address", such as "billing = accounts@example.com".
-	 *
-	 * @param string $text The posted lines.
-	 * @return string[]
-	 */
-	public static function clean_routes( $text ) {
-		$out = array();
-		foreach ( self::lines( $text ) as $line ) {
-			$parts = explode( '=', $line, 2 );
-			if ( 2 !== count( $parts ) ) {
-				continue;
-			}
-			$team   = strtolower( trim( $parts[0] ) );
-			$emails = array();
-			foreach ( explode( ',', $parts[1] ) as $email ) {
-				$email = sanitize_email( trim( $email ) );
-				if ( is_email( $email ) ) {
-					$emails[ strtolower( $email ) ] = $email;
-				}
-			}
-			if ( preg_match( '/^[a-z][a-z0-9_]{0,39}$/', $team ) && array() !== $emails ) {
-				$out[ $team ] = $team . ' = ' . implode( ', ', $emails );
-			}
-		}
-		return array_slice( array_values( $out ), 0, 50 );
 	}
 
 	/**

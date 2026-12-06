@@ -235,9 +235,6 @@ class ProtectionTabs {
 				esc_html__( 'Add a key', 'classifence' )
 			);
 		}
-		$status  = \Classifence\Connection::status();
-		$profile = isset( $status['products']['messages']['profiles'] ) ? (int) $status['products']['messages']['profiles'] : 0;
-
 		$this->form_start( 'cloud' );
 
 		$this->row_start( __( 'Disposable email', 'classifence' ) );
@@ -258,31 +255,15 @@ class ProtectionTabs {
 		$this->radios(
 			'routing_mode',
 			array(
-				'add'     => __( 'Add the team\'s address to the form\'s own recipients (recommended)', 'classifence' ),
-				'replace' => __( 'Send to the team\'s address instead', 'classifence' ),
+				'add'     => __( 'Add the team\'s addresses to the form\'s own recipients (recommended)', 'classifence' ),
+				'replace' => __( 'Send to the team\'s addresses instead', 'classifence' ),
 			)
 		);
-		$this->textarea( 'routing_rules', __( 'One team per line: team = address, address. The Default profile\'s teams are billing, technical, sales and account; a Custom profile can have its own.', 'classifence' ) );
 		$this->checkbox( 'subject_tags', __( 'Tag the notification\'s subject with the team, Urgent and the language, such as [Billing · Urgent · ES]', 'classifence' ) );
-		$this->description( __( 'For Contact Form 7, WPForms, Fluent Forms and Forminator. It uses the same single analysis as spam detection, and never changes a copy sent to the visitor. A message with no team, or a team without a line here, goes as usual.', 'classifence' ) );
+		$this->description( __( 'For Contact Form 7, WPForms, Fluent Forms and Forminator. It uses the same single analysis as spam detection, and never changes a copy sent to the visitor. Set each team\'s addresses below; a message whose team has none goes as usual.', 'classifence' ) );
 		$this->row_end();
 
-		$this->row_start( __( 'Custom profiles', 'classifence' ) );
-		printf(
-			'<p><label>%1$s<br><input type="text" class="regular-text code" name="%2$s[profile_default]" value="%3$s" placeholder="%4$s"></label></p>',
-			esc_html__( 'Profile for every form (leave empty for the API key\'s own profile)', 'classifence' ),
-			esc_attr( Options::OPTION ),
-			esc_attr( (string) $this->options->get( 'profile_default' ) ),
-			esc_attr__( 'e.g. support-desk', 'classifence' )
-		);
-		$this->textarea( 'form_profiles', __( 'A profile for some forms, one per line: plugin:form = profile, such as cf7:12 = sales-inbox or wpforms:* = support-desk. Plugins: core (comments), cf7, wpforms, fluentforms, forminator, elementor, custom.', 'classifence' ) );
-		if ( $profile > 0 ) {
-			/* translators: %d: number of profiles. */
-			$this->description( sprintf( _n( 'Your plan allows %d Custom profile. Create them in your Classifence account.', 'Your plan allows %d Custom profiles. Create them in your Classifence account.', $profile, 'classifence' ), $profile ) );
-		} else {
-			$this->description( __( 'Custom profiles (your business context, your own teams and questions) come with paid Messages plans. Without one, the Default profile is used.', 'classifence' ) );
-		}
-		$this->row_end();
+		( new RoutingSettings( $this->options ) )->render();
 
 		$this->form_end();
 	}

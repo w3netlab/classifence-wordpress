@@ -23,6 +23,7 @@ use Classifence\Pipeline\Check;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
 use Classifence\Plugin;
+use Classifence\Routing\Profiles;
 use Classifence\Routing\Router;
 
 defined( 'ABSPATH' ) || exit;
@@ -94,7 +95,7 @@ class Tester {
 	 *
 	 * @param array<string, string> $input area, email, name, subject, message, ip.
 	 * @param bool                  $ask   Whether to ask Classifence too (uses quota).
-	 * @return array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>}
+	 * @return array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string}
 	 */
 	public function run( array $input, $ask ) {
 		$submission = new Submission(
@@ -117,6 +118,7 @@ class Tester {
 			'steps'   => array(),
 			'notes'   => array(),
 			'routing' => array(),
+			'profile' => '',
 		);
 
 		$field = self::protect_field( $submission->area );
@@ -187,11 +189,11 @@ class Tester {
 	/**
 	 * Add a local check's decision to the result.
 	 *
-	 * @param array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>} $result     The result so far.
-	 * @param string                                                                                                                                                                        $name       The step's name.
-	 * @param string                                                                                                                                                                        $id         The check's ID.
-	 * @param Submission                                                                                                                                                                    $submission The test.
-	 * @param Verdict|null                                                                                                                                                                  $verdict    What the check decided.
+	 * @param array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string} $result     The result so far.
+	 * @param string                                                                                                                                                                                         $name       The step's name.
+	 * @param string                                                                                                                                                                                         $id         The check's ID.
+	 * @param Submission                                                                                                                                                                                     $submission The test.
+	 * @param Verdict|null                                                                                                                                                                                   $verdict    What the check decided.
 	 * @return bool Whether it decided (later checks are not reached).
 	 */
 	private function apply( array &$result, $name, $id, Submission $submission, $verdict ) {
@@ -244,9 +246,9 @@ class Tester {
 	/**
 	 * Ask Classifence, and add what it found to the result.
 	 *
-	 * @param array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>} $result     The result so far.
-	 * @param string                                                                                                                                                                        $name       The step's name.
-	 * @param Submission                                                                                                                                                                    $submission The test.
+	 * @param array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string} $result     The result so far.
+	 * @param string                                                                                                                                                                                         $name       The step's name.
+	 * @param Submission                                                                                                                                                                                     $submission The test.
 	 * @return void
 	 */
 	private function ask( array &$result, $name, Submission $submission ) {
@@ -260,7 +262,13 @@ class Tester {
 			$result['steps'][] = self::step( $name, 'skip', __( 'Nothing to ask: no check is switched on for this place (AI and email), or the email and message are empty.', 'classifence' ) );
 			return;
 		}
-		$response = $this->client->analyze( $body );
+		$response          = $check->analyze( $body );
+		$used              = $check->profile_used();
+		$result['profile'] = Profiles::label( $used['id'] );
+		if ( '' !== $used['missing'] ) {
+			/* translators: 1: a profile's name, 2: Default. */
+			$result['profile'] = sprintf( __( '%2$s (the form\'s profile, %1$s, is no longer in your account or plan)', 'classifence' ), Profiles::label( $used['missing'] ), Profiles::label( Profiles::DEFAULT_ID ) );
+		}
 		if ( ! $response->ok() ) {
 			/* translators: %s: what went wrong. */
 			$result['steps'][] = self::step( $name, 'skip', sprintf( __( 'Could not ask: %s A real visitor would be let through.', 'classifence' ), SettingsPage::error_text( $response->error_code(), $response->error_message() ) ) );
@@ -284,15 +292,16 @@ class Tester {
 			$result['steps'][] = self::step( $name, 'pass', sprintf( __( 'Passed: %s.', 'classifence' ), implode( ', ', $found ) ) );
 		}
 		if ( null !== $routed ) {
-			$router            = new Router( $this->options );
+			$router = new Router( $this->options );
+			// As a real notification would be routed, from the form's own (here: no) recipients.
+			Router::remember( $routed['team'], $routed['urgent'], $routed['language'], '', $routed['profile'] );
 			$result['routing'] = array(
 				'team'     => '' !== $routed['team'] ? ucwords( str_replace( '_', ' ', $routed['team'] ) ) : __( 'No team', 'classifence' ),
 				'urgent'   => $routed['urgent'] ? __( 'Yes', 'classifence' ) : __( 'No', 'classifence' ),
 				'language' => strtoupper( $routed['language'] ),
-				'to'       => implode( ', ', '' !== $routed['team'] ? $router->addresses_for( $routed['team'] ) : array() ),
+				'to'       => implode( ', ', $router->route( array() ) ),
+				'subject'  => $router->tag( '' !== $submission->subject ? $submission->subject : __( 'New message', 'classifence' ) ),
 			);
-			Router::remember( $routed['team'], $routed['urgent'], $routed['language'], '' );
-			$result['routing']['subject'] = $router->tag( '' !== $submission->subject ? $submission->subject : __( 'New message', 'classifence' ) );
 			Router::forget();
 		}
 	}
@@ -378,6 +387,9 @@ class Tester {
 		printf( '<p class="cf-test-outcome is-%1$s">%2$s</p>', esc_attr( $outcome[0] ), esc_html( $outcome[1] ) );
 		if ( '' !== (string) $result['message'] ) {
 			echo '<p class="cf-test-message"><span>' . esc_html__( 'The visitor would see:', 'classifence' ) . '</span> ' . esc_html( (string) $result['message'] ) . '</p>';
+		}
+		if ( ! empty( $result['profile'] ) ) {
+			echo '<p class="cf-test-message"><span>' . esc_html__( 'Profile used:', 'classifence' ) . '</span> ' . esc_html( (string) $result['profile'] ) . '</p>';
 		}
 		echo '<ol class="cf-test-steps">';
 		foreach ( (array) $result['steps'] as $step ) {

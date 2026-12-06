@@ -150,6 +150,23 @@ PHPCS's PHPCompatibilityWP checks this.
   local checks in order with `Submission::$test` (ClassifenceCheck then
   records no stats), leaves out rate limit, traps and Turnstile, asks the API
   only when ticked, and keeps the result in a per-user transient.
+  Profile routing (W1): `Routing\Profiles` keeps GET /v1/profiles (classifence-api
+  #142) in option `classifence_profiles` (not autoloaded; `known` keeps names of
+  profiles seen, so a deleted one can be named); fetched by the AI and email
+  tab's button (`Admin\RoutingSettings`, admin-post `classifence_fetch_profiles`),
+  a saved key, the daily job, and `Profiles::REFRESH_ACTION` (scheduled by
+  `refresh_soon()`, at most every 10 min). Settings `routing_addresses` (profile
+  ID => team, `_none`, `_urgent` => addresses) and `form_profile_map` (form key
+  => profile ID; keys `default`, `area:comment`, `area:register`,
+  `integration:form_id` as `ClassifenceCheck::form_key()`); old `routing_rules`
+  lines become Default's addresses in `Options::all()`. `ClassifenceCheck`
+  sends a mapped profile by its current name, never one missing from the list
+  or not usable (Default instead), and on `profile_not_found` /
+  `feature_not_in_plan` retries once with Default and calls `refresh_soon()`.
+  `Reports\ProfileNotice` emails once per newly missing profile; warnings on
+  the tab, checklist, Dashboard box and Site Health (`classifence_profiles`).
+  `Admin\FormsCatalog` lists forms (CF7/WPForms/Forminator posts, Fluent's
+  table, Elementor `_elementor_data` Form widgets, forms seen in Stats).
 - Statistics (D1): `src/Stats/Stats.php`, two tables with no personal data:
   `{prefix}classifence_stats` (day, area, integration, form_id, outcome,
   reason => hits; outcomes allowed/blocked/spam/held/monitored) and

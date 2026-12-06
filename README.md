@@ -27,7 +27,8 @@ comments, logins, registrations and contact forms from spam and fake accounts.
 | D1 Statistics | Daily counts per form and outcome (no personal data), countries, domains, teams, languages; 13-month retention | Merged (#10) |
 | D2 Design | The customer dashboard's look, brand header, navigation, switches | Merged (#11) |
 | D3 Dashboard | Insights tab: tiles, charts, forms, routing, checklist, export | Merged (#12) |
-| D4 Extras | Activity drawer, setup guide, test a submission, attack alert, email redesign | This branch |
+| D4 Extras | Activity drawer, setup guide, test a submission, attack alert, email redesign | Merged (#13) |
+| W1 Profile routing | Profiles from `GET /v1/profiles`, team addresses per profile, a profile per form by ID, fallback and warnings when a profile is deleted | This branch |
 
 ## Development
 

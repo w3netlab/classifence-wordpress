@@ -11,6 +11,8 @@ use Classifence\Api\Client;
 use Classifence\Connection;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
+use Classifence\Reports\ProfileNotice;
+use Classifence\Routing\Profiles;
 use Classifence\Plugin;
 
 defined( 'ABSPATH' ) || exit;
@@ -533,6 +535,9 @@ class SettingsPage {
 		}
 		$this->options->save_api_key( $key );
 		Connection::test( new Client( $key ) );
+		// Another key may belong to another account: its own profiles.
+		Profiles::forget();
+		( new ProfileNotice( $this->options ) )->refresh();
 		return 'key_saved';
 	}
 
@@ -547,6 +552,7 @@ class SettingsPage {
 		}
 		$this->options->delete_api_key();
 		Connection::forget();
+		Profiles::forget();
 		return 'key_removed';
 	}
 

@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.11.0
+Stable tag: 0.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Classifence protects your site's forms in two layers.
 
 **On your site, with no account needed:** country rules, Cloudflare Turnstile, rate limits, login protection, hidden traps for bots, and your own lists of blocked domains, words and addresses.
 
-**With a free Classifence key:** disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles, which you can choose per form.
+**With a free Classifence key:** disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles: fetch them from your account, give each of their teams its addresses, and choose a profile for each of your forms from a list.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
@@ -47,6 +47,7 @@ This plugin connects to the Classifence API (https://api.classifence.com), run b
 
 * When you save a key or press "Test connection" on the settings page, the plugin sends the key to the API to read your plan and this month's usage. Nothing about your visitors is sent.
 * When a visitor submits a protected form (registration, a comment or a contact form) and a check is switched on for it in Classifence → AI & email: for disposable email detection, the email address; for AI spam detection and smart routing, the message and its subject. This happens only after the site's own checks have passed, in one request per submission. The visitor's IP address is not sent for these checks.
+* When you press "Fetch profiles" in Classifence → AI and email, save a key, and once a day, the plugin sends the key to read the names and teams of your Classifence profiles. Nothing about your visitors is sent.
 * Nothing is sent from login or lost password forms.
 * When you choose "Report: not disposable" on an entry in the activity log, the email's domain (not the address) is sent, so Classifence can review it.
 
@@ -125,6 +126,10 @@ Open Classifence → Activity log, find the entry, and choose "Always allow this
 
 If you turn on the attack alert in Settings → General: when more submissions than the number you set (50 by default) are stopped within an hour, you get one email saying why, on which forms and from which countries, with tips that fit your settings. At most one every 6 hours. It holds no visitor's email, address or message.
 
+= What happens if I delete a profile my forms use? =
+
+The forms switch to the Default profile, so their disposable email and spam checks keep working. Classifence notices within a day, or straight away when the next message is checked, and then says so in Classifence → AI and email, on the Dashboard and in Site Health, and emails you once. Choose another profile for those forms there. Renaming a profile in your account changes nothing: forms follow it.
+
 = I use a page cache. Anything to know? =
 
 After turning Turnstile on or off for a form, clear your page cache, so no cached page shows the form without the widget. Elementor's own element cache needs nothing: Classifence keeps Elementor Pro's Form widget out of it.
@@ -142,6 +147,11 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.12.0 =
+* Smart routing by profile: fetch your profiles and their teams from your Classifence account, set each team's addresses (plus addresses for messages with no team, and for urgent ones), and choose a profile for each form from a list of the site's forms (Contact Form 7, WPForms, Forminator, Fluent Forms, Elementor Pro, comments and registration). Forms follow a profile you rename in your account.
+* A profile that is deleted or no longer in your plan no longer turns off a form's checks: the Default profile is used, and you are told in the AI and email tab, on the Dashboard, in Site Health and by one email.
+* Test a submission shows which profile was used.
 
 = 0.11.0 =
 * The activity log: chips to see one kind of stop at a time, and a details panel for each entry that says what its reason means and how to fix a mistake, with the whole message, the country and the AI's signals. "Block this domain" adds a spammer's email domain to your block list in one click (never a shared service such as Gmail, nor your own domain).

@@ -13,17 +13,20 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Remembers, for the current request, what Classifence said about the
- * message just checked (its team, whether it is urgent, its language), so the
- * form plugin's notification email that follows can go to that team's
- * address and carry tags in its subject. Mail sent to the visitor (a copy or
- * auto-reply) is never changed.
+ * message just checked (the profile that analysed it, its team, whether it is
+ * urgent, its language), so the form plugin's notification email that
+ * follows can go to that team's addresses for that profile (AI and email tab)
+ * and carry tags in its subject. A message with no team goes to the
+ * profile's "no team" addresses, and an urgent one also to its "urgent"
+ * addresses, when set. Mail sent to the visitor (a copy or auto-reply) is
+ * never changed.
  */
 class Router {
 
 	/**
-	 * The current message's analysis: team, urgent, language, email.
+	 * The current message's analysis: team, urgent, language, email, profile.
 	 *
-	 * @var array{team: string, urgent: bool, language: string, email: string}|null
+	 * @var array{team: string, urgent: bool, language: string, email: string, profile: string}|null
 	 */
 	private static $current = null;
 
@@ -50,14 +53,16 @@ class Router {
 	 * @param bool   $urgent   Whether it is urgent.
 	 * @param string $language Language code, or empty.
 	 * @param string $email    The visitor's email.
+	 * @param string $profile  The ID of the profile that analysed it (Profiles::DEFAULT_ID for Default).
 	 * @return void
 	 */
-	public static function remember( $team, $urgent, $language, $email ) {
+	public static function remember( $team, $urgent, $language, $email, $profile = Profiles::DEFAULT_ID ) {
 		self::$current = array(
 			'team'     => (string) $team,
 			'urgent'   => (bool) $urgent,
 			'language' => (string) $language,
 			'email'    => strtolower( trim( (string) $email ) ),
+			'profile'  => '' !== (string) $profile ? (string) $profile : Profiles::DEFAULT_ID,
 		);
 	}
 
@@ -73,26 +78,30 @@ class Router {
 	/**
 	 * The remembered analysis, if any.
 	 *
-	 * @return array{team: string, urgent: bool, language: string, email: string}|null
+	 * @return array{team: string, urgent: bool, language: string, email: string, profile: string}|null
 	 */
 	public static function current() {
 		return self::$current;
 	}
 
 	/**
-	 * The team's addresses from the routing rules.
+	 * A team's addresses for a profile (AI and email tab). Without addresses
+	 * there, a team of the same name in the Default profile's addresses, so a
+	 * message analysed by Default after a profile was deleted still finds its
+	 * team.
 	 *
-	 * @param string $team The team.
+	 * @param string $team    The team; Profiles::NO_TEAM or Profiles::URGENT for those addresses.
+	 * @param string $profile The profile's ID.
 	 * @return string[]
 	 */
-	public function addresses_for( $team ) {
-		foreach ( $this->options->list_of( 'routing_rules' ) as $line ) {
-			$parts = explode( '=', $line, 2 );
-			if ( 2 === count( $parts ) && strtolower( trim( $parts[0] ) ) === strtolower( $team ) ) {
-				return array_values( array_filter( array_map( 'trim', explode( ',', $parts[1] ) ), array( __CLASS__, 'is_address' ) ) );
-			}
+	public function addresses_for( $team, $profile = Profiles::DEFAULT_ID ) {
+		$map  = $this->options->get( 'routing_addresses' );
+		$map  = is_array( $map ) ? $map : array();
+		$list = isset( $map[ $profile ][ $team ] ) ? (string) $map[ $profile ][ $team ] : '';
+		if ( '' === $list && Profiles::DEFAULT_ID !== $profile && Profiles::is_team( (string) $team ) && isset( $map[ Profiles::DEFAULT_ID ][ $team ] ) ) {
+			$list = (string) $map[ Profiles::DEFAULT_ID ][ $team ];
 		}
-		return array();
+		return array_values( array_filter( array_map( 'trim', explode( ',', $list ) ), array( __CLASS__, 'is_address' ) ) );
 	}
 
 	/**
@@ -115,26 +124,26 @@ class Router {
 	}
 
 	/**
-	 * A notification's recipients, routed: the team's addresses added, or in
-	 * their place. Unchanged without an analysis, a team, or a rule for it.
+	 * A notification's recipients, routed: the team's addresses (or the "no
+	 * team" ones) added, or in their place, plus the "urgent" ones for an
+	 * urgent message. Unchanged without an analysis or addresses for it.
 	 *
 	 * @param string[] $addresses The recipients.
 	 * @return string[]
 	 */
 	public function route( array $addresses ) {
 		$current = self::$current;
-		if ( null === $current || '' === $current['team'] || ! $this->options->get( 'routing_enabled' ) || self::is_to_visitor( $addresses ) ) {
+		if ( null === $current || ! $this->options->get( 'routing_enabled' ) || self::is_to_visitor( $addresses ) ) {
 			return $addresses;
 		}
-		$team = $this->addresses_for( $current['team'] );
-		if ( array() === $team ) {
+		$team   = $this->addresses_for( '' !== $current['team'] ? $current['team'] : Profiles::NO_TEAM, $current['profile'] );
+		$urgent = $current['urgent'] ? $this->addresses_for( Profiles::URGENT, $current['profile'] ) : array();
+		if ( array() === $team && array() === $urgent ) {
 			return $addresses;
 		}
-		if ( 'replace' === $this->options->get( 'routing_mode' ) ) {
-			return $team;
-		}
-		$all = array();
-		foreach ( array_merge( $addresses, $team ) as $address ) {
+		$base = 'replace' === $this->options->get( 'routing_mode' ) && array() !== $team ? array() : $addresses;
+		$all  = array();
+		foreach ( array_merge( $base, $team, $urgent ) as $address ) {
 			$all[ strtolower( trim( (string) $address ) ) ] = trim( (string) $address );
 		}
 		return array_values( array_filter( $all, array( __CLASS__, 'is_filled' ) ) );
