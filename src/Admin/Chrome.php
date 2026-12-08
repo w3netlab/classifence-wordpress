@@ -8,6 +8,7 @@
 namespace Classifence\Admin;
 
 use Classifence\Connection;
+use Classifence\Plugin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -188,24 +189,20 @@ class Chrome {
 	 * @return void
 	 */
 	private static function plan_badge() {
-		$status = Connection::status();
+		$status  = Connection::status();
+		$has_key = '' !== Plugin::instance()->options()->api_key();
+		// The links come from Upgrade, whose output is escaped there.
+		$link = Upgrade::header_link( $status, $has_key );
 		if ( array() === $status ) {
 			printf( '<a class="cf-badge cf-badge-muted" href="%1$s">%2$s</a>', esc_url( SettingsPage::url( 'connection' ) ), esc_html__( 'Local protection · no key', 'classifence' ) );
+			echo $link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 			return;
 		}
 		if ( empty( $status['ok'] ) ) {
 			printf( '<a class="cf-badge cf-badge-danger" href="%1$s">%2$s</a>', esc_url( SettingsPage::url( 'connection' ) ), esc_html__( 'Key not working', 'classifence' ) );
 			return;
 		}
-		$tier = '';
-		if ( isset( $status['products'] ) && is_array( $status['products'] ) ) {
-			foreach ( array( 'messages', 'email' ) as $product ) {
-				if ( isset( $status['products'][ $product ]['tier'] ) ) {
-					$tier = (string) $status['products'][ $product ]['tier'];
-					break;
-				}
-			}
-		}
+		$tier = Upgrade::tier( $status );
 		if ( '' === $tier ) {
 			$label = __( 'Connected', 'classifence' );
 		} else {
@@ -213,6 +210,7 @@ class Chrome {
 			$label = sprintf( __( '%s plan · connected', 'classifence' ), ucfirst( $tier ) );
 		}
 		printf( '<a class="cf-badge" href="%1$s">%2$s</a>', esc_url( SettingsPage::url( 'connection' ) ), esc_html( $label ) );
+		echo $link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 	}
 
 	/**

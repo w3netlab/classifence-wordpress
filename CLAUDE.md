@@ -9,7 +9,7 @@ approach; never edit the hook to unblock yourself.
 
 ## What this is
 
-"Classifence – AI Anti-Spam & Fake Sign-up Protection", slug `classifence`, for
+"Classifence – AI-Powered Spam Protection & Lead Intelligence", slug `classifence`, for
 the WordPress.org directory: one free plugin (GPL-2.0-or-later). The
 customer's Classifence plan is the "Pro": everything that runs on the site is
 free; everything the Classifence API does (disposable email, AI spam, routing,
@@ -150,6 +150,14 @@ PHPCS's PHPCompatibilityWP checks this.
   go under Settings); `pills()` is a section's sub-navigation. On/off
   settings are `.cf-switch` checkboxes with `role="switch"`; area checkboxes
   are chips. Keep SVG markup through `wp_kses( …, Chrome::svg_tags() )`.
+  Paid-plan mentions all go through `Admin\Upgrade` (0.14.0) and stay few,
+  for WordPress.org's guideline 11: the header's Upgrade link on the free
+  plan (a free-key link without a key, nothing on paid plans), the
+  Connection tab's "Need more?" panel (free plan), the Dashboard plan card's
+  button only at 80% of a month's quota, and short links where a paid
+  feature is named. Never an admin notice, WordPress's Dashboard box, the
+  emails or Site Health; no prices or quotas in the plugin
+  (`tests/Integration/UpgradeTest.php`).
   Dashboard (D3): `DashboardPage` (spans 7/30/90 days and 12 whole months,
   `?range=`; `span()` gives this and the previous span; tiles with
   `change()`, daily or monthly `buckets()`, `forms()` with readable names

@@ -144,6 +144,55 @@ body.classifence-screen #wpbody-content {
 	color: var(--cf-danger);
 }
 
+/* The header's Upgrade (free plan) or free-key link (no key), beside the plan. */
+.cf-app .cf-upgrade {
+	display: inline-flex;
+	align-items: center;
+	margin-left: -6px;
+	padding: 3px 11px;
+	border: 1px solid var(--cf-accent);
+	border-radius: 999px;
+	background: var(--cf-accent);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.cf-app .cf-upgrade:hover,
+.cf-app .cf-upgrade:focus {
+	border-color: var(--cf-accent-ink);
+	background: var(--cf-accent-ink);
+	color: #fff;
+}
+
+.cf-app .cf-upgrade-quiet {
+	background: transparent;
+	color: var(--cf-accent-ink);
+}
+
+.cf-app .cf-upgrade-quiet:hover,
+.cf-app .cf-upgrade-quiet:focus {
+	background: var(--cf-accent-soft);
+	color: var(--cf-accent-ink);
+}
+
+/* The Connection tab's "Need more?" panel, free plan only. */
+.cf-app .cf-upgrade-list {
+	margin: 0 0 4px 18px;
+	list-style: disc;
+}
+
+.cf-app .cf-upgrade-list li {
+	margin-bottom: 4px;
+}
+
+.cf-app .cf-upgrade-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
 .cf-brand-links {
 	display: flex;
 	gap: 16px;
