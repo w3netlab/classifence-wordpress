@@ -172,6 +172,25 @@ class ProtectionTest extends TestCase {
 				'url'  => $url,
 				'args' => $args,
 			);
+			if ( '/info' === substr( $url, -5 ) ) {
+				return array(
+					'headers'  => array(),
+					'body'     => (string) wp_json_encode(
+						array(
+							'release'    => '2026-12-01',
+							'sha256'     => hash( 'sha256', $zip ),
+							'bytes'      => strlen( $zip ),
+							'request_id' => 'req_fixture',
+						)
+					),
+					'response' => array(
+						'code'    => 200,
+						'message' => 'OK',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
 			if ( ! empty( $args['filename'] ) ) {
 				file_put_contents( $args['filename'], $zip ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- where WordPress streams the download.
 			}
@@ -205,8 +224,10 @@ class ProtectionTest extends TestCase {
 		$meta = $this->updater()->update( time() );
 		$this->assertSame( '', $meta['error'] );
 		$this->assertSame( '2026-12-01', $meta['release'] );
-		$this->assertSame( array( 'HEAD', 'GET' ), wp_list_pluck( wp_list_pluck( $this->requests, 'args' ), 'method' ) );
-		$this->assertStringEndsWith( '/v1/ip/country-database', $this->requests[0]['url'] );
+		// The free check, then the file; never a HEAD.
+		$this->assertSame( array( 'GET', 'GET' ), wp_list_pluck( wp_list_pluck( $this->requests, 'args' ), 'method' ) );
+		$this->assertStringEndsWith( '/v1/ip/country-database/info', $this->requests[0]['url'] );
+		$this->assertStringEndsWith( '/v1/ip/country-database', $this->requests[1]['url'] );
 		$this->assertTrue( ( new CountryDb( CountryDb::default_dir() ) )->available() );
 		$this->assertFileExists( CountryDb::default_dir() . '/index.php' );
 		$this->assertFileExists( CountryDb::default_dir() . '/' . CountryDb::LICENSE );

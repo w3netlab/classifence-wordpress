@@ -298,12 +298,13 @@ paths:
         (the 1st and 15th of each month); fetching it once a month is enough.
 
         Any API key on any plan; downloads count against no quota. To see
-        whether there is a new file, send HEAD: it answers with the headers
-        alone, and its `ETag` is the zip's SHA-256. Download only when it
-        differs from your copy's. (`If-None-Match` answers 304 when it reaches
-        the API, but the proxy in front of api.classifence.com does not pass it
-        on, so rely on HEAD.) Neither a HEAD nor a 304 counts. Full
-        downloads are limited to 3 per key at once, then 3 a day.
+        whether there is a new file, call `GET /v1/ip/country-database/info`
+        (free), and download only when its `sha256` differs from your copy's.
+        Full downloads are limited to 3 per key at once, then 3 a day.
+
+        Do not check with HEAD or `If-None-Match` through api.classifence.com:
+        the proxy in front of it drops `If-None-Match` and turns a HEAD into a
+        full GET, so each such check is a download that counts.
 
         **Licence:** IP2Location LITE DB1 is licensed under
         [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep the
@@ -331,7 +332,21 @@ paths:
             application/zip:
               schema: { type: string, format: binary }
         '304':
-          description: The copy named in If-None-Match is current.
+          description: The copy named in If-None-Match is current (only when the header reaches the API).
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/GeoUnavailable' }
+  /v1/ip/country-database/info:
+    get:
+      summary: Describe the current country database
+      description: The release, SHA-256 and size of the zip that `GET /v1/ip/country-database` returns, without the file. Free, and not limited beyond the account's request rate. Compare `sha256` with your copy's and download only when it differs.
+      operationId: getCountryDatabaseInfo
+      responses:
+        '200':
+          description: The current file.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CountryDatabaseInfo' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/GeoUnavailable' }
@@ -581,6 +596,19 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    CountryDatabaseInfo:
+      type: object
+      additionalProperties: false
+      required: [release, sha256, bytes, ipv4_rows, ipv6_rows, file_name, download, request_id]
+      properties:
+        release: { type: string, example: '2026-12-01', description: IP2Location's release date. }
+        sha256: { type: string, description: "The zip's SHA-256, lowercase hex; also the download's ETag." }
+        bytes: { type: integer, description: The zip's size. }
+        ipv4_rows: { type: integer }
+        ipv6_rows: { type: integer }
+        file_name: { type: string, const: IP2LOCATION-LITE-DB1.IPV6.BIN.zip }
+        download: { type: string, const: /v1/ip/country-database, description: Where to download the zip. }
+        request_id: { type: string }
     IPLookupRequest:
       type: object
       additionalProperties: false

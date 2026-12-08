@@ -96,8 +96,13 @@ class ContractTest extends TestCase {
 			$this->assertContains( $field, $this->required( 'IPLocation' ), $field );
 		}
 		$this->assertMatchesRegularExpression( '/^  \/v1\/ip\/country-database:\n    get:/m', self::$contract );
-		foreach ( array( 'ETag:', 'X-Data-Release:', 'application/zip:', 'send HEAD' ) as $text ) {
+		foreach ( array( 'ETag:', 'X-Data-Release:', 'application/zip:' ) as $text ) {
 			$this->assertStringContainsString( $text, self::$contract, $text );
+		}
+		// The free check the Updater makes before any download.
+		$this->assertMatchesRegularExpression( '/^  \/v1\/ip\/country-database\/info:\n    get:/m', self::$contract );
+		foreach ( array( 'release', 'sha256', 'bytes' ) as $field ) {
+			$this->assertContains( $field, $this->required( 'CountryDatabaseInfo' ), $field );
 		}
 	}
 

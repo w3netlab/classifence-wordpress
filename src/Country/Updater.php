@@ -17,11 +17,13 @@ defined( 'ABSPATH' ) || exit;
  * download needs a token that cannot ship in a plugin) and keeps it in
  * uploads/classifence with its licence.
  *
- * Once a month the daily job asks with a HEAD request, which is free; only
- * when the file's ETag (its SHA-256) differs from the copy on the site is the
- * zip (about 2.2 MB) downloaded, checked against the ETag, unpacked, checked
- * again, and swapped in. A failure keeps the copy already there and waits
- * RETRY_HOURS. Nothing about the site's visitors is sent; only the key.
+ * Once a month the daily job asks GET /v1/ip/country-database/info, which is
+ * free; only when the file's SHA-256 differs from the copy on the site is the
+ * zip (about 2.2 MB) downloaded, checked against its ETag (the same SHA-256),
+ * unpacked, checked again, and swapped in. Never a HEAD: the proxy in front of
+ * the API turns it into a full download that counts against the API's limit
+ * of a few downloads a key a day. A failure keeps the copy already there and
+ * waits RETRY_HOURS. Nothing about the site's visitors is sent; only the key.
  *
  * Uses the IP2Location LITE database for IP geolocation
  * (https://www.ip2location.com), licensed under CC BY-SA 4.0.
@@ -133,12 +135,17 @@ class Updater {
 		if ( null === $this->client ) {
 			return $fail( 'no_key' );
 		}
-		$head = $this->client->country_database_head();
-		if ( '' !== $head['error'] ) {
-			return $fail( $head['error'] );
+		$info = $this->client->country_database_info();
+		if ( ! $info->ok() ) {
+			return $fail( $info->error_code() );
+		}
+		$data   = $info->data();
+		$latest = isset( $data['sha256'] ) && is_string( $data['sha256'] ) ? strtolower( $data['sha256'] ) : '';
+		if ( ! preg_match( '/^[0-9a-f]{64}$/', $latest ) ) {
+			return $fail( 'bad_headers' );
 		}
 		$available = $this->db()->available();
-		if ( $available && isset( $meta['sha256'] ) && $meta['sha256'] === $head['etag'] ) {
+		if ( $available && isset( $meta['sha256'] ) && $meta['sha256'] === $latest ) {
 			$meta['checked_at'] = $now;
 			$meta['error']      = '';
 			update_option( CountryDb::META_OPTION, $meta, false );

@@ -122,20 +122,28 @@ class CountryTest extends TestCase {
 			'zip'    => Db1Bin::zip(),
 			'etag'   => '',
 		);
-		// The fake API: HEAD gives the headers, GET writes the zip where asked.
+		// The fake API: /info describes the file (free), the file's GET writes
+		// the zip where asked (or the error when its status is not 200).
 		Functions\when( 'wp_remote_request' )->alias(
 			function ( $url, $args ) {
-				$this->assertSame( 'https://api.example.test/v1/ip/country-database', $url );
+				$this->assertSame( 'GET', $args['method'], 'never a HEAD' );
 				$this->assertSame( 'Bearer clf_live_fixture', $args['headers']['Authorization'] );
-				$this->asked[ $args['method'] ] = ( isset( $this->asked[ $args['method'] ] ) ? $this->asked[ $args['method'] ] : 0 ) + 1;
-				$etag                           = '' !== $this->api['etag'] ? $this->api['etag'] : hash( 'sha256', $this->api['zip'] );
-				$ok                             = 200 === $this->api['status'];
-				if ( 'GET' === $args['method'] ) {
-					file_put_contents( $args['filename'], $ok ? $this->api['zip'] : '{"error":{"code":"rate_limited"}}' );
+				$sha = hash( 'sha256', $this->api['zip'] );
+				if ( 'https://api.example.test/v1/ip/country-database/info' === $url ) {
+					$this->asked['info'] = ( isset( $this->asked['info'] ) ? $this->asked['info'] : 0 ) + 1;
+					return array(
+						'headers'  => array(),
+						'body'     => '{"release":"2026-12-01","sha256":"' . $sha . '","bytes":' . strlen( $this->api['zip'] ) . ',"request_id":"req_1"}',
+						'response' => array( 'code' => 200 ),
+					);
 				}
+				$this->assertSame( 'https://api.example.test/v1/ip/country-database', $url );
+				$this->asked['file'] = ( isset( $this->asked['file'] ) ? $this->asked['file'] : 0 ) + 1;
+				$ok                  = 200 === $this->api['status'];
+				file_put_contents( $args['filename'], $ok ? $this->api['zip'] : '{"error":{"code":"rate_limited","message":"rate limit exceeded"}}' );
 				return array(
 					'headers'  => $ok ? array(
-						'etag'           => '"' . $etag . '"',
+						'etag'           => '"' . ( '' !== $this->api['etag'] ? $this->api['etag'] : $sha ) . '"',
 						'x-data-release' => '2026-12-01',
 					) : array(),
 					'body'     => '',
@@ -231,8 +239,8 @@ class CountryTest extends TestCase {
 		$this->assertSame( 5, $meta['ipv6_rows'] );
 		$this->assertSame(
 			array(
-				'HEAD' => 1,
-				'GET'  => 1,
+				'info' => 1,
+				'file' => 1,
 			),
 			$this->asked
 		);
@@ -245,7 +253,7 @@ class CountryTest extends TestCase {
 		$this->assertTrue( $updater->due( $now + 30 * DAY_IN_SECONDS ) );
 	}
 
-	public function test_an_unchanged_file_is_only_checked_with_head() {
+	public function test_an_unchanged_file_is_only_checked_with_info() {
 		$updater = $this->updater();
 		$now     = gmmktime( 3, 0, 0, 12, 8, 2026 );
 		$updater->update( $now );
@@ -255,8 +263,8 @@ class CountryTest extends TestCase {
 		$this->assertSame( $now, $meta['downloaded_at'] );
 		$this->assertSame(
 			array(
-				'HEAD' => 2,
-				'GET'  => 1,
+				'info' => 2,
+				'file' => 1,
 			),
 			$this->asked
 		);
@@ -294,7 +302,7 @@ class CountryTest extends TestCase {
 				$api
 			);
 			$meta      = $updater->update( $now + 31 * DAY_IN_SECONDS );
-			$this->assertSame( 429 === $this->api['status'] ? 'http_429' : $error, $meta['error'], $error );
+			$this->assertSame( $error, $meta['error'], $error );
 			$this->assertSame( '2026-12-01', ( new CountryDb( $this->dir ) )->release(), $error );
 			$this->assertSame( 'US', ( new CountryDb( $this->dir ) )->lookup( '8.8.8.8' ), $error );
 			$this->assertDirectoryDoesNotExist( $this->dir . '/.new', $error );
