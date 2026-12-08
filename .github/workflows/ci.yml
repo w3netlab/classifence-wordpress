@@ -45,6 +45,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
+          extensions: zip
           coverage: none
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
@@ -84,6 +85,8 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
+          # The DB1 test fixture (tests/Fixtures/Db1Bin.php) writes its zip with ZipArchive.
+          extensions: zip
           coverage: none
           tools: composer:v2
       - uses: actions/setup-node@v4

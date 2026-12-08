@@ -227,15 +227,7 @@ class ChecksTest extends TestCase {
 	 */
 	private function resolver() {
 		$dir = sys_get_temp_dir() . '/classifence-checks-' . uniqid();
-		mkdir( $dir );
-		Functions\when( 'wp_mkdir_p' )->justReturn( true );
-		Functions\when( 'trailingslashit' )->alias(
-			static function ( $path ) {
-				return rtrim( $path, '/\\' ) . '/';
-			}
-		);
-		Functions\when( 'wp_delete_file' )->alias( 'unlink' );
-		( new \Classifence\Country\Builder( 1 ) )->build( \Classifence\Tests\Fixtures\CountryCsv::write_gz( $dir . '/src.gz' ), $dir );
+		\Classifence\Tests\Fixtures\Db1Bin::install( $dir );
 		return new Resolver( new CountryDb( $dir ) );
 	}
 

@@ -9,6 +9,7 @@ namespace Classifence\Admin;
 
 use Classifence\Api\Client;
 use Classifence\Connection;
+use Classifence\Country\Updater;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
 use Classifence\Reports\ProfileNotice;
@@ -477,6 +478,16 @@ class SettingsPage {
 		echo '<p class="description">' . esc_html__( 'Daily counts for the Dashboard: how many submissions each form had and what happened to them. No email addresses, IP addresses or messages.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
+		echo '<tr><th scope="row">' . esc_html__( 'Visitor insights', 'classifence' ) . '</th><td>';
+		printf(
+			'<label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[visitor_insights]" value="1"%2$s> <span>%3$s</span></label>',
+			esc_attr( $name ),
+			checked( ! empty( $values['visitor_insights'] ), true, false ),
+			esc_html__( 'Count where your real visitors are, by country, region and city', 'classifence' )
+		);
+		echo '<p class="description">' . esc_html__( 'For each comment, registration or contact form that the checks let through, the visitor\'s IP address is looked up once a day with Classifence (one IP lookup from your plan) and only the place is counted, for the Dashboard. Needs an API key. When the month\'s IP lookups run out, visitors are counted by country only, from the country database.', 'classifence' ) . '</p>';
+		echo '</td></tr>';
+
 		// The emails: weekly report and attack alert.
 		echo '<tr><th scope="row">' . esc_html__( 'Emails', 'classifence' ) . '</th><td>';
 		printf(
@@ -538,6 +549,8 @@ class SettingsPage {
 		// Another key may belong to another account: its own profiles.
 		Profiles::forget();
 		( new ProfileNotice( $this->options ) )->refresh();
+		// The country database comes with a key: fetch it in the background.
+		Updater::schedule_soon();
 		return 'key_saved';
 	}
 

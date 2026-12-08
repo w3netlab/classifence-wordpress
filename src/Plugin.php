@@ -56,6 +56,7 @@ use Classifence\Protection\Traps;
 use Classifence\Protection\Turnstile;
 use Classifence\Routing\Profiles;
 use Classifence\Stats\Stats;
+use Classifence\Stats\Visitors;
 
 /**
  * Wires the plugin into WordPress and gives its parts what they need.
@@ -245,13 +246,13 @@ class Plugin {
 	}
 
 	/**
-	 * Download the country database now (scheduled when country rules are
-	 * switched on, and from the Countries tab).
+	 * Fetch the country database now (scheduled when a key is saved or the
+	 * plugin is updated).
 	 *
 	 * @return void
 	 */
 	public function update_countries() {
-		( new Updater() )->update( time() );
+		$this->updater()->update( time() );
 	}
 
 	/**
@@ -266,7 +267,8 @@ class Plugin {
 		 *
 		 * @param Check[] $checks The checks.
 		 */
-		$checks = (array) apply_filters( 'classifence_checks', array() );
+		$checks  = (array) apply_filters( 'classifence_checks', array() );
+		$options = $this->options;
 		return new Pipeline(
 			$checks,
 			$this->options->monitor_mode(),
@@ -280,8 +282,9 @@ class Plugin {
 				 */
 				do_action( 'classifence_stopped', $submission, $verdict );
 			},
-			static function ( Submission $submission, Verdict $verdict ) {
+			static function ( Submission $submission, Verdict $verdict ) use ( $options ) {
 				Stats::record( $submission, $verdict );
+				Visitors::observe( $submission, $verdict, $options );
 			}
 		);
 	}
@@ -296,6 +299,12 @@ class Plugin {
 		Stats::install();
 		if ( ! wp_next_scheduled( self::CRON_DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_DAILY );
+		}
+		// 0.13.0 replaced DB-IP's files with IP2Location's: delete the old ones,
+		// and with a key fetch the new one in the background.
+		( new Updater() )->remove_legacy();
+		if ( '' !== self::instance()->options()->api_key() && ! ( new CountryDb( CountryDb::default_dir() ) )->available() ) {
+			Updater::schedule_soon();
 		}
 	}
 
@@ -323,8 +332,8 @@ class Plugin {
 	}
 
 	/**
-	 * The daily job: delete log entries older than the retention, and keep the
-	 * country database current while country rules are on.
+	 * The daily job: delete log entries older than the retention, and check
+	 * monthly for a new country database (with a key).
 	 *
 	 * @return void
 	 */
@@ -338,11 +347,18 @@ class Plugin {
 			( new ProfileNotice( $this->options ) )->refresh();
 		}
 		( new WeeklyReport( $this->options ) )->maybe_send( time() );
-		if ( 'off' !== $this->options->get( 'country_mode' ) ) {
-			$updater = new Updater();
-			if ( $updater->due( time() ) ) {
-				$updater->update( time() );
-			}
+		$updater = $this->updater();
+		if ( $updater->due( time() ) ) {
+			$updater->update( time() );
 		}
+	}
+
+	/**
+	 * The country database's updater, with the site's key (none: it does nothing).
+	 *
+	 * @return Updater
+	 */
+	public function updater() {
+		return new Updater( '', '' === $this->options->api_key() ? null : $this->client() );
 	}
 }

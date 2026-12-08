@@ -15,6 +15,7 @@ use Classifence\Net\ClientIp;
 use Classifence\Options;
 use Classifence\Reports\ProfileNotice;
 use Classifence\Routing\Profiles;
+use Classifence\Stats\Visitors;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -206,7 +207,11 @@ class SiteHealth {
 				),
 				'countries'  => array(
 					'label' => __( 'Country rule and database', 'classifence' ),
-					'value' => (string) $this->options->get( 'country_mode' ) . ', ' . ( isset( $country['release'] ) ? 'DB-IP Lite ' . $country['release'] : 'not downloaded' ) . ( empty( $country['error'] ) ? '' : ' (last download failed)' ),
+					'value' => (string) $this->options->get( 'country_mode' ) . ', ' . ( ( new CountryDb( CountryDb::default_dir() ) )->available() ? 'IP2Location LITE DB1 ' . ( new CountryDb( CountryDb::default_dir() ) )->release() : 'not downloaded' ) . ( empty( $country['error'] ) ? '' : ' (last check failed: ' . $country['error'] . ')' ),
+				),
+				'visitors'   => array(
+					'label' => __( 'Visitor insights', 'classifence' ),
+					'value' => empty( $this->options->get( 'visitor_insights' ) ) ? 'off' : ( Visitors::paused_until( time() ) > 0 ? 'on, IP lookups paused until ' . gmdate( 'Y-m-d', Visitors::paused_until( time() ) ) : 'on' ),
 				),
 				'turnstile'  => array(
 					'label' => __( 'Turnstile', 'classifence' ),

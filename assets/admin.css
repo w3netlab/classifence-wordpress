@@ -779,6 +779,18 @@ body.classifence-screen #wpbody-content {
 	gap: 0;
 }
 
+.cf-visitors {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0 24px;
+}
+
+@media (max-width: 960px) {
+	.cf-visitors {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 .cf-card-note {
 	margin: 6px 0 10px;
 	color: var(--cf-muted);

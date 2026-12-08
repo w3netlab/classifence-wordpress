@@ -51,7 +51,7 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
 2. Open https://wordpress.org/plugins/developers/add/, signed in, and upload `build/classifence-1.0.0.zip` with a short description of what the plugin does. Check the slug (step 1.2).
 3. Wait for the email. The pages say a first reply comes in anywhere from 1 to 14 business days. Reply to the reviewer's email (not a new message) with what was changed; send a new zip if asked. Common reasons for refusal they list: unescaped output, unsanitized input and forms without a nonce.
 
-Things to expect the reviewer to look at: the three external services (Classifence API, DB-IP, Cloudflare Turnstile) are described under `== External services ==` with what is sent and when, and links to terms and privacy policies; nothing is sent without the site owner turning it on.
+Things to expect the reviewer to look at: the two external services (Classifence API, which also hands out the IP2Location LITE country database, and Cloudflare Turnstile) are described under `== External services ==` with what is sent and when, and links to terms and privacy policies; nothing is sent without the site owner turning it on.
 
 ## 3. After approval: SVN
 

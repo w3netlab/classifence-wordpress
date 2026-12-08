@@ -28,7 +28,8 @@ comments, logins, registrations and contact forms from spam and fake accounts.
 | D2 Design | The customer dashboard's look, brand header, navigation, switches | Merged (#11) |
 | D3 Dashboard | Insights tab: tiles, charts, forms, routing, checklist, export | Merged (#12) |
 | D4 Extras | Activity drawer, setup guide, test a submission, attack alert, email redesign | Merged (#13) |
-| W1 Profile routing | Profiles from `GET /v1/profiles`, team addresses per profile, a profile per form by ID, fallback and warnings when a profile is deleted; Elementor Pro routing (0.12.1) | Merged (#14); 0.12.1 this branch |
+| W1 Profile routing | Profiles from `GET /v1/profiles`, team addresses per profile, a profile per form by ID, fallback and warnings when a profile is deleted; Elementor Pro routing (0.12.1) | Merged (#14, #15) |
+| W2 Country database and visitor insights | IP2Location LITE DB1 through the API (`GET /v1/ip/country-database`, HEAD then GET), country of every logged stop, "Your visitors" by country, region and city from `/v1/ip/lookup` (0.13.0) | This branch |
 
 ## Development
 

@@ -10,7 +10,7 @@
 - Do not dump process environments or request authorization headers. Do not ask
   the user to paste an API key, a Turnstile secret, a WordPress.org password or
   an SVN password into chat.
-- Tests never call the real Classifence API, Cloudflare, DB-IP or any other
+- Tests never call the real Classifence API, Cloudflare, IP2Location or any other
   network service: fake every HTTP call (`pre_http_request` in integration
   tests, Brain Monkey in unit tests) and use fixture keys such as
   `clf_live_fixture`.

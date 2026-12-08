@@ -61,7 +61,8 @@ class Resolver {
 		if ( null === $this->client ) {
 			return '';
 		}
-		$key    = self::CACHE_PREFIX . md5( (string) $ip );
+		// A salted hash: the address itself is never stored.
+		$key    = self::CACHE_PREFIX . md5( wp_hash( (string) $ip ) );
 		$cached = get_transient( $key );
 		if ( is_string( $cached ) ) {
 			return '-' === $cached ? '' : $cached;

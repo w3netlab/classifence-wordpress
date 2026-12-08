@@ -1,8 +1,8 @@
 <?php
 /**
- * Country names, by the ISO 3166-1 codes DB-IP uses (XK for Kosovo).
+ * Country names, by the ISO 3166-1 codes the country database uses (XK for Kosovo).
  *
- * Generated from DB-IP Lite's codes (2026-12) and Unicode CLDR English names.
+ * Generated from the codes in use (2026-12) and Unicode CLDR English names.
  *
  * @package Classifence
  */

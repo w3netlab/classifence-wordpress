@@ -91,6 +91,16 @@ class ContractTest extends TestCase {
 		}
 	}
 
+	public function test_the_ip_lookup_and_the_country_database() {
+		foreach ( array( 'found', 'country_code', 'region', 'city' ) as $field ) {
+			$this->assertContains( $field, $this->required( 'IPLocation' ), $field );
+		}
+		$this->assertMatchesRegularExpression( '/^  \/v1\/ip\/country-database:\n    get:/m', self::$contract );
+		foreach ( array( 'ETag:', 'X-Data-Release:', 'application/zip:', 'send HEAD' ) as $text ) {
+			$this->assertStringContainsString( $text, self::$contract, $text );
+		}
+	}
+
 	public function test_a_fixture_plan_is_summarized() {
 		Functions\when( 'update_option' )->justReturn( true );
 		$fixture = array(
