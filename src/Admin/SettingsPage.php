@@ -216,7 +216,7 @@ class SettingsPage {
 
 		echo '<div class="classifence-card">';
 		echo '<h2>' . esc_html__( 'Classifence API key', 'classifence' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Country rules, Turnstile, rate limits and your own block lists work without a key. A free Classifence key adds disposable email detection and AI spam detection; paid plans add more checks a month and Custom profiles.', 'classifence' ) . '</p>';
+		echo '<p>' . esc_html__( 'Turnstile, bot traps, rate limits, login protection and your own block lists work without a key. A free Classifence key adds country rules (the country database comes through it), disposable email detection, AI spam detection and visitor insights; paid plans add more checks a month and Custom profiles.', 'classifence' ) . '</p>';
 		printf(
 			'<p><a class="button" href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a> <a href="%3$s" target="_blank" rel="noopener noreferrer">%4$s</a></p>',
 			esc_url( self::SIGNUP_URL ),

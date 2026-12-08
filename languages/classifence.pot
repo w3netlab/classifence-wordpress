@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-08T14:20:10+00:00\n"
+"POT-Creation-Date: 2026-12-08T14:56:32+00:00\n"
 "Project-Id-Version: Classifence – AI Anti-Spam & Fake Sign-up Protection 0.13.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
@@ -617,7 +617,7 @@ msgid "Your plan this month"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:876
-msgid "Without a key, protection runs on your site only. A free Classifence key adds disposable email and AI spam detection."
+msgid "Without a key, protection runs on your site only. A free Classifence key adds country rules, disposable email and AI spam detection."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:878
@@ -1725,7 +1725,7 @@ msgid "Classifence API key"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:219
-msgid "Country rules, Turnstile, rate limits and your own block lists work without a key. A free Classifence key adds disposable email detection and AI spam detection; paid plans add more checks a month and Custom profiles."
+msgid "Turnstile, bot traps, rate limits, login protection and your own block lists work without a key. A free Classifence key adds country rules (the country database comes through it), disposable email detection, AI spam detection and visitor insights; paid plans add more checks a month and Custom profiles."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:223
@@ -2093,7 +2093,7 @@ msgid "Add a free Classifence key (optional)"
 msgstr ""
 
 #: src/Admin/Setup.php:200
-msgid "Without a key, everything runs on your site. A free key adds disposable email detection and AI spam detection, used only after your site's own checks pass."
+msgid "Without a key, everything runs on your site. A free key adds country rules (the country database comes through it), and disposable email and AI spam detection, used only after your site's own checks pass."
 msgstr ""
 
 #: src/Admin/Setup.php:203
@@ -2167,7 +2167,7 @@ msgid "Classifence protects this site with local rules only"
 msgstr ""
 
 #: src/Admin/SiteHealth.php:90
-msgid "Without an API key, disposable email detection and AI spam detection are off. A free key turns them on."
+msgid "Without an API key, country rules, disposable email detection and AI spam detection are off. A free key turns them on."
 msgstr ""
 
 #: src/Admin/SiteHealth.php:99

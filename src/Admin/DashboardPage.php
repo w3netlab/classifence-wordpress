@@ -873,7 +873,7 @@ class DashboardPage {
 		if ( array() === $usage ) {
 			printf(
 				'<p class="cf-empty">%1$s</p><p><a class="button button-primary" href="%2$s">%3$s</a></p></section>',
-				esc_html__( 'Without a key, protection runs on your site only. A free Classifence key adds disposable email and AI spam detection.', 'classifence' ),
+				esc_html__( 'Without a key, protection runs on your site only. A free Classifence key adds country rules, disposable email and AI spam detection.', 'classifence' ),
 				esc_url( SettingsPage::url( 'connection' ) ),
 				esc_html__( 'Add a key', 'classifence' )
 			);
