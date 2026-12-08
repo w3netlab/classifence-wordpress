@@ -205,47 +205,49 @@ class SettingsPage {
 		}
 	}
 
+
 	/**
-	 * The Connection tab.
+	 * The Connection tab: the key, this month's use, and (free plan) what a
+	 * paid plan adds.
 	 *
 	 * @return void
 	 */
 	private function render_connection() {
 		$source = $this->options->api_key_source();
 		$key    = $this->options->api_key();
+		$status = 'none' === $source ? array() : Connection::status();
 
-		echo '<div class="classifence-card">';
-		echo '<h2>' . esc_html__( 'Classifence API key', 'classifence' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Turnstile, bot traps, rate limits, login protection and your own block lists work without a key. A free Classifence key adds country rules (the country database comes through it), disposable email detection, AI spam detection and visitor insights; paid plans add more checks a month and Custom profiles.', 'classifence' ) . '</p>';
-		printf(
-			'<p><a class="button" href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a> <a href="%3$s" target="_blank" rel="noopener noreferrer">%4$s</a></p>',
-			esc_url( self::SIGNUP_URL ),
-			esc_html__( 'Create a free account', 'classifence' ),
-			esc_url( self::KEYS_URL ),
-			esc_html__( 'Your API keys', 'classifence' )
-		);
+		echo '<div class="classifence-card cf-key-card">';
+		echo '<div class="cf-card-head"><h2>' . esc_html__( 'Classifence API key', 'classifence' ) . '</h2>';
+		self::status_pill( $source, $status );
+		echo '<span class="cf-card-links">';
+		echo Upgrade::link( self::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'cf-link cf-icon-external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+		echo Upgrade::link( self::KEYS_URL, __( 'Your API keys', 'classifence' ), 'cf-link cf-icon-external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+		echo '</span></div>';
+		echo '<p class="cf-card-note">' . esc_html__( 'Turnstile, bot traps, rate limits, login protection and your own block lists work without a key. A free Classifence key adds country rules (the country database comes through it), disposable email detection, AI spam detection and lead locations; paid plans add more checks a month and Custom profiles.', 'classifence' ) . '</p>';
 
 		if ( 'constant' === $source ) {
-			echo '<p>' . sprintf(
+			echo '<p class="cf-key-constant">' . sprintf(
 				/* translators: %s: the masked API key. */
 				esc_html__( 'The key is set in wp-config.php: %s', 'classifence' ),
 				'<code>' . esc_html( Options::mask_key( $key ) ) . '</code>'
 			) . '</p>';
 		} else {
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			echo '<form class="cf-key-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'classifence_save_key' );
 			echo '<input type="hidden" name="action" value="classifence_save_key">';
-			echo '<p><label for="classifence-api-key">' . esc_html__( 'API key', 'classifence' ) . '</label><br>';
+			echo '<label for="classifence-api-key">' . esc_html__( 'API key', 'classifence' ) . '</label>';
+			echo '<div class="cf-key-row">';
 			printf(
-				'<input type="password" id="classifence-api-key" name="classifence_api_key" class="regular-text code" autocomplete="off" spellcheck="false" placeholder="%s"></p>',
+				'<input type="password" id="classifence-api-key" name="classifence_api_key" class="regular-text code" autocomplete="off" spellcheck="false" placeholder="%s">',
 				esc_attr( 'none' === $source ? 'clf_live_…' : Options::mask_key( $key ) )
 			);
 			submit_button( 'none' === $source ? __( 'Save and test', 'classifence' ) : __( 'Replace the key', 'classifence' ), 'primary', 'submit', false );
-			echo '</form>';
+			echo '</div></form>';
 		}
 
 		if ( 'none' !== $source ) {
-			echo '<div class="classifence-actions">';
+			echo '<div class="cf-key-tools">';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'classifence_test_connection' );
 			echo '<input type="hidden" name="action" value="classifence_test_connection">';
@@ -258,29 +260,76 @@ class SettingsPage {
 				submit_button( __( 'Remove the key', 'classifence' ), 'delete', 'submit', false );
 				echo '</form>';
 			}
+			echo '<span class="cf-key-when">' . esc_html( self::tested_text( $status ) ) . '</span>';
 			echo '</div>';
-			$this->render_status();
+			$this->render_problems( $status );
 		}
 
 		if ( 'settings' === $source || 'none' === $source ) {
-			echo '<p class="description">' . sprintf(
+			echo '<details class="cf-key-tip"><summary>' . esc_html__( 'Keep the key out of the database', 'classifence' ) . '</summary><p>' . sprintf(
 				/* translators: %s: a line of PHP to add to wp-config.php. */
 				esc_html__( 'To keep the key out of the database, add it to wp-config.php instead: %s', 'classifence' ),
 				'<code>define( \'CLASSIFENCE_API_KEY\', \'clf_live_…\' );</code>'
-			) . '</p>';
+			) . '</p></details>';
 		}
 		echo '</div>';
-		if ( 'none' !== $source && Upgrade::is_free( Connection::status() ) ) {
+
+		if ( ! empty( $status['ok'] ) ) {
+			$this->render_usage( $status );
+		}
+		if ( 'none' !== $source && Upgrade::is_free( $status ) ) {
 			echo Upgrade::panel(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::panel().
 		}
 	}
 
 	/**
-	 * The last connection test: the plan and usage, or why it failed.
+	 * The key's state beside the card's title.
 	 *
+	 * @param string               $source Where the key comes from.
+	 * @param array<string, mixed> $status The last connection test.
 	 * @return void
 	 */
-	private function render_status() {
+	private static function status_pill( $source, array $status ) {
+		if ( 'none' === $source ) {
+			$class = ' cf-badge-muted';
+			$text  = __( 'No key', 'classifence' );
+		} elseif ( array() === $status ) {
+			$class = ' cf-badge-muted';
+			$text  = __( 'Not tested yet', 'classifence' );
+		} elseif ( empty( $status['ok'] ) ) {
+			$class = ' cf-badge-danger';
+			$text  = __( 'Key not working', 'classifence' );
+		} else {
+			$class = '';
+			$tier  = Upgrade::tier( $status );
+			/* translators: %s: plan name, such as Free or Pro. */
+			$text = '' === $tier ? __( 'Connected', 'classifence' ) : sprintf( __( 'Connected · %s plan', 'classifence' ), ucfirst( $tier ) );
+		}
+		echo '<span class="cf-badge' . esc_attr( $class ) . '">' . esc_html( $text ) . '</span>';
+	}
+
+	/**
+	 * When the key was last tested, in words.
+	 *
+	 * @param array<string, mixed> $status The last connection test.
+	 * @return string
+	 */
+	private static function tested_text( array $status ) {
+		if ( ! isset( $status['checked_at'] ) ) {
+			return __( 'Not tested yet.', 'classifence' );
+		}
+		/* translators: %s: how long ago, such as "5 minutes". */
+		$when = sprintf( __( 'Tested %s ago.', 'classifence' ), human_time_diff( (int) $status['checked_at'] ) );
+		return empty( $status['ok'] ) ? $when : __( 'Connected.', 'classifence' ) . ' ' . $when;
+	}
+
+	/**
+	 * A recent problem with real visitors' checks, and a failed test.
+	 *
+	 * @param array<string, mixed> $status The last connection test.
+	 * @return void
+	 */
+	private function render_problems( array $status ) {
 		$issue = Connection::recent_issue();
 		if ( ! empty( $issue ) ) {
 			printf(
@@ -296,56 +345,67 @@ class SettingsPage {
 				)
 			);
 		}
-		$status = Connection::status();
-		if ( empty( $status ) ) {
-			echo '<p>' . esc_html__( 'Not tested yet.', 'classifence' ) . '</p>';
+		if ( array() === $status || ! empty( $status['ok'] ) ) {
 			return;
 		}
-		$when = sprintf(
-			/* translators: %s: how long ago, such as "5 minutes". */
-			__( 'Tested %s ago.', 'classifence' ),
-			human_time_diff( (int) $status['checked_at'] )
-		);
-		if ( empty( $status['ok'] ) ) {
-			echo '<div class="classifence-status classifence-status-error"><p><strong>' . esc_html( self::error_text( (string) $status['error_code'], (string) $status['error_message'] ) ) . '</strong></p>';
-			echo '<p>' . esc_html( $when );
-			if ( ! empty( $status['request_id'] ) ) {
-				echo ' ' . esc_html(
-					sprintf(
-						/* translators: %s: the API's request ID. */
-						__( 'Request ID for support: %s', 'classifence' ),
-						$status['request_id']
-					)
-				);
-			}
-			echo '</p></div>';
-			return;
-		}
-		$names = array(
-			'email'    => __( 'Email (disposable detection)', 'classifence' ),
-			'ip'       => __( 'IP geolocation', 'classifence' ),
-			'messages' => __( 'Messages (AI spam detection)', 'classifence' ),
-		);
-		echo '<div class="classifence-status classifence-status-ok"><p><strong>' . esc_html__( 'Connected.', 'classifence' ) . '</strong> ' . esc_html( $when ) . '</p>';
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Product', 'classifence' ) . '</th><th>' . esc_html__( 'Plan', 'classifence' ) . '</th><th>' . esc_html__( 'Used this month', 'classifence' ) . '</th><th>' . esc_html__( 'Monthly quota', 'classifence' ) . '</th></tr></thead><tbody>';
-		foreach ( $names as $product => $label ) {
-			$item = isset( $status['products'][ $product ] ) ? $status['products'][ $product ] : array();
-			printf(
-				'<tr><td>%1$s</td><td>%2$s</td><td>%3$s</td><td>%4$s</td></tr>',
-				esc_html( $label ),
-				esc_html( isset( $item['tier'] ) ? ucfirst( (string) $item['tier'] ) : '—' ),
-				esc_html( number_format_i18n( isset( $item['used'] ) ? (int) $item['used'] : 0 ) ),
-				// A null quota (isset() is false) means no monthly cap.
-				esc_html( isset( $item['quota'] ) ? number_format_i18n( (int) $item['quota'] ) : __( 'No cap', 'classifence' ) )
-			);
-		}
-		echo '</tbody></table>';
-		// The free plan gets the "Need more?" panel below the card instead.
-		if ( ! Upgrade::is_free( $status ) ) {
-			echo '<p>' . Upgrade::link( Upgrade::BILLING_URL, __( 'Change your plan', 'classifence' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+		echo '<div class="classifence-status classifence-status-error"><p><strong>' . esc_html( self::error_text( (string) $status['error_code'], (string) $status['error_message'] ) ) . '</strong></p>';
+		if ( ! empty( $status['request_id'] ) ) {
+			echo '<p>' . esc_html(
+				sprintf(
+					/* translators: %s: the API's request ID. */
+					__( 'Request ID for support: %s', 'classifence' ),
+					$status['request_id']
+				)
+			) . '</p>';
 		}
 		echo '</div>';
 	}
+
+	/**
+	 * This month's use of each product, as meters.
+	 *
+	 * @param array<string, mixed> $status The last connection test (a working key).
+	 * @return void
+	 */
+	private function render_usage( array $status ) {
+		$names = array(
+			'email'    => __( 'Disposable email checks', 'classifence' ),
+			'ip'       => __( 'IP lookups', 'classifence' ),
+			'messages' => __( 'AI analyses', 'classifence' ),
+		);
+		echo '<div class="classifence-card cf-usage-card"><div class="cf-card-head"><h2>' . esc_html__( 'This month', 'classifence' ) . '</h2>';
+		// The free plan gets the "Need more?" panel below instead.
+		if ( ! Upgrade::is_free( $status ) ) {
+			echo '<span class="cf-card-links">' . Upgrade::link( Upgrade::BILLING_URL, __( 'Change your plan', 'classifence' ), 'cf-link cf-icon-external' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+		}
+		echo '</div><div class="cf-usage-grid">';
+		foreach ( $names as $product => $label ) {
+			$item  = isset( $status['products'][ $product ] ) && is_array( $status['products'][ $product ] ) ? $status['products'][ $product ] : array();
+			$used  = isset( $item['used'] ) ? (int) $item['used'] : 0;
+			$quota = isset( $item['quota'] ) ? (int) $item['quota'] : null;
+			$share = null === $quota || $quota <= 0 ? 0 : (int) min( 100, round( 100 * $used / $quota ) );
+			$value = null === $quota
+				/* translators: %s: checks used this month. */
+				? sprintf( __( '%s used, no cap', 'classifence' ), '<strong>' . esc_html( number_format_i18n( $used ) ) . '</strong>' )
+				/* translators: 1: checks used this month, 2: the monthly quota. */
+				: sprintf( __( '%1$s of %2$s', 'classifence' ), '<strong>' . esc_html( number_format_i18n( $used ) ) . '</strong>', esc_html( number_format_i18n( $quota ) ) );
+			printf(
+				'<div class="cf-usage-tile%1$s"><div class="cf-usage-head"><span>%2$s</span><span class="cf-badge cf-badge-muted">%3$s</span></div><div class="cf-usage-value">%4$s</div><span class="cf-meter-track"><span class="cf-meter-fill%1$s" style="width:%5$d%%"></span></span></div>',
+				$share >= 80 ? ' is-high' : '',
+				esc_html( $label ),
+				esc_html( isset( $item['tier'] ) && '' !== $item['tier'] ? ucfirst( (string) $item['tier'] ) : '—' ),
+				wp_kses( $value, array( 'strong' => array() ) ),
+				(int) $share
+			);
+		}
+		echo '</div>';
+		if ( ! empty( $status['period_end'] ) && false !== strtotime( (string) $status['period_end'] ) ) {
+			/* translators: %s: a date. */
+			echo '<p class="cf-card-note">' . esc_html( sprintf( __( 'Counts start again on %s.', 'classifence' ), date_i18n( get_option( 'date_format' ), (int) strtotime( (string) $status['period_end'] ) ) ) ) . '</p>';
+		}
+		echo '</div>';
+	}
+
 
 	/**
 	 * A failed test in plain words.
@@ -480,14 +540,14 @@ class SettingsPage {
 		echo '<p class="description">' . esc_html__( 'Daily counts for the Dashboard: how many submissions each form had and what happened to them. No email addresses, IP addresses or messages.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
-		echo '<tr><th scope="row">' . esc_html__( 'Visitor insights', 'classifence' ) . '</th><td>';
+		echo '<tr><th scope="row">' . esc_html__( 'Lead locations', 'classifence' ) . '</th><td>';
 		printf(
 			'<label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[visitor_insights]" value="1"%2$s> <span>%3$s</span></label>',
 			esc_attr( $name ),
 			checked( ! empty( $values['visitor_insights'] ), true, false ),
-			esc_html__( 'Count where your real visitors are, by country, region and city', 'classifence' )
+			esc_html__( 'Count where your leads come from, by country, region and city', 'classifence' )
 		);
-		echo '<p class="description">' . esc_html__( 'For each comment, registration or contact form that the checks let through, the visitor\'s IP address is looked up once a day with Classifence (one IP lookup from your plan) and only the place is counted, for the Dashboard. Needs an API key. When the month\'s IP lookups run out, visitors are counted by country only, from the country database.', 'classifence' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'For each contact form, registration or comment that the checks let through, the sender\'s IP address is looked up once a day with Classifence (one IP lookup from your plan) and only the place is counted, for the Dashboard\'s "Where your leads come from". Needs an API key. When the month\'s IP lookups run out, leads are counted by country only, from the country database.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
 		// The emails: weekly report and attack alert.

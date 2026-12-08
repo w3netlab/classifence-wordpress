@@ -177,20 +177,234 @@ body.classifence-screen #wpbody-content {
 	color: var(--cf-accent-ink);
 }
 
-/* The Connection tab's "Need more?" panel, free plan only. */
+/* Connection tab: a card's title row, the key, this month's use. */
+.cf-card-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+	margin: 14px 0 6px;
+}
+
+.cf-app .cf-card-head h2 {
+	margin: 0;
+	color: var(--cf-ink);
+	font-size: 15px;
+	font-weight: 650;
+}
+
+.cf-card-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	margin-left: auto;
+}
+
+.cf-app .cf-key-card .cf-card-note {
+	max-width: 760px;
+	margin: 0 0 14px;
+}
+
+.cf-app .cf-key-form label {
+	display: block;
+	margin-bottom: 6px;
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
+.cf-key-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.cf-app .cf-key-row input[type="password"] {
+	flex: 1 1 280px;
+	max-width: 440px;
+	margin: 0;
+}
+
+.cf-key-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 14px 0 0;
+	padding-top: 14px;
+	border-top: 1px solid var(--cf-line-soft);
+}
+
+.cf-key-tools form {
+	margin: 0;
+}
+
+.cf-key-when {
+	margin-left: auto;
+	color: var(--cf-muted);
+	font-size: 12.5px;
+}
+
+.cf-key-tip {
+	margin: 14px 0 4px;
+	color: var(--cf-muted);
+	font-size: 12.5px;
+}
+
+.cf-key-tip summary {
+	cursor: pointer;
+	color: var(--cf-accent-ink);
+	font-weight: 600;
+}
+
+.cf-key-tip p {
+	margin: 6px 0 0;
+}
+
+.cf-usage-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
+	margin: 6px 0 4px;
+}
+
+.cf-usage-tile {
+	padding: 12px 14px;
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius-sm);
+	background: #fbfcfc;
+}
+
+.cf-usage-tile.is-high {
+	border-color: var(--cf-warn-line);
+	background: var(--cf-warn-soft);
+}
+
+.cf-usage-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	color: var(--cf-text);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.cf-usage-value {
+	margin: 8px 0 8px;
+	color: var(--cf-muted);
+	font-size: 13px;
+}
+
+.cf-usage-value strong {
+	color: var(--cf-ink);
+	font-size: 20px;
+	font-weight: 680;
+	letter-spacing: -.02em;
+}
+
+/* The Connection tab's "Need more?" panel, free plan only: teal, like the banner. */
+.cf-app .classifence-card.cf-upgrade-panel {
+	display: grid;
+	grid-template-columns: minmax(0, 1.6fr) auto;
+	gap: 6px 28px;
+	align-items: center;
+	padding: 20px 24px;
+	border: 0;
+	background:
+		radial-gradient(420px 200px at 92% 0%, rgba(143, 240, 216, .25), transparent 70%),
+		linear-gradient(125deg, #0f9a8a 0%, #087d75 50%, #05524d 100%);
+	color: #e9fbf6;
+}
+
+.cf-app .cf-upgrade-panel h2 {
+	margin: 0 0 6px;
+	color: #fff;
+	font-size: 17px;
+}
+
+.cf-app .cf-upgrade-panel p {
+	margin: 0 0 10px;
+	color: #e9fbf6;
+}
+
 .cf-app .cf-upgrade-list {
-	margin: 0 0 4px 18px;
-	list-style: disc;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
 .cf-app .cf-upgrade-list li {
-	margin-bottom: 4px;
+	position: relative;
+	margin: 0 0 6px;
+	padding-left: 24px;
+	color: #fff;
+}
+
+.cf-app .cf-upgrade-list li::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 0;
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.4 2.4L12 5.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
 }
 
 .cf-app .cf-upgrade-actions {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	gap: 8px;
+	margin: 0;
+}
+
+.cf-app .cf-upgrade-panel .button {
+	justify-content: center;
+	min-width: 150px;
+	text-align: center;
+}
+
+.cf-app .cf-upgrade-panel .button-primary {
+	border-color: #fff;
+	background: #fff;
+	color: var(--cf-accent-ink);
+}
+
+.cf-app .cf-upgrade-panel .button-primary:hover,
+.cf-app .cf-upgrade-panel .button-primary:focus {
+	border-color: #e9fbf6;
+	background: #e9fbf6;
+	color: var(--cf-accent-ink);
+}
+
+.cf-app .cf-upgrade-panel .button:not(.button-primary) {
+	border-color: rgba(255, 255, 255, .55);
+	background: transparent;
+	color: #fff;
+}
+
+.cf-app .cf-upgrade-panel .button:not(.button-primary):hover,
+.cf-app .cf-upgrade-panel .button:not(.button-primary):focus {
+	border-color: #fff;
+	background: rgba(255, 255, 255, .12);
+	color: #fff;
+}
+
+@media (max-width: 782px) {
+	.cf-app .classifence-card.cf-upgrade-panel {
+		grid-template-columns: 1fr;
+	}
+
+	.cf-app .cf-upgrade-actions {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.cf-key-when {
+		width: 100%;
+		margin-left: 0;
+	}
 }
 
 .cf-brand-links {
@@ -1568,7 +1782,7 @@ body.classifence-screen #wpbody-content {
 }
 
 .cf-app .cf-teams .description,
-.cf-app .cf-form-profiles .description {
+.cf-app .cf-form-list .description {
 	color: var(--cf-muted);
 	font-size: 12px;
 }
@@ -1578,21 +1792,154 @@ body.classifence-screen #wpbody-content {
 	max-width: 100%;
 }
 
-.cf-app .cf-form-profiles {
-	max-width: 760px;
+/* Profile for each form: one row a form, the default first. */
+.cf-form-list {
+	max-width: 820px;
+	margin: 0 0 8px;
+	border: 1px solid var(--cf-line);
 	border-radius: var(--cf-radius-sm);
+	overflow: hidden;
 }
 
-.cf-app .cf-form-profiles td {
-	vertical-align: middle;
+.cf-form-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	gap: 6px 16px;
+	align-items: center;
+	padding: 11px 14px;
+	border-top: 1px solid var(--cf-line-soft);
 }
 
-.cf-app .cf-form-profiles tr.is-missing td {
+.cf-form-row:first-child {
+	border-top: 0;
+}
+
+.cf-form-row.is-default {
+	background: #f9fafb;
+}
+
+.cf-form-row.is-missing {
 	background: var(--cf-danger-soft);
 }
 
-.cf-app .cf-form-profiles tr.is-missing select {
+.cf-app .cf-form-row.is-missing select {
 	border-color: var(--cf-danger);
+}
+
+.cf-form-name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	min-width: 0;
+}
+
+.cf-app .cf-form-name label {
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
+.cf-form-row.is-default .cf-form-name {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.cf-app .cf-form-pick select {
+	width: 100%;
+	max-width: 100%;
+}
+
+.cf-form-teams {
+	display: block;
+	margin-top: 4px;
+	color: var(--cf-muted);
+	font-size: 12px;
+}
+
+.cf-chip-plugin {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--cf-line-soft);
+	color: var(--cf-muted);
+	font-size: 11.5px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+/* Custom profiles preview, on plans without them. */
+.cf-preview {
+	max-width: 820px;
+	padding: 16px 18px;
+	border: 1px dashed #9fd3ca;
+	border-radius: var(--cf-radius-sm);
+	background: linear-gradient(135deg, #f3fbf9 0%, #fff 70%);
+}
+
+.cf-preview-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	color: var(--cf-ink);
+	font-size: 14px;
+}
+
+.cf-app .cf-preview p {
+	margin: 8px 0;
+}
+
+.cf-preview-rows {
+	margin: 12px 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cf-preview-rows li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	margin: 0 0 6px;
+	padding: 8px 12px;
+	border: 1px solid var(--cf-line);
+	border-radius: 8px;
+	background: var(--cf-panel);
+}
+
+.cf-preview-form {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
+.cf-preview-arrow {
+	color: var(--cf-accent);
+	font-weight: 700;
+}
+
+.cf-preview-profile {
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: var(--cf-accent-soft);
+	color: var(--cf-accent-ink);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.cf-app .cf-preview-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 0;
+}
+
+@media (max-width: 782px) {
+	.cf-form-row {
+		grid-template-columns: 1fr;
+	}
 }
 
 @media (max-width: 782px) {

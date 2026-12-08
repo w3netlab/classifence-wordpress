@@ -56,11 +56,19 @@ class RoutingTest extends TestCase {
 	 */
 	private $down = false;
 
+	/**
+	 * Whether the plan includes Custom profiles.
+	 *
+	 * @var bool
+	 */
+	private $allowed = true;
+
 	public function set_up() {
 		parent::set_up();
 		$this->mails   = array();
 		$this->refused = array();
 		$this->down    = false;
+		$this->allowed = true;
 		$this->listed  = array(
 			self::profile( 'default', 'default', 0, false, array( 'billing', 'technical', 'sales', 'account' ) ),
 			self::profile( self::DESK, 'support-desk', 8, false, array( 'deliveries', 'returns' ) ),
@@ -143,8 +151,8 @@ class RoutingTest extends TestCase {
 					array(
 						'profiles'        => $this->listed,
 						'custom_profiles' => array(
-							'allowed' => true,
-							'limit'   => 3,
+							'allowed' => $this->allowed,
+							'limit'   => $this->allowed ? 3 : 0,
 						),
 						'request_id'      => 'req_profiles',
 					)
@@ -397,9 +405,64 @@ class RoutingTest extends TestCase {
 		$html = (string) ob_get_clean();
 		unset( $_GET['tab'] );
 		remove_all_filters( 'classifence_settings_tabs' );
-		foreach ( array( 'Fetch profiles', 'sales-inbox', 'Your key&#039;s profile', 'version 4', '[routing_addresses][' . self::SALES . '][quotes]', 'value="quotes@example.com"', '[routing_addresses][default][_none]', '[routing_addresses][default][_urgent]', 'Every other form', '[form_profile_map][area:comment]', 'support-desk (deleted: using Default)', 'is no longer in your account or plan' ) as $needle ) {
+		foreach ( array( 'Fetch profiles', 'sales-inbox', 'Your key&#039;s profile', 'version 4', '[routing_addresses][' . self::SALES . '][quotes]', 'value="quotes@example.com"', '[routing_addresses][default][_none]', '[routing_addresses][default][_urgent]', 'Every other form', '[form_profile_map][area:comment]', 'support-desk (deleted: using Default)', 'is no longer in your account or plan', 'cf-form-row is-default', 'cf-form-row is-missing', 'Any form not listed here' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $html, $needle );
 		}
+		$this->assertStringNotContainsString( 'Route each form with its own profile', $html, 'A plan with Custom profiles gets the list, not the preview.' );
+	}
+
+	/**
+	 * The AI and email tab's HTML.
+	 *
+	 * @return string
+	 */
+	private function cloud_tab() {
+		( new \Classifence\Admin\ProtectionTabs( Plugin::instance()->options() ) )->register();
+		$_GET['tab'] = 'cloud';
+		ob_start();
+		( new SettingsPage( Plugin::instance()->options() ) )->render();
+		$html = (string) ob_get_clean();
+		unset( $_GET['tab'] );
+		remove_all_filters( 'classifence_settings_tabs' );
+		return $html;
+	}
+
+	public function test_a_contact_form_shows_its_profile_teams() {
+		$this->as_admin();
+		Profiles::fetch( new \Classifence\Api\Client( 'clf_live_fixture_key' ) );
+		$this->settings( array( 'form_profile_map' => array( 'default' => self::SALES ) ) );
+		$html = $this->cloud_tab();
+		$this->assertStringContainsString( 'Teams: Quotes, Orders', $html, 'The default row shows its profile\'s teams.' );
+		$this->assertStringNotContainsString( 'Teams: Billing', $html, 'Comments and registration are not routed, so they show no teams.' );
+	}
+
+	public function test_without_custom_profiles_the_forms_get_a_preview() {
+		$this->as_admin();
+		$this->allowed = false;
+		$this->listed  = array( self::profile( 'default', 'default', 0, true, array( 'billing', 'technical', 'sales', 'account' ) ) );
+		Profiles::fetch( new \Classifence\Api\Client( 'clf_live_fixture_key' ) );
+		update_option(
+			\Classifence\Connection::OPTION,
+			array(
+				'ok'         => true,
+				'checked_at' => time(),
+				'products'   => array(
+					'messages' => array(
+						'tier'  => 'free',
+						'quota' => 100,
+						'used'  => 1,
+					),
+				),
+			)
+		);
+		$html = $this->cloud_tab();
+		delete_option( \Classifence\Connection::OPTION );
+		$this->assertStringContainsString( 'Route each form with its own profile', $html );
+		$this->assertStringContainsString( 'Upgrade to use Custom profiles', $html );
+		$this->assertStringContainsString( \Classifence\Admin\Upgrade::BILLING_URL, $html );
+		$this->assertStringContainsString( 'Until then every form uses the Default profile', $html );
+		$this->assertStringNotContainsString( '[form_profile_map]', $html, 'No pickers without Custom profiles.' );
+		$this->assertStringNotContainsString( '<span class="cf-preview-form">Comments', $html, 'The example uses contact forms only.' );
 	}
 
 	public function test_saving_the_tab_keeps_only_what_is_valid() {

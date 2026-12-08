@@ -79,7 +79,7 @@ PHPCS's PHPCompatibilityWP checks this.
   salted hash) until the file exists; an unknown country is never blocked.
   `Log::record` adds the country to every stop it can. Keep the IP2Location
   credit on the Countries tab, the Dashboard card and in readme.txt.
-- `src/Stats/Visitors.php` (visitor insights, option `visitor_insights`, on by
+- `src/Stats/Visitors.php` (lead locations, called visitor insights in code: option `visitor_insights`, on by
   default): submissions let through with no reason (not allowlisted, not
   monitor mode, not tests) in comment, register and form areas, from public
   addresses, are looked up with `/v1/ip/lookup` at shutdown (after
@@ -88,7 +88,7 @@ PHPCS's PHPCompatibilityWP checks this.
   `visitor_region` ("CC|Region"), `visitor_city` ("CC|Region|City";
   `Stats::DB_VERSION` 2 widened `value` to 191). `quota_exceeded` pauses
   lookups until the 1st (`classifence_visitor_lookups_paused`) and counts
-  the country from the local file. Dashboard card "Your visitors" and its CSV
+  the country from the local file. Dashboard card "Where your leads come from" and its CSV
   (`classifence_visitors_csv`).
 - `src/Integrations/`: one class per form family on `Integration`
   (`check()` builds the Submission with the visitor's address, user and

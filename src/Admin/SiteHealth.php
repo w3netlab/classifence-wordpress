@@ -210,7 +210,7 @@ class SiteHealth {
 					'value' => (string) $this->options->get( 'country_mode' ) . ', ' . ( ( new CountryDb( CountryDb::default_dir() ) )->available() ? 'IP2Location LITE DB1 ' . ( new CountryDb( CountryDb::default_dir() ) )->release() : 'not downloaded' ) . ( empty( $country['error'] ) ? '' : ' (last check failed: ' . $country['error'] . ')' ),
 				),
 				'visitors'   => array(
-					'label' => __( 'Visitor insights', 'classifence' ),
+					'label' => __( 'Lead locations', 'classifence' ),
 					'value' => empty( $this->options->get( 'visitor_insights' ) ) ? 'off' : ( Visitors::paused_until( time() ) > 0 ? 'on, IP lookups paused until ' . gmdate( 'Y-m-d', Visitors::paused_until( time() ) ) : 'on' ),
 				),
 				'turnstile'  => array(
