@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.13.1
+Stable tag: 0.13.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -155,6 +155,9 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.13.2 =
+* Deleting the plugin from the Plugins screen works again: in 0.13.0 and 0.13.1 its uninstall step still loaded a file that 0.13.0 had removed, and stopped with an error.
 
 = 0.13.1 =
 * The monthly check for a new country database now asks Classifence for the file's details instead of sending a HEAD request, which the service's proxy turned into a full download: a check no longer uses one of the key's few downloads a day, and the first download no longer fails with "Too many downloads with this key today".

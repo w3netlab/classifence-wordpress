@@ -2,20 +2,16 @@
 /**
  * Runs when the plugin is deleted from the Plugins screen.
  *
+ * The plugin's main file is not loaded here, so the class loader is: a list
+ * of files went stale once (0.13.0 deleted one it named, and deleting the
+ * plugin failed).
+ *
  * @package Classifence
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-require_once __DIR__ . '/src/Options.php';
-require_once __DIR__ . '/src/Connection.php';
-require_once __DIR__ . '/src/Plugin.php';
-require_once __DIR__ . '/src/Log/Log.php';
-require_once __DIR__ . '/src/Net/IpRange.php';
-require_once __DIR__ . '/src/Country/CountryDb.php';
-require_once __DIR__ . '/src/Country/Builder.php';
-require_once __DIR__ . '/src/Country/Updater.php';
-require_once __DIR__ . '/src/Uninstaller.php';
+require_once __DIR__ . '/src/autoload.php';
 
 if ( is_multisite() ) {
 	foreach ( get_sites( array( 'fields' => 'ids' ) ) as $classifence_site_id ) {
