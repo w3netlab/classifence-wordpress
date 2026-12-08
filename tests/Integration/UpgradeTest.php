@@ -199,10 +199,31 @@ class UpgradeTest extends TestCase {
 		$this->assertStringNotContainsString( 'Need more?', $forms, 'The panel is on the Connection tab only.' );
 	}
 
+	public function test_the_connection_tab_shows_the_key_state_and_meters() {
+		$html = $this->settings_tab( 'connection' );
+		$this->assertStringContainsString( '<span class="cf-badge cf-badge-muted">No key</span>', $html );
+		$this->assertStringContainsString( 'Save and test', $html );
+		$this->assertStringContainsString( 'Keep the key out of the database', $html );
+		$this->assertStringNotContainsString( 'This month', $html, 'No usage without a key.' );
+
+		$this->on_plan( 'free', 85 );
+		$html = $this->settings_tab( 'connection' );
+		$this->assertStringContainsString( 'Connected · Free plan', $html );
+		$this->assertStringContainsString( 'Connected. Tested', $html );
+		$this->assertStringContainsString( 'This month', $html );
+		foreach ( array( 'Disposable email checks', 'IP lookups', 'AI analyses' ) as $tile ) {
+			$this->assertStringContainsString( $tile, $html, $tile );
+		}
+		$this->assertStringContainsString( '<strong>85</strong> of 100', $html );
+		$this->assertSame( 1, substr_count( $html, 'cf-usage-tile is-high' ), 'Only AI analyses is past 80%.' );
+		$this->assertLessThan( strpos( $html, 'Need more?' ), strpos( $html, 'This month' ), 'The panel comes after the meters.' );
+	}
+
 	public function test_a_paid_plan_sees_no_upgrade_prompts() {
 		$this->on_plan( 'pro' );
 		$html = $this->settings_tab( 'connection' );
 		$this->assertStringContainsString( 'Pro plan · connected', $html );
+		$this->assertStringContainsString( 'Connected · Pro plan', $html );
 		$this->assertStringNotContainsString( 'cf-upgrade', $html );
 		$this->assertStringNotContainsString( 'Need more?', $html );
 		$this->assertStringContainsString( 'Change your plan', $html );
@@ -223,6 +244,9 @@ class UpgradeTest extends TestCase {
 		);
 		$html = $this->settings_tab( 'connection' );
 		$this->assertStringContainsString( 'Key not working', $html );
+		$this->assertStringContainsString( '<span class="cf-badge cf-badge-danger">Key not working</span>', $html, 'The card says so too.' );
+		$this->assertStringContainsString( 'The key was refused.', $html );
+		$this->assertStringNotContainsString( 'This month', $html, 'No meters for a key that does not work.' );
 		$this->assertStringNotContainsString( 'cf-upgrade', $html );
 	}
 

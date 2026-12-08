@@ -646,7 +646,7 @@ class DashboardPage {
 	}
 
 	/**
-	 * Visitor insights: where the submissions let through came from, by
+	 * Lead locations (visitor insights): where the submissions let through came from, by
 	 * country, region and city (Stats\Visitors).
 	 *
 	 * @param array<string, string> $span  The span.
@@ -655,25 +655,25 @@ class DashboardPage {
 	 */
 	private function visitors_card( array $span, $range ) {
 		$places = self::visitor_places( $span['from'], $span['to'], 8 );
-		echo '<section class="classifence-card cf-card"><h2 class="cf-card-title">' . esc_html__( 'Your visitors', 'classifence' ) . '</h2>';
-		echo '<p class="cf-card-note">' . esc_html__( 'Comments, registrations and contact forms that the checks let through, by where they were sent from. No addresses are kept, only these counts.', 'classifence' ) . '</p>';
+		echo '<section class="classifence-card cf-card"><h2 class="cf-card-title">' . esc_html__( 'Where your leads come from', 'classifence' ) . '</h2>';
+		echo '<p class="cf-card-note">' . esc_html__( 'Contact forms, registrations and comments that passed the checks, by country, region and city. No addresses are kept, only these counts.', 'classifence' ) . '</p>';
 		$settings = admin_url( 'admin.php?page=classifence' );
 		if ( empty( $this->options->get( 'visitor_insights' ) ) ) {
 			printf(
 				'<p class="cf-empty">%1$s <a href="%2$s">%3$s</a></p>',
-				esc_html__( 'Visitor insights are off.', 'classifence' ),
+				esc_html__( 'Lead locations are off.', 'classifence' ),
 				esc_url( $settings ),
 				esc_html__( 'Turn them on in Settings.', 'classifence' )
 			);
 		} elseif ( '' === $this->options->api_key() ) {
 			printf(
 				'<p class="cf-empty">%1$s <a href="%2$s">%3$s</a></p>',
-				esc_html__( 'Visitor insights need a Classifence API key; a free one is enough.', 'classifence' ),
+				esc_html__( 'Lead locations need a Classifence API key; a free one is enough.', 'classifence' ),
 				esc_url( $settings ),
 				esc_html__( 'Add a key in Settings.', 'classifence' )
 			);
 		} elseif ( array() === $places['country'] ) {
-			echo '<p class="cf-empty">' . esc_html__( 'Nothing counted in this period yet. Visitors show here after they send a comment, a registration or a contact form.', 'classifence' ) . '</p>';
+			echo '<p class="cf-empty">' . esc_html__( 'Nothing counted in this period yet. Places show here after someone sends a contact form, a registration or a comment.', 'classifence' ) . '</p>';
 		} else {
 			echo '<div class="cf-visitors">';
 			foreach ( array(
@@ -700,14 +700,14 @@ class DashboardPage {
 				),
 				'classifence_visitors_csv'
 			);
-			printf( '<p><a class="cf-link" href="%1$s">%2$s</a></p>', esc_url( $csv ), esc_html__( 'Download visitors as CSV', 'classifence' ) );
+			printf( '<p><a class="cf-link" href="%1$s">%2$s</a></p>', esc_url( $csv ), esc_html__( 'Download lead locations as CSV', 'classifence' ) );
 		}//end if
 		$paused = Visitors::paused_until( time() );
 		if ( $paused > 0 ) {
 			echo '<p class="classifence-hint">' . esc_html(
 				sprintf(
 					/* translators: %s: a date. */
-					__( 'This month\'s IP lookups are used up, so until %s visitors are counted by country only, from the country database.', 'classifence' ),
+					__( 'This month\'s IP lookups are used up, so until %s leads are counted by country only, from the country database.', 'classifence' ),
 					date_i18n( get_option( 'date_format' ), $paused )
 				)
 			) . ' ' . Upgrade::link( Upgrade::PRICING_URL, __( 'Plans with more lookups', 'classifence' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
@@ -764,7 +764,7 @@ class DashboardPage {
 		$span = self::span( self::range() );
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="classifence-visitors-' . gmdate( 'Y-m-d' ) . '.csv"' );
+		header( 'Content-Disposition: attachment; filename="classifence-lead-locations-' . gmdate( 'Y-m-d' ) . '.csv"' );
 		$out = fopen( 'php://output', 'w' );
 		if ( false !== $out ) {
 			self::write_visitors_csv( $out, $span['from'], $span['to'] );

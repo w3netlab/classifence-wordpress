@@ -186,7 +186,7 @@ class VisitorsTest extends TestCase {
 		ob_start();
 		( new DashboardPage( Plugin::instance()->options() ) )->render();
 		$page = (string) ob_get_clean();
-		$this->assertStringContainsString( 'Your visitors', $page );
+		$this->assertStringContainsString( 'Where your leads come from', $page );
 		$this->assertStringContainsString( 'Mumbai, Maharashtra, India', $page );
 		$this->assertStringContainsString( 'IP2Location LITE', $page );
 	}

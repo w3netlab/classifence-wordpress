@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-08T15:53:09+00:00\n"
-"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 0.14.0\n"
+"POT-Creation-Date: 2026-12-08T16:53:57+00:00\n"
+"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 0.15.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -105,6 +105,7 @@ msgid "(opens in a new tab)"
 msgstr ""
 
 #: src/Admin/Chrome.php:180
+#: src/Admin/RoutingSettings.php:255
 msgid "Support"
 msgstr ""
 
@@ -113,10 +114,13 @@ msgid "Local protection · no key"
 msgstr ""
 
 #: src/Admin/Chrome.php:202
+#: src/Admin/SettingsPage.php:301
 msgid "Key not working"
 msgstr ""
 
+#. translators: %s: plan name, such as Free or Pro.
 #: src/Admin/Chrome.php:207
+#: src/Admin/SettingsPage.php:306
 msgid "Connected"
 msgstr ""
 
@@ -168,7 +172,7 @@ msgstr ""
 #: src/Admin/DashboardPage.php:469
 #: src/Admin/DashboardPage.php:515
 #: src/Admin/DashboardPage.php:521
-#: src/Admin/SettingsPage.php:402
+#: src/Admin/SettingsPage.php:462
 #: src/Admin/SiteHealth.php:193
 msgid "Monitor mode"
 msgstr ""
@@ -195,6 +199,7 @@ msgstr ""
 #. translators: 1: checks used, 2: monthly quota.
 #: src/Admin/Dashboard.php:106
 #: src/Admin/DashboardPage.php:887
+#: src/Admin/SettingsPage.php:391
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
@@ -309,9 +314,9 @@ msgstr[1] ""
 #: src/Admin/LogPage.php:92
 #: src/Admin/LogPage.php:585
 #: src/Admin/ProtectionTabs.php:746
-#: src/Admin/RoutingSettings.php:72
+#: src/Admin/RoutingSettings.php:73
 #: src/Admin/SettingsPage.php:139
-#: src/Admin/SettingsPage.php:624
+#: src/Admin/SettingsPage.php:684
 #: src/Admin/Setup.php:353
 #: src/Admin/Tester.php:429
 #: src/Admin/ToolsTab.php:183
@@ -450,7 +455,6 @@ msgstr ""
 #: src/Admin/DashboardPage.php:569
 #: src/Admin/DashboardPage.php:1050
 #: src/Admin/LogPage.php:227
-#: src/Admin/RoutingSettings.php:232
 msgid "Form"
 msgstr ""
 
@@ -485,15 +489,15 @@ msgid "Stopped submissions by weekday and hour."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:658
-msgid "Your visitors"
+msgid "Where your leads come from"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:659
-msgid "Comments, registrations and contact forms that the checks let through, by where they were sent from. No addresses are kept, only these counts."
+msgid "Contact forms, registrations and comments that passed the checks, by country, region and city. No addresses are kept, only these counts."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:664
-msgid "Visitor insights are off."
+msgid "Lead locations are off."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:666
@@ -501,7 +505,7 @@ msgid "Turn them on in Settings."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:671
-msgid "Visitor insights need a Classifence API key; a free one is enough."
+msgid "Lead locations need a Classifence API key; a free one is enough."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:673
@@ -509,7 +513,7 @@ msgid "Add a key in Settings."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:676
-msgid "Nothing counted in this period yet. Visitors show here after they send a comment, a registration or a contact form."
+msgid "Nothing counted in this period yet. Places show here after someone sends a contact form, a registration or a comment."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:680
@@ -532,13 +536,13 @@ msgid "Not known yet."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:703
-msgid "Download visitors as CSV"
+msgid "Download lead locations as CSV"
 msgstr ""
 
 #. translators: %s: a date.
 #: src/Admin/DashboardPage.php:710
 #, php-format
-msgid "This month's IP lookups are used up, so until %s visitors are counted by country only, from the country database."
+msgid "This month's IP lookups are used up, so until %s leads are counted by country only, from the country database."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:713
@@ -551,7 +555,6 @@ msgstr ""
 
 #: src/Admin/DashboardPage.php:718
 #: src/Admin/ProtectionTabs.php:461
-#: src/Admin/SettingsPage.php:326
 msgid "IP geolocation"
 msgstr ""
 
@@ -655,7 +658,7 @@ msgid "At this pace the quota runs out around %s."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:953
-#: src/Admin/RoutingSettings.php:201
+#: src/Admin/RoutingSettings.php:202
 #: src/Admin/Tester.php:299
 msgid "No team"
 msgstr ""
@@ -693,6 +696,7 @@ msgid "%1$s / %2$s"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:1005
+#: src/Admin/SettingsPage.php:374
 #: src/Reports/Summary.php:80
 msgid "AI analyses"
 msgstr ""
@@ -737,7 +741,7 @@ msgid "Seen in the statistics"
 msgstr ""
 
 #: src/Admin/FormsCatalog.php:100
-#: src/Admin/RoutingSettings.php:235
+#: src/Admin/RoutingSettings.php:239
 msgid "Every other form"
 msgstr ""
 
@@ -1573,120 +1577,173 @@ msgstr ""
 msgid "Test"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:59
+#: src/Admin/RoutingSettings.php:60
 msgid "Profiles fetched from Classifence."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:60
+#: src/Admin/RoutingSettings.php:61
 msgid "Classifence could not list your profiles. The reason is shown under Profiles and team addresses."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:61
+#: src/Admin/RoutingSettings.php:62
 msgid "Add a Classifence API key first (Settings, Connection)."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:103
+#: src/Admin/RoutingSettings.php:104
 msgid "Profiles and team addresses"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:111
+#: src/Admin/RoutingSettings.php:112
 msgid "Addresses are comma-separated. A team without addresses gets the form's own recipients. In a Custom profile, a team, No team or Urgent left empty uses the Default profile's of the same name, if set. Copies sent to the visitor are never changed."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:114
+#: src/Admin/RoutingSettings.php:115
 msgid "Profile for each form"
 msgstr ""
 
 #. translators: %s: time, such as 3 hours.
-#: src/Admin/RoutingSettings.php:129
+#: src/Admin/RoutingSettings.php:130
 #, php-format
 msgid "Profiles from your Classifence account, fetched %s ago."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:131
+#: src/Admin/RoutingSettings.php:132
 msgid "Fetch your profiles to route messages by your own teams. Until then, the Default profile's teams are shown."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:134
+#: src/Admin/RoutingSettings.php:135
 msgid "Fetch profiles"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:139
+#: src/Admin/RoutingSettings.php:140
 msgid "Classifence does not list profiles yet (the API needs an update). Routing uses the Default profile's teams meanwhile."
 msgstr ""
 
 #. translators: 1: a profile's name, 2: forms.
-#: src/Admin/RoutingSettings.php:162
+#: src/Admin/RoutingSettings.php:163
 #, php-format
 msgid "%1$s is no longer in your account or plan. These forms use the Default profile until you choose another below: %2$s."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:182
+#: src/Admin/RoutingSettings.php:183
 msgid "Your key's profile"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:185
+#: src/Admin/RoutingSettings.php:186
 msgid "Not in your plan"
 msgstr ""
 
 #. translators: %d: a version number.
-#: src/Admin/RoutingSettings.php:189
+#: src/Admin/RoutingSettings.php:190
 #, php-format
 msgid "version %d"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:198
+#: src/Admin/RoutingSettings.php:199
 msgid "Messages the AI could not place in a team."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:199
+#: src/Admin/RoutingSettings.php:200
 msgid "Also receives every urgent message, whatever its team."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:201
+#: src/Admin/RoutingSettings.php:202
 #: src/Admin/Tester.php:404
 #: src/Routing/Router.php:179
 msgid "Urgent"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:212
+#: src/Admin/RoutingSettings.php:213
 msgid "team@example.com"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:228
-msgid "Custom profiles (your business context, your own teams and questions) come with paid Messages plans. Until then every form uses the Default profile."
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:228
-msgid "See plans"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:232
-msgid "Profile"
-msgstr ""
-
 #. translators: %s: a profile's name.
-#: src/Admin/RoutingSettings.php:234
+#: src/Admin/RoutingSettings.php:238
 #, php-format
 msgid "Your key's profile (%s)"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:237
+#: src/Admin/RoutingSettings.php:241
 msgid "As every other form"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:240
+#: src/Admin/RoutingSettings.php:244
 msgid "Comments and registration use the profile for disposable email and spam detection only; smart routing is for contact forms."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:269
+#: src/Admin/RoutingSettings.php:255
+msgid "Sales"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:255
+msgid "Partners"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:267
+msgid "Quote request"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:271
+msgid "Help desk"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:277
+msgid "Route each form with its own profile"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:277
+msgid "Paid plans"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:278
+msgid "A Custom profile describes your business, your own teams and the questions that matter to you. Give each form its own, so quote requests reach sales and help requests reach support, each tagged the way your teams work."
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:279
+msgid "Example"
+msgstr ""
+
+#. translators: %s: an example profile name, such as Sales.
+#: src/Admin/RoutingSettings.php:287
+#, php-format
+msgid "%s profile"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:292
+msgid "Until then every form uses the Default profile, with the teams above."
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:294
+msgid "Upgrade to use Custom profiles"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:294
+#: src/Admin/Upgrade.php:148
+msgid "Compare plans"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:295
+msgid "See plans"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:325
+msgid "Any form not listed here"
+msgstr ""
+
+#: src/Admin/RoutingSettings.php:331
 msgid "(not in your plan)"
 msgstr ""
 
 #. translators: %s: a profile's name.
-#: src/Admin/RoutingSettings.php:274
+#: src/Admin/RoutingSettings.php:336
 #, php-format
 msgid "%s (deleted: using Default)"
+msgstr ""
+
+#. translators: %s: team names, such as "Billing, Technical, Sales".
+#: src/Admin/RoutingSettings.php:344
+#, php-format
+msgid "Teams: %s"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:120
@@ -1733,15 +1790,11 @@ msgstr ""
 msgid "Connection tested. The result is below."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:218
+#: src/Admin/SettingsPage.php:221
 msgid "Classifence API key"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:219
-msgid "Turnstile, bot traps, rate limits, login protection and your own block lists work without a key. A free Classifence key adds country rules (the country database comes through it), disposable email detection, AI spam detection and visitor insights; paid plans add more checks a month and Custom profiles."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:223
+#: src/Admin/SettingsPage.php:224
 #: src/Admin/Setup.php:216
 msgid "Create a free account"
 msgstr ""
@@ -1750,275 +1803,292 @@ msgstr ""
 msgid "Your API keys"
 msgstr ""
 
+#: src/Admin/SettingsPage.php:227
+msgid "Turnstile, bot traps, rate limits, login protection and your own block lists work without a key. A free Classifence key adds country rules (the country database comes through it), disposable email detection, AI spam detection and lead locations; paid plans add more checks a month and Custom profiles."
+msgstr ""
+
 #. translators: %s: the masked API key.
-#: src/Admin/SettingsPage.php:231
+#: src/Admin/SettingsPage.php:232
 #, php-format
 msgid "The key is set in wp-config.php: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:238
+#: src/Admin/SettingsPage.php:239
 #: src/Admin/Setup.php:211
 #: src/Admin/SiteHealth.php:181
 msgid "API key"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:243
+#: src/Admin/SettingsPage.php:245
 msgid "Save and test"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:243
+#: src/Admin/SettingsPage.php:245
 msgid "Replace the key"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:252
+#: src/Admin/SettingsPage.php:254
 msgid "Test connection"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:258
+#: src/Admin/SettingsPage.php:260
 msgid "Remove the key"
 msgstr ""
 
+#: src/Admin/SettingsPage.php:269
+msgid "Keep the key out of the database"
+msgstr ""
+
 #. translators: %s: a line of PHP to add to wp-config.php.
-#: src/Admin/SettingsPage.php:268
+#: src/Admin/SettingsPage.php:271
 #, php-format
 msgid "To keep the key out of the database, add it to wp-config.php instead: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:288
-msgid "A problem while checking visitors:"
+#: src/Admin/SettingsPage.php:295
+msgid "No key"
 msgstr ""
 
-#. translators: %s: how long ago, such as "5 minutes".
-#: src/Admin/SettingsPage.php:293
+#: src/Admin/SettingsPage.php:298
+msgid "Not tested yet"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:306
 #, php-format
-msgid "(%s ago; visitors were let through.)"
+msgid "Connected · %s plan"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:301
+#: src/Admin/SettingsPage.php:319
 msgid "Not tested yet."
 msgstr ""
 
 #. translators: %s: how long ago, such as "5 minutes".
-#: src/Admin/SettingsPage.php:306
+#: src/Admin/SettingsPage.php:322
 #, php-format
 msgid "Tested %s ago."
 msgstr ""
 
+#: src/Admin/SettingsPage.php:323
+msgid "Connected."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:337
+msgid "A problem while checking visitors:"
+msgstr ""
+
+#. translators: %s: how long ago, such as "5 minutes".
+#: src/Admin/SettingsPage.php:342
+#, php-format
+msgid "(%s ago; visitors were let through.)"
+msgstr ""
+
 #. translators: %s: the API's request ID.
-#: src/Admin/SettingsPage.php:316
+#: src/Admin/SettingsPage.php:356
 #, php-format
 msgid "Request ID for support: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:325
-msgid "Email (disposable detection)"
+#: src/Admin/SettingsPage.php:372
+#: src/Reports/Summary.php:80
+msgid "Disposable email checks"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:327
-msgid "Messages (AI spam detection)"
+#: src/Admin/SettingsPage.php:373
+msgid "IP lookups"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:329
-msgid "Connected."
+#: src/Admin/SettingsPage.php:376
+msgid "This month"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:330
-msgid "Product"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:330
-msgid "Plan"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:330
-msgid "Used this month"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:330
-msgid "Monthly quota"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:339
-msgid "No cap"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:345
+#: src/Admin/SettingsPage.php:379
 msgid "Change your plan"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:360
+#: src/Admin/SettingsPage.php:389
+#, php-format
+msgid "%s used, no cap"
+msgstr ""
+
+#. translators: %s: a date.
+#: src/Admin/SettingsPage.php:404
+#, php-format
+msgid "Counts start again on %s."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:420
 msgid "The key was refused. Check that it is copied whole and not revoked, in your Classifence account."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:362
+#: src/Admin/SettingsPage.php:422
 msgid "Classifence could not be reached from this site. Your site stays protected by its local rules; try again in a few minutes, and check that the server may make outgoing HTTPS requests."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:364
+#: src/Admin/SettingsPage.php:424
 msgid "Too many requests for a moment. Try again in a minute."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:366
+#: src/Admin/SettingsPage.php:426
 msgid "No API key is set."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:368
+#: src/Admin/SettingsPage.php:428
 msgid "This month's quota is used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:370
+#: src/Admin/SettingsPage.php:430
 msgid "A check switched on here is not in your plan (or the chosen Custom profile needs a paid Messages plan). Switch it off on the AI & email tab, or upgrade."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:372
+#: src/Admin/SettingsPage.php:432
 msgid "A Custom profile named on the AI & email tab does not exist in your Classifence account. Check its spelling."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:374
+#: src/Admin/SettingsPage.php:434
 msgid "The chosen Custom profile needs a paid Messages plan, so the Default profile was used."
 msgstr ""
 
 #. translators: 1: error code, 2: the API's message.
-#: src/Admin/SettingsPage.php:378
+#: src/Admin/SettingsPage.php:438
 #, php-format
 msgid "Classifence answered with an error (%1$s). %2$s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:407
+#: src/Admin/SettingsPage.php:467
 msgid "Log what would be stopped, but stop nothing"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:409
+#: src/Admin/SettingsPage.php:469
 msgid "Try new rules safely: for a week, see in the log what they would have blocked, then turn this off."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:413
+#: src/Admin/SettingsPage.php:473
 #: src/Admin/SiteHealth.php:197
 msgid "Visitor addresses"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:415
+#: src/Admin/SettingsPage.php:475
 msgid "Visitors reach this server directly"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:415
+#: src/Admin/SettingsPage.php:475
 msgid "The usual case without a CDN or proxy in front of the site."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:416
+#: src/Admin/SettingsPage.php:476
 msgid "Behind Cloudflare"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:416
+#: src/Admin/SettingsPage.php:476
 msgid "The visitor's address comes from Cloudflare, and only when the request really came through Cloudflare."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:417
+#: src/Admin/SettingsPage.php:477
 msgid "Behind another proxy or load balancer"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:417
+#: src/Admin/SettingsPage.php:477
 msgid "The visitor's address comes from a header, and only when the request came from one of your proxies."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:432
+#: src/Admin/SettingsPage.php:492
 msgid "Header with the visitor's address (for another proxy)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:438
+#: src/Admin/SettingsPage.php:498
 msgid "Your proxies' addresses or networks, one per line (for another proxy)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:444
+#: src/Admin/SettingsPage.php:504
 msgid "This request came with a Cloudflare header: if the site is behind Cloudflare, choose \"Behind Cloudflare\", or every visitor will seem to share a few Cloudflare addresses."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:446
+#: src/Admin/SettingsPage.php:506
 msgid "This request came with a proxy header: if the site is behind a proxy or load balancer, set it up above."
 msgstr ""
 
 #. translators: %s: an IP address.
-#: src/Admin/SettingsPage.php:453
+#: src/Admin/SettingsPage.php:513
 #, php-format
 msgid "Your address, as Classifence sees it now: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:454
+#: src/Admin/SettingsPage.php:514
 msgid "unknown"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:461
+#: src/Admin/SettingsPage.php:521
 msgid "Keep the log for"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:468
+#: src/Admin/SettingsPage.php:528
 msgid "days"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:470
+#: src/Admin/SettingsPage.php:530
 msgid "The log holds email addresses, IP addresses and message excerpts: keep it only as long as you need it."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:473
+#: src/Admin/SettingsPage.php:533
 msgid "Keep statistics for"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:478
+#: src/Admin/SettingsPage.php:538
 msgid "months"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:480
+#: src/Admin/SettingsPage.php:540
 msgid "Daily counts for the Dashboard: how many submissions each form had and what happened to them. No email addresses, IP addresses or messages."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:483
+#: src/Admin/SettingsPage.php:543
 #: src/Admin/SiteHealth.php:213
-msgid "Visitor insights"
+msgid "Lead locations"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:488
-msgid "Count where your real visitors are, by country, region and city"
+#: src/Admin/SettingsPage.php:548
+msgid "Count where your leads come from, by country, region and city"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:490
-msgid "For each comment, registration or contact form that the checks let through, the visitor's IP address is looked up once a day with Classifence (one IP lookup from your plan) and only the place is counted, for the Dashboard. Needs an API key. When the month's IP lookups run out, visitors are counted by country only, from the country database."
+#: src/Admin/SettingsPage.php:550
+msgid "For each contact form, registration or comment that the checks let through, the sender's IP address is looked up once a day with Classifence (one IP lookup from your plan) and only the place is counted, for the Dashboard's \"Where your leads come from\". Needs an API key. When the month's IP lookups run out, leads are counted by country only, from the country database."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:494
+#: src/Admin/SettingsPage.php:554
 #: src/Admin/Setup.php:241
 msgid "Emails"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:499
+#: src/Admin/SettingsPage.php:559
 msgid "Weekly report: what was stopped, by reason, and this month's use of your plan"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:505
+#: src/Admin/SettingsPage.php:565
 msgid "Attack alert: email me when more than"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:507
+#: src/Admin/SettingsPage.php:567
 msgid "Submissions stopped in an hour"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:508
+#: src/Admin/SettingsPage.php:568
 msgid "submissions are stopped in an hour"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:512
+#: src/Admin/SettingsPage.php:572
 #: src/Admin/Setup.php:257
 msgid "Send them to"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:517
+#: src/Admin/SettingsPage.php:577
 msgid "Leave the address empty for the site's admin email. Attack alerts come at most once every 6 hours and hold no visitor's email, address or message."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:521
+#: src/Admin/SettingsPage.php:581
 msgid "When the plugin is deleted"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:586
 msgid "Also delete its settings, API key and log"
 msgstr ""
 
@@ -2494,7 +2564,7 @@ msgid "Upgrade"
 msgstr ""
 
 #: src/Admin/Upgrade.php:135
-msgid "More checks every month: AI spam analyses, disposable email checks and visitor lookups."
+msgid "More checks every month: AI spam analyses, disposable email checks and IP lookups."
 msgstr ""
 
 #: src/Admin/Upgrade.php:136
@@ -2515,10 +2585,6 @@ msgstr ""
 
 #: src/Admin/Upgrade.php:142
 msgid "The free plan covers most small sites, and everything that runs on your site stays free. When your forms get busier, a paid plan adds:"
-msgstr ""
-
-#: src/Admin/Upgrade.php:148
-msgid "Compare plans"
 msgstr ""
 
 #: src/Log/Reasons.php:25
@@ -2941,10 +3007,6 @@ msgstr ""
 
 #: src/Reports/ProfileNotice.php:134
 msgid "Classifence sends this once for each profile that goes missing, to the address set in Settings, General."
-msgstr ""
-
-#: src/Reports/Summary.php:80
-msgid "Disposable email checks"
 msgstr ""
 
 #. translators: 1: site name, 2: number of submissions.

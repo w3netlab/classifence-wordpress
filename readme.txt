@@ -4,7 +4,7 @@ Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.14.0
+Stable tag: 0.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,7 +29,7 @@ Checks that use Classifence run in one quick request per submission, and only af
 
 = Understand visitors =
 
-* **Visitor insights** count where the people who comment, register and write to you are, by country, region and city, with a CSV download. Only the place is counted; no address is kept.
+* **Lead locations** count where the people who write to you, register and comment come from, by country, region and city, with a CSV download. Only the place is counted; no address is kept.
 * **The Dashboard** shows what was checked and stopped, when attacks come, which forms they hit and where they come from, with a protection checklist. Its numbers hold no personal data and stay on your site.
 * **The activity log** shows every stopped submission and why, with its country, filters, search and CSV export. Open an entry to see what its reason means, and fix a mistake in one click: always allow that email or address, or block a spammer's domain.
 
@@ -43,7 +43,7 @@ Checks that use Classifence run in one quick request per submission, and only af
 
 Everything that runs on your site is free: Turnstile, traps, rate limits, login protection, your own lists, monitor mode, the Dashboard and the activity log.
 
-A free Classifence key adds country rules, disposable email detection, AI spam detection, visitor insights and smart routing, with monthly allowances that suit most small sites.
+A free Classifence key adds country rules, disposable email detection, AI spam detection, lead locations and smart routing, with monthly allowances that suit most small sites.
 
 Paid plans add more checks a month, longer messages and Custom profiles. Plans are listed at https://classifence.com/pricing. There are no licence keys and no locked features in the plugin: a plan only changes what the Classifence service does for your key.
 
@@ -81,14 +81,14 @@ This plugin connects to the Classifence API (https://api.classifence.com), run b
 
 * The country database: when you save a key, and once a month after, the plugin asks the API (with the key only) whether there is a new release of IP2Location LITE DB1, and downloads it (about 2 MB) when there is. It is kept in wp-content/uploads/classifence with its licence, and country lookups then happen on your site. Nothing about your site's visitors is sent.
 * While that database is not downloaded yet, a visitor's IP address is sent to the API to find their country, for the country rule; the answer is remembered on the site for a day, under a salted hash of the address.
-* Visitor insights (on by default with a key; Classifence → General): for a comment, registration or contact form that the checks let through, the visitor's IP address is sent to the API to find its country, region and city, at most once a day per address, after the page is sent. Only the place is counted on your site; the address is not stored. Login and lost password forms are never looked up.
+* Lead locations (on by default with a key; Classifence → General): for a comment, registration or contact form that the checks let through, the visitor's IP address is sent to the API to find its country, region and city, at most once a day per address, after the page is sent. Only the place is counted on your site; the address is not stored. Login and lost password forms are never looked up.
 
 Classifence terms: https://classifence.com/terms
 Classifence privacy policy: https://classifence.com/privacy
 
 **IP2Location LITE (country database and places)**
 
-The country database and the places of visitor insights come from IP2Location LITE, through the Classifence API: the plugin never connects to IP2Location itself. This site or product uses the IP2Location LITE database for IP geolocation (https://www.ip2location.com), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+The country database and the places of lead locations come from IP2Location LITE, through the Classifence API: the plugin never connects to IP2Location itself. This site or product uses the IP2Location LITE database for IP geolocation (https://www.ip2location.com), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 
 **Cloudflare Turnstile**
 
@@ -102,13 +102,13 @@ Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
 1. In Plugins → Add New, search for "Classifence", then install and activate it. Or upload the plugin's folder to `/wp-content/plugins/`.
 2. Open Classifence → Forms and choose what to protect. Comments, login, registration and the contact form plugins you use are on by default.
 3. Optional: turn on monitor mode in Classifence → General for a few days, and read the activity log to see what would have been stopped.
-4. Optional: add a free Classifence API key in Classifence → Connection for country rules, disposable email detection, AI spam detection, visitor insights and smart routing.
+4. Optional: add a free Classifence API key in Classifence → Connection for country rules, disposable email detection, AI spam detection, lead locations and smart routing.
 
 == Frequently Asked Questions ==
 
 = Do I need a Classifence account? =
 
-No. Local protection works without one. A free account adds country rules, disposable email detection, AI spam detection, visitor insights and smart routing; paid plans add more checks a month and Custom profiles.
+No. Local protection works without one. A free account adds country rules, disposable email detection, AI spam detection, lead locations and smart routing; paid plans add more checks a month and Custom profiles.
 
 = Where do I put the API key? =
 
@@ -134,7 +134,7 @@ Choose that in Classifence → General, so the plugin sees each visitor's real a
 
 Yes, with a Classifence API key (a free one is enough: the country database comes through it). In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
 
-= Where do visitor insights come from, and what do they cost? =
+= Where do lead locations come from, and what do they cost? =
 
 For each comment, registration or contact form that the checks let through, Classifence looks up the visitor's IP address once a day (one IP lookup from your plan; the free plan has 500 a month) and the Dashboard counts only the country, region and city. Logins, allowlisted people and stopped submissions are not counted. When the month's lookups run out, visitors are counted by country only, from the country database on your site, until the 1st. Turn insights off in Classifence → General.
 
@@ -148,7 +148,7 @@ Not permanently. An address that sends too many submissions is paused for 10 min
 
 = Will it slow my site down? =
 
-No. Nothing runs while pages load except Turnstile's script on the forms where you turn it on. Checks run only when a form is sent, the local ones first; the one request to Classifence, if you use it, is made only after those pass. Country lookups happen on your site, and visitor insights look places up after the page is sent.
+No. Nothing runs while pages load except Turnstile's script on the forms where you turn it on. Checks run only when a form is sent, the local ones first; the one request to Classifence, if you use it, is made only after those pass. Country lookups happen on your site, and lead locations look places up after the page is sent.
 
 = Something was stopped by mistake. What do I do? =
 
@@ -183,6 +183,12 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.15.0 =
+* Settings → Connection is redesigned: the key card shows its state beside the title (no key, connected with the plan, or not working), the key and its buttons sit in one row, and the wp-config.php tip folds away. This month's use is shown as three meters, which turn amber from 80%. On the free plan, the "Need more?" panel now stands out.
+* AI and email → Profile for each form is redesigned: one row per form with its plugin, the profile to choose and that profile's teams, with "Every other form" first. Without Custom profiles, a short preview shows what they do with your own contact forms, and how to get them.
+* "Your visitors" is now "Where your leads come from", and the setting "Visitor insights" is now "Lead locations": they count contact forms, registrations and comments that passed the checks, not every visitor.
+* Checked with WordPress 7.2.
 
 = 0.14.0 =
 * New name: Classifence – AI-Powered Spam Protection & Lead Intelligence. The description now says what the plugin does in three parts: stop spam, understand visitors, route leads.

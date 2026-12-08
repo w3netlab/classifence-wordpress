@@ -132,19 +132,19 @@ class Upgrade {
 	 */
 	public static function panel() {
 		$items = array(
-			__( 'More checks every month: AI spam analyses, disposable email checks and visitor lookups.', 'classifence' ),
+			__( 'More checks every month: AI spam analyses, disposable email checks and IP lookups.', 'classifence' ),
 			__( 'Longer messages, analysed in full.', 'classifence' ),
 			__( 'Custom profiles: your business context and your own teams and questions, so smart routing fits how you work.', 'classifence' ),
 			__( 'Higher rate limits for busy forms.', 'classifence' ),
 		);
-		$html  = '<div class="classifence-card cf-upgrade-panel">';
+		$html  = '<div class="classifence-card cf-upgrade-panel"><div class="cf-upgrade-copy">';
 		$html .= '<h2>' . esc_html__( 'Need more?', 'classifence' ) . '</h2>';
 		$html .= '<p>' . esc_html__( 'The free plan covers most small sites, and everything that runs on your site stays free. When your forms get busier, a paid plan adds:', 'classifence' ) . '</p>';
 		$html .= '<ul class="cf-upgrade-list">';
 		foreach ( $items as $item ) {
 			$html .= '<li>' . esc_html( $item ) . '</li>';
 		}
-		$html .= '</ul>';
+		$html .= '</ul></div>';
 		$html .= '<p class="cf-upgrade-actions">' . self::link( self::BILLING_URL, __( 'Upgrade', 'classifence' ), 'button button-primary' ) . ' ' . self::link( self::PRICING_URL, __( 'Compare plans', 'classifence' ), 'button' ) . '</p>';
 		$html .= '</div>';
 		return $html;
