@@ -58,9 +58,12 @@ PHPCS's PHPCompatibilityWP checks this.
 - `src/Country/` (W2, 0.13.0): IP2Location LITE DB1 (`IP2LOCATION-LITE-DB1.IPV6.BIN`,
   about 12 MB, with its CC BY-SA licence) in uploads/classifence. The plugin
   never contacts IP2Location (the download token is ours): `Updater` asks
-  classifence-api's `GET /v1/ip/country-database` with the site's key, a HEAD
-  once a month (free; Firebase in front of the API drops If-None-Match) and a
-  GET only when the ETag (the zip's SHA-256) differs; it checks the hash,
+  classifence-api with the site's key: `GET /v1/ip/country-database/info`
+  once a month (free) and a GET of `/v1/ip/country-database` only when its
+  `sha256` differs from the copy's. Never a HEAD or If-None-Match: Firebase in
+  front of the API drops If-None-Match and turns a HEAD into a full GET that
+  counts against the 3-a-day download limit (it used up 0.13.0's first live
+  download, 2026-12-08). It checks the hash against the download's ETag,
   unzips (ZipArchive, else WordPress's `unzip_file`), stages in `.new`,
   checks known answers, then swaps the files in. Fetched when a key is saved,
   on activation/upgrade (which also deletes 0.12's DB-IP files,

@@ -37,6 +37,8 @@ class VisitorsTest extends TestCase {
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', Log::table() ) );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s', $wpdb->options, '%' . $wpdb->esc_like( Visitors::CACHE_PREFIX ) . '%' ) );
 		// phpcs:enable
+		// The rows are gone; so must be any copy of them in the object cache.
+		wp_cache_flush();
 		delete_option( Visitors::PAUSE_OPTION );
 		Visitors::reset();
 		update_option( Options::KEY_OPTION, self::KEY, false );

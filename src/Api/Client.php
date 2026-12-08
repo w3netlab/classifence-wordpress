@@ -136,14 +136,15 @@ class Client {
 	}
 
 	/**
-	 * HEAD /v1/ip/country-database: the current country database's ETag (its
-	 * SHA-256) and release, without the file. Free, and how a new file is
-	 * noticed: the proxy in front of the API drops If-None-Match.
+	 * GET /v1/ip/country-database/info: the current country database's
+	 * release, SHA-256 and size, without the file. Free, and how a new file is
+	 * noticed. (A HEAD of the file is not: the proxy in front of the API turns
+	 * it into a full download, which counts against the limit.)
 	 *
-	 * @return array{status: int, etag: string, release: string, error: string}
+	 * @return Response
 	 */
-	public function country_database_head() {
-		return $this->file_request( 'HEAD', array( 'timeout' => self::ADMIN_TIMEOUT ) );
+	public function country_database_info() {
+		return $this->request( 'GET', '/v1/ip/country-database/info', null, self::ADMIN_TIMEOUT );
 	}
 
 	/**
@@ -154,25 +155,6 @@ class Client {
 	 * @return array{status: int, etag: string, release: string, error: string}
 	 */
 	public function country_database_download( $filename ) {
-		return $this->file_request(
-			'GET',
-			array(
-				'timeout'             => 120,
-				'stream'              => true,
-				'filename'            => (string) $filename,
-				'limit_response_size' => self::COUNTRY_DATABASE_MAX_BYTES,
-			)
-		);
-	}
-
-	/**
-	 * The country database at /v1/ip/country-database, by HEAD or GET.
-	 *
-	 * @param string               $method HEAD or GET.
-	 * @param array<string, mixed> $args   More wp_remote_request() arguments.
-	 * @return array{status: int, etag: string, release: string, error: string}
-	 */
-	private function file_request( $method, array $args ) {
 		$out = array(
 			'status'  => 0,
 			'etag'    => '',
@@ -185,33 +167,32 @@ class Client {
 		}
 		$raw = wp_remote_request(
 			$this->base_url . '/v1/ip/country-database',
-			array_merge(
-				array(
-					'method'      => $method,
-					'redirection' => 0,
-					'user-agent'  => 'Classifence-WordPress/' . CLASSIFENCE_VERSION,
-					'headers'     => array( 'Authorization' => 'Bearer ' . $this->key ),
-				),
-				$args
+			array(
+				'method'              => 'GET',
+				'timeout'             => 120,
+				'redirection'         => 0,
+				'user-agent'          => 'Classifence-WordPress/' . CLASSIFENCE_VERSION,
+				'headers'             => array( 'Authorization' => 'Bearer ' . $this->key ),
+				'stream'              => true,
+				'filename'            => (string) $filename,
+				'limit_response_size' => self::COUNTRY_DATABASE_MAX_BYTES,
 			)
 		);
 		if ( is_wp_error( $raw ) ) {
 			$out['error'] = 'unavailable';
 			return $out;
 		}
-		$out['status']  = (int) wp_remote_retrieve_response_code( $raw );
-		$out['etag']    = strtolower( trim( self::header( $raw, 'etag' ), "\" \t" ) );
-		$out['release'] = self::header( $raw, 'x-data-release' );
+		$out['status'] = (int) wp_remote_retrieve_response_code( $raw );
 		if ( 200 !== $out['status'] ) {
-			// The error code is in the JSON body of a GET; a HEAD has only the status.
-			$body           = 'HEAD' === $method || ! empty( $args['stream'] ) ? '' : (string) wp_remote_retrieve_body( $raw );
-			$data           = json_decode( $body, true );
-			$code           = is_array( $data ) && isset( $data['error']['code'] ) && is_string( $data['error']['code'] ) ? $data['error']['code'] : '';
-			$out['error']   = '' !== $code ? $code : 'http_' . $out['status'];
-			$out['etag']    = preg_match( '/^[0-9a-f]{64}$/', $out['etag'] ) ? $out['etag'] : '';
-			$out['release'] = '';
+			// The error's JSON was streamed into the file.
+			$body         = is_readable( (string) $filename ) ? (string) file_get_contents( (string) $filename, false, null, 0, 4096 ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- the local temporary file the answer was written to.
+			$data         = json_decode( $body, true );
+			$code         = is_array( $data ) && isset( $data['error']['code'] ) && is_string( $data['error']['code'] ) ? $data['error']['code'] : '';
+			$out['error'] = '' !== $code ? $code : 'http_' . $out['status'];
 			return $out;
 		}
+		$out['etag']    = strtolower( trim( self::header( $raw, 'etag' ), "\" \t" ) );
+		$out['release'] = self::header( $raw, 'x-data-release' );
 		if ( ! preg_match( '/^[0-9a-f]{64}$/', $out['etag'] ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $out['release'] ) ) {
 			$out['error'] = 'bad_headers';
 		}
