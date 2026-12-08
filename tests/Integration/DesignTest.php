@@ -85,7 +85,7 @@ class DesignTest extends TestCase {
 		$this->assertStringContainsString( 'tab=turnstile', $html );
 		$this->assertStringContainsString( 'wp-header-end', $html );
 		$this->assertStringContainsString( 'Local protection · no key', $html );
-		$this->assertStringContainsString( 'linearGradient', $html, 'The logo survives wp_kses.' );
+		$this->assertStringContainsStringIgnoringCase( 'linearGradient', $html, 'The logo survives wp_kses (WordPress 7.2 lowercases SVG tag names; browsers restore them).' );
 		$this->assertStringContainsString( 'https://app.classifence.com/', $html );
 	}
 

@@ -225,7 +225,7 @@ class RoutingSettings {
 	 */
 	private function forms_table( array $profiles, array $map, $custom ) {
 		if ( ! $custom ) {
-			echo '<p class="description">' . esc_html__( 'Custom profiles (your business context, your own teams and questions) come with paid Messages plans. Until then every form uses the Default profile.', 'classifence' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Custom profiles (your business context, your own teams and questions) come with paid Messages plans. Until then every form uses the Default profile.', 'classifence' ) . ' ' . Upgrade::link( Upgrade::PRICING_URL, __( 'See plans', 'classifence' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 			return;
 		}
 		$key_profile = Profiles::key_profile();

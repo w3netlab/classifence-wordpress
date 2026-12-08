@@ -710,7 +710,7 @@ class DashboardPage {
 					__( 'This month\'s IP lookups are used up, so until %s visitors are counted by country only, from the country database.', 'classifence' ),
 					date_i18n( get_option( 'date_format' ), $paused )
 				)
-			) . '</p>';
+			) . ' ' . Upgrade::link( Upgrade::PRICING_URL, __( 'Plans with more lookups', 'classifence' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 		}
 		printf(
 			'<p class="description">%1$s <a href="https://www.ip2location.com" target="_blank" rel="noopener noreferrer">%2$s</a>.</p>',
@@ -897,6 +897,9 @@ class DashboardPage {
 			if ( '' !== $pace ) {
 				echo '<p class="cf-pace">' . esc_html( $pace ) . '</p>';
 			}
+		}
+		if ( Upgrade::near_limit( $usage ) ) {
+			echo '<p>' . Upgrade::link( Upgrade::BILLING_URL, __( 'Upgrade for more checks', 'classifence' ), 'button button-primary' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 		}
 		$status = Connection::status();
 		if ( isset( $status['checked_at'] ) ) {

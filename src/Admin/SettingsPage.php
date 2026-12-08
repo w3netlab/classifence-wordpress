@@ -270,6 +270,9 @@ class SettingsPage {
 			) . '</p>';
 		}
 		echo '</div>';
+		if ( 'none' !== $source && Upgrade::is_free( Connection::status() ) ) {
+			echo Upgrade::panel(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::panel().
+		}
 	}
 
 	/**
@@ -337,11 +340,10 @@ class SettingsPage {
 			);
 		}
 		echo '</tbody></table>';
-		printf(
-			'<p><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a></p>',
-			esc_url( 'https://app.classifence.com/billing' ),
-			esc_html__( 'Change your plan', 'classifence' )
-		);
+		// The free plan gets the "Need more?" panel below the card instead.
+		if ( ! Upgrade::is_free( $status ) ) {
+			echo '<p>' . Upgrade::link( Upgrade::BILLING_URL, __( 'Change your plan', 'classifence' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+		}
 		echo '</div>';
 	}
 

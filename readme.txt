@@ -1,30 +1,58 @@
-=== Classifence – AI Anti-Spam & Fake Sign-up Protection ===
+=== Classifence – AI-Powered Spam Protection & Lead Intelligence ===
 Contributors: w3netlab
-Tags: spam, anti-spam, contact form, contact form 7, country blocking
+Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.13.2
+Stable tag: 0.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Protects your comments, login, registration and contact forms from spam and fake accounts, using local rules and AI spam detection.
+Stop spam, fake sign-ups and disposable emails. Understand your visitors and route every lead to the right team with AI.
 
 == Description ==
 
-Classifence protects your site's forms in two layers.
+**Stop Spam. Understand Visitors. Route Leads Intelligently.**
 
-**On your site, with no account needed:** Cloudflare Turnstile, rate limits, login protection, hidden traps for bots, and your own lists of blocked domains, words and addresses.
+Protect your WordPress website from spam, disposable email addresses and unwanted inquiries with Classifence.
 
-**With a free Classifence key:** country rules, from a country database kept on your site (IP2Location LITE, refreshed monthly through Classifence, so country checks never wait on a request); disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota; and visitor insights, which count where the people who comment, register and write to you are, by country, region and city. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) for Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles: fetch them from your account, give each of their teams its addresses, and choose a profile for each of your forms from a list.
+Classifence combines intelligent spam detection, email validation, IP geolocation and AI-powered message classification that routes each inquiry to the right team, to help businesses receive better-quality leads and manage customer inquiries efficiently.
 
-Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
+= Stop spam =
 
-The Classifence Dashboard shows what was checked and stopped, when attacks come, which forms they hit and where they come from, where your real visitors are, with a protection checklist. Its numbers hold no personal data and stay on your site.
+* **On your site, with no account needed:** Cloudflare Turnstile, rate limits, login protection, hidden traps for bots, and your own lists of blocked domains, words and addresses.
+* **AI spam detection** reads each comment and message the way a person would, and sends the spam to your Spam folder.
+* **Disposable email detection** refuses temporary inboxes on registrations, comments and contact forms, and an optional check refuses domains that cannot receive mail at all.
+* **Country rules** accept only the countries you serve, or refuse some, from a country database kept on your site (IP2Location LITE, refreshed monthly through Classifence), so country checks never wait on a request.
 
-The activity log shows every stopped submission and why, with filters, search and CSV export. Open an entry to see what its reason means, and fix a mistake in one click: always allow that email or address, or block a spammer's domain. A box on WordPress's Dashboard, an optional weekly email and an optional attack alert sum up what was stopped.
+Checks that use Classifence run in one quick request per submission, and only after the local checks pass, so trapped bots never use your quota.
 
-A setup guide fits Classifence to your site in two minutes, and "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it. Settings can be copied to another site with the export and import in Settings → Tools.
+= Understand visitors =
+
+* **Visitor insights** count where the people who comment, register and write to you are, by country, region and city, with a CSV download. Only the place is counted; no address is kept.
+* **The Dashboard** shows what was checked and stopped, when attacks come, which forms they hit and where they come from, with a protection checklist. Its numbers hold no personal data and stay on your site.
+* **The activity log** shows every stopped submission and why, with its country, filters, search and CSV export. Open an entry to see what its reason means, and fix a mistake in one click: always allow that email or address, or block a spammer's domain.
+
+= Route leads intelligently =
+
+* **Smart routing** reads each contact form message and sends it to the right team's inbox (billing, technical, sales, account, or your own teams) for Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator.
+* **Subject tags** such as [Billing · Urgent · ES] show the team, urgency and language before anyone opens the email.
+* **Custom profiles** (paid plans) describe your business and your own teams and questions, so routing fits how you work. Choose a profile for each form from a list.
+
+= Free and paid plans =
+
+Everything that runs on your site is free: Turnstile, traps, rate limits, login protection, your own lists, monitor mode, the Dashboard and the activity log.
+
+A free Classifence key adds country rules, disposable email detection, AI spam detection, visitor insights and smart routing, with monthly allowances that suit most small sites.
+
+Paid plans add more checks a month, longer messages and Custom profiles. Plans are listed at https://classifence.com/pricing. There are no licence keys and no locked features in the plugin: a plan only changes what the Classifence service does for your key.
+
+= Also included =
+
+* Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
+* A setup guide fits Classifence to your site in two minutes, and "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it.
+* A box on WordPress's Dashboard, an optional weekly email and an optional attack alert sum up what was stopped.
+* Settings can be copied to another site with the export and import in Settings → Tools.
 
 It protects:
 
@@ -74,13 +102,13 @@ Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
 1. In Plugins → Add New, search for "Classifence", then install and activate it. Or upload the plugin's folder to `/wp-content/plugins/`.
 2. Open Classifence → Forms and choose what to protect. Comments, login, registration and the contact form plugins you use are on by default.
 3. Optional: turn on monitor mode in Classifence → General for a few days, and read the activity log to see what would have been stopped.
-4. Optional: add a free Classifence API key in Classifence → Connection for disposable email detection, AI spam detection and smart routing.
+4. Optional: add a free Classifence API key in Classifence → Connection for country rules, disposable email detection, AI spam detection, visitor insights and smart routing.
 
 == Frequently Asked Questions ==
 
 = Do I need a Classifence account? =
 
-No. Local protection works without one. A free account adds disposable email detection and AI spam detection.
+No. Local protection works without one. A free account adds country rules, disposable email detection, AI spam detection, visitor insights and smart routing; paid plans add more checks a month and Custom profiles.
 
 = Where do I put the API key? =
 
@@ -155,6 +183,12 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.14.0 =
+* New name: Classifence – AI-Powered Spam Protection & Lead Intelligence. The description now says what the plugin does in three parts: stop spam, understand visitors, route leads.
+* On the free plan, an Upgrade link sits beside the plan in the Classifence header, and the Connection tab has a short "Need more?" panel on what paid plans add. With no key, the header offers a free one. Paid plans see neither.
+* The Dashboard's plan card offers more checks only once a product has used 80% of its month. Nothing about plans is shown outside Classifence's own screens.
+* The messages that list what a key adds now include country rules, which need the country database that comes through the key.
 
 = 0.13.2 =
 * Deleting the plugin from the Plugins screen works again: in 0.13.0 and 0.13.1 its uninstall step still loaded a file that 0.13.0 had removed, and stopped with an error.

@@ -22,7 +22,7 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
 ## 1. Before the first submission
 
 1. **WordPress.org account.** Sign in at wordpress.org with the account that will own the plugin, using an email address that is read regularly (a company address for a company). Add `plugins@wordpress.org` to the address book so the review emails are not filtered as spam. The account's username must be the one in `Contributors:` in `readme.txt` (now `w3netlab`); change that line if it is not.
-2. **The slug.** WordPress.org makes the plugin's address from the `Plugin Name` header, like a post's permalink, and it can never change after approval. `Classifence – AI Anti-Spam & Fake Sign-up Protection` would become `classifence-ai-anti-spam-fake-sign-up-protection`. We want `classifence`, so after uploading, check the address the page shows and:
+2. **The slug.** WordPress.org makes the plugin's address from the `Plugin Name` header, like a post's permalink, and it can never change after approval. `Classifence – AI-Powered Spam Protection & Lead Intelligence` would become `classifence-ai-powered-spam-protection-lead-intelligence`. We want `classifence`, so after uploading, check the address the page shows and:
    - use the one-time "change it" link on the add page, if it is offered, to set `classifence`; or
    - reply to the review email asking for the slug `classifence`, before the plugin is approved.
    If `classifence` is taken, choose the fallback before submitting (for example `classifence-anti-spam`).
