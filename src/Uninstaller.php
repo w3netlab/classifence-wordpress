@@ -46,6 +46,11 @@ class Uninstaller {
 		delete_option( Routing\Profiles::NOTIFIED_OPTION );
 		delete_transient( Routing\Profiles::SOON_TRANSIENT );
 		( new Updater() )->remove();
+		delete_option( Stats\Visitors::PAUSE_OPTION );
+		// Remembered places and countries: transients under salted hashes.
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- transients of our own, by prefix, on uninstall.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_' . Stats\Visitors::CACHE_PREFIX ) . '%', $wpdb->esc_like( '_transient_timeout_' . Stats\Visitors::CACHE_PREFIX ) . '%', $wpdb->esc_like( '_transient_' . Country\Resolver::CACHE_PREFIX ) . '%', $wpdb->esc_like( '_transient_timeout_' . Country\Resolver::CACHE_PREFIX ) . '%' ) );
 		$dir = CountryDb::default_dir();
 		wp_delete_file( $dir . '/index.php' );
 		if ( is_dir( $dir ) ) {

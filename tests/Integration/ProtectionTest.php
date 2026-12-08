@@ -9,6 +9,7 @@ namespace Classifence\Tests\Integration;
 
 use Classifence\Admin\ProtectionTabs;
 use Classifence\Admin\SettingsPage;
+use Classifence\Api\Client;
 use Classifence\Country\CountryDb;
 use Classifence\Country\Updater;
 use Classifence\Log\Log;
@@ -18,7 +19,7 @@ use Classifence\Pipeline\Verdict;
 use Classifence\Plugin;
 use Classifence\Protection\LoginLockout;
 use Classifence\Protection\Turnstile;
-use Classifence\Tests\Fixtures\CountryCsv;
+use Classifence\Tests\Fixtures\Db1Bin;
 use Classifence\Uninstaller;
 
 /**
@@ -149,7 +150,15 @@ class ProtectionTest extends TestCase {
 	}
 
 	/**
-	 * Answer DB-IP's download with the fixture, written where WordPress streams it.
+	 * The zip the fake API hands out at /v1/ip/country-database.
+	 *
+	 * @var string
+	 */
+	private $country_zip = '';
+
+	/**
+	 * Answer /v1/ip/country-database with the DB1 fixture: HEAD with the
+	 * headers, GET written where WordPress streams it.
 	 *
 	 * @param false|array<string, mixed> $pre  Short-circuit value.
 	 * @param array<string, mixed>       $args Request arguments.
@@ -157,34 +166,50 @@ class ProtectionTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	public function fake_http( $pre, $args, $url ) {
-		if ( false !== strpos( $url, 'download.db-ip.com' ) && ! empty( $args['filename'] ) ) {
-			CountryCsv::write_gz( $args['filename'] );
+		if ( false !== strpos( $url, '/v1/ip/country-database' ) ) {
+			$zip              = '' === $this->country_zip ? Db1Bin::zip() : $this->country_zip;
 			$this->requests[] = array(
 				'url'  => $url,
 				'args' => $args,
 			);
+			if ( ! empty( $args['filename'] ) ) {
+				file_put_contents( $args['filename'], $zip ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- where WordPress streams the download.
+			}
 			return array(
-				'headers'  => array(),
+				'headers'  => array(
+					'etag'           => '"' . hash( 'sha256', $zip ) . '"',
+					'x-data-release' => '2026-12-01',
+				),
 				'body'     => '',
 				'response' => array(
 					'code'    => 200,
 					'message' => 'OK',
 				),
 				'cookies'  => array(),
-				'filename' => $args['filename'],
+				'filename' => isset( $args['filename'] ) ? $args['filename'] : null,
 			);
 		}
 		return parent::fake_http( $pre, $args, $url );
 	}
 
+	/**
+	 * An updater for the site's folder, with a fixture key.
+	 *
+	 * @return Updater
+	 */
+	private function updater() {
+		return new Updater( '', new Client( 'clf_live_fixture' ) );
+	}
+
 	public function test_the_country_database_downloads_and_the_rule_blocks_end_to_end() {
-		add_filter( 'classifence_country_min_ranges', array( $this, 'one' ) );
-		$meta = ( new Updater() )->update( time() );
+		$meta = $this->updater()->update( time() );
 		$this->assertSame( '', $meta['error'] );
-		$this->assertSame( gmdate( 'Y-m' ), $meta['release'] );
-		$this->assertStringContainsString( 'download.db-ip.com/free/dbip-country-lite-' . gmdate( 'Y-m' ) . '.csv.gz', $this->requests[0]['url'] );
+		$this->assertSame( '2026-12-01', $meta['release'] );
+		$this->assertSame( array( 'HEAD', 'GET' ), wp_list_pluck( wp_list_pluck( $this->requests, 'args' ), 'method' ) );
+		$this->assertStringEndsWith( '/v1/ip/country-database', $this->requests[0]['url'] );
 		$this->assertTrue( ( new CountryDb( CountryDb::default_dir() ) )->available() );
 		$this->assertFileExists( CountryDb::default_dir() . '/index.php' );
+		$this->assertFileExists( CountryDb::default_dir() . '/' . CountryDb::LICENSE );
 
 		$this->settings(
 			array(
@@ -213,12 +238,17 @@ class ProtectionTest extends TestCase {
 		$this->assertSame( Verdict::ALLOW, Plugin::instance()->pipeline()->run( $india )->action );
 	}
 
-	public function test_switching_country_rules_on_schedules_the_download() {
+	public function test_switching_country_rules_on_schedules_the_download_with_a_key() {
 		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
 		( new ProtectionTabs( Plugin::instance()->options() ) )->register();
 		$this->settings( array( 'country_mode' => 'allow' ) );
+		$this->assertFalse( wp_next_scheduled( Updater::UPDATE_ACTION ), 'no key, nothing to fetch with' );
+		update_option( Options::KEY_OPTION, 'clf_live_fixture', false );
+		Plugin::instance()->options()->flush();
+		$this->settings( array( 'country_mode' => 'block' ) );
 		$this->assertIsInt( wp_next_scheduled( Updater::UPDATE_ACTION ) );
 		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
+		delete_option( Options::KEY_OPTION );
 	}
 
 	public function test_the_tabs_render_for_an_administrator() {
@@ -228,7 +258,7 @@ class ProtectionTest extends TestCase {
 		$page = new SettingsPage( Plugin::instance()->options() );
 		$want = array(
 			'protection' => array( '[rate_limit_max]', '[login_max_failures]', '[traps_enabled]', '[bypass_users]' ),
-			'countries'  => array( 'value="IN"', 'value="XK"', 'classifence-country-filter', 'Not downloaded yet', 'IP Geolocation by DB-IP' ),
+			'countries'  => array( 'value="IN"', 'value="XK"', 'classifence-country-filter', 'comes with a Classifence API key', 'IP2Location LITE database', 'CC BY-SA 4.0' ),
 			'rules'      => array( '[blocked_domains]', '[allowed_ips]', '[msg_country]', '[block_plus_alias]' ),
 			'turnstile'  => array( '[turnstile_site_key]', 'classifence_turnstile_secret', 'Save both keys first' ),
 		);
@@ -288,23 +318,31 @@ class ProtectionTest extends TestCase {
 	}
 
 	public function test_a_broken_download_never_becomes_the_database() {
-		$meta = ( new Updater() )->update( time() );
-		$this->assertStringContainsString( 'looks incomplete', $meta['error'] );
+		$this->country_zip = Db1Bin::zip( substr( Db1Bin::bytes(), 0, 5000 ) );
+		$meta              = $this->updater()->update( time() );
+		$this->assertSame( 'not_a_country_database', $meta['error'] );
 		$this->assertFalse( ( new CountryDb( CountryDb::default_dir() ) )->available() );
 	}
 
-	/**
-	 * The fixture's six ranges are enough in these tests.
-	 *
-	 * @return int
-	 */
-	public function one() {
-		return 1;
+	public function test_the_db_ip_files_of_0_12_are_removed_on_upgrade() {
+		$dir = CountryDb::default_dir();
+		wp_mkdir_p( $dir );
+		file_put_contents( $dir . '/country-v4.bin', 'CLFCTRY1' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		update_option(
+			CountryDb::META_OPTION,
+			array(
+				'release'     => '2026-11',
+				'ipv4_ranges' => 9,
+			),
+			false
+		);
+		Plugin::activate();
+		$this->assertFileDoesNotExist( $dir . '/country-v4.bin' );
+		$this->assertSame( array(), CountryDb::meta() );
 	}
 
 	public function test_uninstall_also_removes_the_secret_and_the_country_files() {
-		add_filter( 'classifence_country_min_ranges', array( $this, 'one' ) );
-		( new Updater() )->update( time() );
+		$this->updater()->update( time() );
 		$this->assertTrue( ( new CountryDb( CountryDb::default_dir() ) )->available() );
 		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAAsecret-fixture', false );
 		update_option( Options::OPTION, array( 'delete_data_on_uninstall' => true ) );

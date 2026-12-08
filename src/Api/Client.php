@@ -29,6 +29,11 @@ class Client {
 	const ADMIN_TIMEOUT = 10;
 
 	/**
+	 * The largest country database zip accepted (it is about 2.2 MB).
+	 */
+	const COUNTRY_DATABASE_MAX_BYTES = 32 * 1024 * 1024;
+
+	/**
 	 * API base URL, without a trailing slash.
 	 *
 	 * @var string
@@ -128,6 +133,104 @@ class Client {
 			),
 			self::ADMIN_TIMEOUT
 		);
+	}
+
+	/**
+	 * HEAD /v1/ip/country-database: the current country database's ETag (its
+	 * SHA-256) and release, without the file. Free, and how a new file is
+	 * noticed: the proxy in front of the API drops If-None-Match.
+	 *
+	 * @return array{status: int, etag: string, release: string, error: string}
+	 */
+	public function country_database_head() {
+		return $this->file_request( 'HEAD', array( 'timeout' => self::ADMIN_TIMEOUT ) );
+	}
+
+	/**
+	 * GET /v1/ip/country-database into a file: IP2Location's LITE DB1 zip (about
+	 * 2.2 MB). Limited by the API to a few downloads a key a day.
+	 *
+	 * @param string $filename Where to write it.
+	 * @return array{status: int, etag: string, release: string, error: string}
+	 */
+	public function country_database_download( $filename ) {
+		return $this->file_request(
+			'GET',
+			array(
+				'timeout'             => 120,
+				'stream'              => true,
+				'filename'            => (string) $filename,
+				'limit_response_size' => self::COUNTRY_DATABASE_MAX_BYTES,
+			)
+		);
+	}
+
+	/**
+	 * The country database at /v1/ip/country-database, by HEAD or GET.
+	 *
+	 * @param string               $method HEAD or GET.
+	 * @param array<string, mixed> $args   More wp_remote_request() arguments.
+	 * @return array{status: int, etag: string, release: string, error: string}
+	 */
+	private function file_request( $method, array $args ) {
+		$out = array(
+			'status'  => 0,
+			'etag'    => '',
+			'release' => '',
+			'error'   => '',
+		);
+		if ( '' === $this->key ) {
+			$out['error'] = 'no_key';
+			return $out;
+		}
+		$raw = wp_remote_request(
+			$this->base_url . '/v1/ip/country-database',
+			array_merge(
+				array(
+					'method'      => $method,
+					'redirection' => 0,
+					'user-agent'  => 'Classifence-WordPress/' . CLASSIFENCE_VERSION,
+					'headers'     => array( 'Authorization' => 'Bearer ' . $this->key ),
+				),
+				$args
+			)
+		);
+		if ( is_wp_error( $raw ) ) {
+			$out['error'] = 'unavailable';
+			return $out;
+		}
+		$out['status']  = (int) wp_remote_retrieve_response_code( $raw );
+		$out['etag']    = strtolower( trim( self::header( $raw, 'etag' ), "\" \t" ) );
+		$out['release'] = self::header( $raw, 'x-data-release' );
+		if ( 200 !== $out['status'] ) {
+			// The error code is in the JSON body of a GET; a HEAD has only the status.
+			$body           = 'HEAD' === $method || ! empty( $args['stream'] ) ? '' : (string) wp_remote_retrieve_body( $raw );
+			$data           = json_decode( $body, true );
+			$code           = is_array( $data ) && isset( $data['error']['code'] ) && is_string( $data['error']['code'] ) ? $data['error']['code'] : '';
+			$out['error']   = '' !== $code ? $code : 'http_' . $out['status'];
+			$out['etag']    = preg_match( '/^[0-9a-f]{64}$/', $out['etag'] ) ? $out['etag'] : '';
+			$out['release'] = '';
+			return $out;
+		}
+		if ( ! preg_match( '/^[0-9a-f]{64}$/', $out['etag'] ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $out['release'] ) ) {
+			$out['error'] = 'bad_headers';
+		}
+		return $out;
+	}
+
+	/**
+	 * One response header as text (the first, if it came more than once).
+	 *
+	 * @param array<string, mixed> $raw  wp_remote_request()'s response.
+	 * @param string               $name The header's name.
+	 * @return string
+	 */
+	private static function header( array $raw, $name ) {
+		$value = wp_remote_retrieve_header( $raw, $name );
+		if ( is_array( $value ) ) {
+			$value = (string) reset( $value );
+		}
+		return $value;
 	}
 
 	/**

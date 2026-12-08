@@ -4,7 +4,7 @@ Tags: spam, anti-spam, contact form, contact form 7, country blocking
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.12.1
+Stable tag: 0.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,13 +14,13 @@ Protects your comments, login, registration and contact forms from spam and fake
 
 Classifence protects your site's forms in two layers.
 
-**On your site, with no account needed:** country rules, Cloudflare Turnstile, rate limits, login protection, hidden traps for bots, and your own lists of blocked domains, words and addresses.
+**On your site, with no account needed:** Cloudflare Turnstile, rate limits, login protection, hidden traps for bots, and your own lists of blocked domains, words and addresses.
 
-**With a free Classifence key:** disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) for Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles: fetch them from your account, give each of their teams its addresses, and choose a profile for each of your forms from a list.
+**With a free Classifence key:** country rules, from a country database kept on your site (IP2Location LITE, refreshed monthly through Classifence, so country checks never wait on a request); disposable email detection and AI spam detection, in one quick request per submission and only after the local checks pass, so trapped bots never use your quota; and visitor insights, which count where the people who comment, register and write to you are, by country, region and city. Smart routing sends each contact form message to the right team's inbox (billing, technical, sales, account, or your own teams) for Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator and can tag its subject, such as [Billing · Urgent · ES]. Paid plans add more checks a month and Custom profiles: fetch them from your account, give each of their teams its addresses, and choose a profile for each of your forms from a list.
 
 Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 
-The Classifence Dashboard shows what was checked and stopped, when attacks come, which forms they hit and where they come from, with a protection checklist. Its numbers hold no personal data and stay on your site.
+The Classifence Dashboard shows what was checked and stopped, when attacks come, which forms they hit and where they come from, where your real visitors are, with a protection checklist. Its numbers hold no personal data and stay on your site.
 
 The activity log shows every stopped submission and why, with filters, search and CSV export. Open an entry to see what its reason means, and fix a mistake in one click: always allow that email or address, or block a spammer's domain. A box on WordPress's Dashboard, an optional weekly email and an optional attack alert sum up what was stopped.
 
@@ -39,7 +39,7 @@ This is an early development version.
 
 == External services ==
 
-This plugin can connect to three services. Each is used only for the feature you turn on.
+This plugin can connect to two services. Each is used only for the feature you turn on.
 
 **Classifence API**
 
@@ -51,16 +51,16 @@ This plugin connects to the Classifence API (https://api.classifence.com), run b
 * Nothing is sent from login or lost password forms.
 * When you choose "Report: not disposable" on an entry in the activity log, the email's domain (not the address) is sent, so Classifence can review it.
 
+* The country database: when you save a key, and once a month after, the plugin asks the API (with the key only) whether there is a new release of IP2Location LITE DB1, and downloads it (about 2 MB) when there is. It is kept in wp-content/uploads/classifence with its licence, and country lookups then happen on your site. Nothing about your site's visitors is sent.
+* While that database is not downloaded yet, a visitor's IP address is sent to the API to find their country, for the country rule; the answer is remembered on the site for a day, under a salted hash of the address.
+* Visitor insights (on by default with a key; Classifence → General): for a comment, registration or contact form that the checks let through, the visitor's IP address is sent to the API to find its country, region and city, at most once a day per address, after the page is sent. Only the place is counted on your site; the address is not stored. Login and lost password forms are never looked up.
+
 Classifence terms: https://classifence.com/terms
 Classifence privacy policy: https://classifence.com/privacy
 
-* While the country database is not downloaded yet and an API key is set, a visitor's IP address is sent to the API to find their country, for the country rule; the answer is remembered on the site for a day.
+**IP2Location LITE (country database and places)**
 
-**DB-IP (country database)**
-
-Only while a country rule is on, the plugin downloads DB-IP's free country database once a month from https://download.db-ip.com (about 5 MB) and stores it in wp-content/uploads/classifence. Nothing about your site or visitors is sent; country lookups then happen on your site. IP Geolocation by DB-IP (https://db-ip.com), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-
-DB-IP terms and licence: https://db-ip.com/db/lite.php
+The country database and the places of visitor insights come from IP2Location LITE, through the Classifence API: the plugin never connects to IP2Location itself. This site or product uses the IP2Location LITE database for IP geolocation (https://www.ip2location.com), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 
 **Cloudflare Turnstile**
 
@@ -104,7 +104,11 @@ Choose that in Classifence → General, so the plugin sees each visitor's real a
 
 = Can I accept visitors from my own country only? =
 
-Yes. In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
+Yes, with a Classifence API key (a free one is enough: the country database comes through it). In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
+
+= Where do visitor insights come from, and what do they cost? =
+
+For each comment, registration or contact form that the checks let through, Classifence looks up the visitor's IP address once a day (one IP lookup from your plan; the free plan has 500 a month) and the Dashboard counts only the country, region and city. Logins, allowlisted people and stopped submissions are not counted. When the month's lookups run out, visitors are counted by country only, from the country database on your site, until the 1st. Turn insights off in Classifence → General.
 
 = What happens if Classifence cannot be reached? =
 
@@ -116,7 +120,7 @@ Not permanently. An address that sends too many submissions is paused for 10 min
 
 = Will it slow my site down? =
 
-No. Nothing runs while pages load except Turnstile's script on the forms where you turn it on. Checks run only when a form is sent, the local ones first; the one request to Classifence, if you use it, is made only after those pass. Country lookups happen on your site.
+No. Nothing runs while pages load except Turnstile's script on the forms where you turn it on. Checks run only when a form is sent, the local ones first; the one request to Classifence, if you use it, is made only after those pass. Country lookups happen on your site, and visitor insights look places up after the page is sent.
 
 = Something was stopped by mistake. What do I do? =
 
@@ -151,6 +155,12 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.13.0 =
+* The country database is now IP2Location LITE DB1, fetched through Classifence with your API key: a free key is enough. Each month the plugin asks whether there is a new release, which does not count against your plan, and downloads it (about 2 MB) only when there is. The DB-IP files of earlier versions are deleted.
+* Country rules therefore need a Classifence API key. Turnstile, traps, rate limits, login protection and your own lists still need none.
+* Visitor insights: the Dashboard's new "Your visitors" card counts where the people who comment, register and write to you are, by country, region and city, with a CSV download. One IP lookup a visitor a day from your plan, after the page is sent; only the place is kept. On by default with a key; Classifence → General.
+* Every stopped submission in the activity log now shows its country when it is known.
 
 = 0.12.1 =
 * Smart routing now also routes Elementor Pro form notifications (the Email action; a copy to the visitor is never changed).

@@ -135,12 +135,10 @@ class ProtectionTabs {
 	 */
 	public function settings_saved( $old_value, $new_value ) {
 		$mode = is_array( $new_value ) && isset( $new_value['country_mode'] ) ? $new_value['country_mode'] : 'off';
-		if ( 'off' === $mode || ( new CountryDb( CountryDb::default_dir() ) )->available() ) {
+		if ( 'off' === $mode || '' === $this->options->api_key() || ( new CountryDb( CountryDb::default_dir() ) )->available() ) {
 			return;
 		}
-		if ( ! wp_next_scheduled( Updater::UPDATE_ACTION ) ) {
-			wp_schedule_single_event( time(), Updater::UPDATE_ACTION );
-		}
+		Updater::schedule_soon();
 	}
 
 	/**
@@ -415,48 +413,86 @@ class ProtectionTabs {
 	}
 
 	/**
-	 * The country database's state, with a button to download it now.
+	 * The country database's state, with a button to check for a new one now.
 	 *
 	 * @return void
 	 */
 	private function render_country_db() {
-		$db   = new CountryDb( CountryDb::default_dir() );
-		$meta = CountryDb::meta();
+		$db     = new CountryDb( CountryDb::default_dir() );
+		$meta   = CountryDb::meta();
+		$keyed  = '' !== $this->options->api_key();
+		$exists = $db->available();
 		echo '<div class="classifence-card"><h2>' . esc_html__( 'Country database', 'classifence' ) . '</h2>';
-		if ( $db->available() && ! empty( $meta['release'] ) ) {
+		if ( $exists ) {
 			echo '<p>' . esc_html(
 				sprintf(
-					/* translators: 1: release month (YYYY-MM), 2: IPv4 ranges, 3: IPv6 ranges, 4: how long ago. */
-					__( 'DB-IP Lite %1$s: %2$s IPv4 and %3$s IPv6 ranges, built %4$s ago. It updates itself each month while a country rule is on.', 'classifence' ),
-					(string) $meta['release'],
-					number_format_i18n( (int) $meta['ipv4_ranges'] ),
-					number_format_i18n( (int) $meta['ipv6_ranges'] ),
-					human_time_diff( (int) $meta['built_at'] )
+					/* translators: 1: release date (YYYY-MM-DD), 2: IPv4 ranges, 3: IPv6 ranges, 4: how long ago. */
+					__( 'IP2Location LITE DB1, release %1$s: %2$s IPv4 and %3$s IPv6 ranges, checked %4$s ago. Each month it checks for a new release with Classifence, without counting against your plan, and downloads it only when there is one.', 'classifence' ),
+					$db->release(),
+					number_format_i18n( isset( $meta['ipv4_rows'] ) ? (int) $meta['ipv4_rows'] : 0 ),
+					number_format_i18n( isset( $meta['ipv6_rows'] ) ? (int) $meta['ipv6_rows'] : 0 ),
+					human_time_diff( isset( $meta['checked_at'] ) ? (int) $meta['checked_at'] : time() )
 				)
 			) . '</p>';
+		} elseif ( $keyed ) {
+			echo '<p>' . esc_html__( 'Not downloaded yet. It downloads by itself in the background, or now with the button below (about 2 MB, then 12 MB on disk in uploads/classifence).', 'classifence' ) . '</p>';
 		} else {
-			echo '<p>' . esc_html__( 'Not downloaded yet. It downloads by itself in the background once a country rule is saved, or now with the button below (about 5 MB, then about 15 MB on disk in uploads/classifence).', 'classifence' ) . '</p>';
+			echo '<p class="classifence-hint">' . esc_html__( 'Country rules and the country of stopped visitors need the country database, which comes with a Classifence API key: a free key is enough. Add one under Settings, Connection; nothing about your visitors is sent to download it.', 'classifence' ) . '</p>';
 		}
-		if ( ! empty( $meta['error'] ) ) {
+		if ( ! empty( $meta['error'] ) && 'no_key' !== $meta['error'] ) {
 			echo '<p class="classifence-hint">' . esc_html(
 				sprintf(
-					/* translators: %s: the error. */
-					__( 'The last download failed: %s', 'classifence' ),
-					(string) $meta['error']
+					/* translators: %s: why it failed. */
+					__( 'The last check failed: %s It tries again within a day.', 'classifence' ),
+					self::country_error( (string) $meta['error'] )
 				)
 			) . '</p>';
 		}
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'classifence_country_download' );
-		echo '<input type="hidden" name="action" value="classifence_country_download">';
-		submit_button( $db->available() ? __( 'Update now', 'classifence' ) : __( 'Download now', 'classifence' ), 'secondary', 'submit', false );
-		echo '</form>';
+		if ( $keyed ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( 'classifence_country_download' );
+			echo '<input type="hidden" name="action" value="classifence_country_download">';
+			submit_button( $exists ? __( 'Check for a new release now', 'classifence' ) : __( 'Download now', 'classifence' ), 'secondary', 'submit', false );
+			echo '</form>';
+		}
 		printf(
-			'<p class="description"><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">%1$s</a>, %2$s <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</p>',
-			esc_html__( 'IP Geolocation by DB-IP', 'classifence' ),
+			'<p class="description">%1$s <a href="https://www.ip2location.com" target="_blank" rel="noopener noreferrer">%2$s</a>, %3$s <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>',
+			esc_html__( 'This site uses the IP2Location LITE database for', 'classifence' ),
+			esc_html__( 'IP geolocation', 'classifence' ),
 			esc_html__( 'licensed under', 'classifence' )
 		);
 		echo '</div>';
+	}
+
+	/**
+	 * Why the country database could not be fetched, in words.
+	 *
+	 * @param string $code The Updater's error code.
+	 * @return string
+	 */
+	public static function country_error( $code ) {
+		switch ( $code ) {
+			case 'unauthorized':
+			case 'http_401':
+				return __( 'Classifence did not accept the API key.', 'classifence' );
+			case 'rate_limited':
+			case 'http_429':
+				return __( 'Too many downloads with this key today.', 'classifence' );
+			case 'geo_unavailable':
+			case 'http_503':
+				return __( 'Classifence has no country database ready right now.', 'classifence' );
+			case 'unavailable':
+				return __( 'Classifence could not be reached.', 'classifence' );
+			case 'checksum_mismatch':
+			case 'incomplete_zip':
+			case 'not_a_country_database':
+			case 'bad_headers':
+				return __( 'The download was damaged; it was not used.', 'classifence' );
+			case 'cannot_write':
+				return __( 'The uploads folder cannot be written to.', 'classifence' );
+		}
+		/* translators: %s: an error code. */
+		return sprintf( __( 'Error %s.', 'classifence' ), $code );
 	}
 
 	/**
@@ -622,7 +658,7 @@ class ProtectionTabs {
 	 */
 	public function handle_country_download() {
 		$this->guard( 'classifence_country_download' );
-		$meta = ( new Updater() )->update( time() );
+		$meta = Plugin::instance()->updater()->update( time() );
 		$this->back( 'countries', empty( $meta['error'] ) ? 'countries_updated' : 'countries_failed' );
 	}
 

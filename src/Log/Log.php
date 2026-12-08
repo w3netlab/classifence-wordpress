@@ -100,6 +100,14 @@ class Log {
 	 */
 	public static function record( Submission $submission, Verdict $verdict ) {
 		global $wpdb;
+		// The country from the site's own database, when no check found it.
+		$details = $verdict->details;
+		if ( ! isset( $details['country'] ) || ! is_string( $details['country'] ) || '' === $details['country'] ) {
+			$country = ( new CountryDb( CountryDb::default_dir() ) )->lookup( $submission->ip );
+			if ( '' !== $country ) {
+				$details['country'] = $country;
+			}
+		}
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table.
 			self::table(),
 			array(
@@ -115,7 +123,7 @@ class Log {
 				'ip'          => self::cut( $submission->ip, 45 ),
 				'subject'     => self::cut( $submission->subject, 255 ),
 				'excerpt'     => self::cut( $submission->message, self::EXCERPT_CHARS ),
-				'details'     => (string) wp_json_encode( $verdict->details ),
+				'details'     => (string) wp_json_encode( $details ),
 			),
 			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s' )
 		);

@@ -27,9 +27,10 @@ info:
     result `undeliverable`: the verdict stays `clean` with confidence `low` and
     `dns.outcome` `unknown`.
 
-    `POST /v1/ip/lookup` gives the approximate location of an IP address from
-    the free DB-IP IP to City Lite database (IP Geolocation by
-    [DB-IP](https://db-ip.com), CC BY 4.0), held in memory and refreshed monthly.
+    `POST /v1/ip/lookup` gives the approximate location of an IP address.
+    Classifence uses the IP2Location LITE database for
+    [IP geolocation](https://www.ip2location.com) (CC BY-SA 4.0), held in
+    memory and refreshed with each release (the 1st and 15th of each month).
 
     Disposable checks use in-memory blocklist matching.
     Message analysis (spam, ticket classification, sender insights and
@@ -216,23 +217,28 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
   /v1/ip/lookup:
     post:
-      summary: Locate an IP address (DB-IP IP to City Lite)
+      summary: Locate an IP address (IP2Location LITE DB11)
       description: |
-        Approximate city-level location of an IPv4 or IPv6 address from the free
-        DB-IP IP to City Lite database, refreshed monthly. The address travels in
-        the body, never the URL, because IP addresses are personal data.
-        Private, loopback, link-local, multicast and other non-public addresses
-        return `found: false` without a lookup. Coordinates are DB-IP's
-        approximate city coordinates, not the device's position.
+        Approximate location of an IPv4 or IPv6 address: country, region, city,
+        zip code, coordinates and UTC offset, from the IP2Location LITE DB11
+        database, refreshed with each release (the 1st and 15th of each month).
+        The address travels in the body, never the URL, because IP addresses are
+        personal data. Private, loopback, link-local, multicast and other
+        non-public addresses return `found: false` without a lookup. IPv4-mapped,
+        6to4 and Teredo addresses are located by the IPv4 address they carry.
+
+        `precision` says how much is known: `city`, `region` or `country`.
+        Coordinates are approximate city coordinates, never the device's
+        position, and are null when the city is unknown. Any field the database
+        does not know is null.
 
         Right after the service wakes from idle, a call can take up to 12
         seconds while the data loads; set client timeouts above that.
 
-        **Attribution:** IP Geolocation by [DB-IP](https://db-ip.com), licensed
-        under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted
-        from DB-IP IP to City Lite, with continent and country names added. If you
-        show this data to your own users, keep the credit and link. Every response
-        carries an `attribution` object for this.
+        **Attribution:** Classifence uses the IP2Location LITE database for
+        [IP geolocation](https://www.ip2location.com), licensed under
+        [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). If you
+        show this data to your own users, credit IP2Location the same way.
       operationId: lookupIP
       requestBody:
         required: true
@@ -278,6 +284,54 @@ paths:
                     items: { $ref: '#/components/schemas/IPLocation' }
                   request_id: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/GeoUnavailable' }
+  /v1/ip/country-database:
+    get:
+      summary: Download the IP2Location LITE DB1 country database
+      description: |
+        For integrations that look countries up on their own server, such as
+        the Classifence WordPress plugin. Returns IP2Location's LITE DB1 zip
+        (IPv4 and IPv6, BIN) exactly as IP2Location publishes it, with its
+        licence and readme inside. Refreshed with each IP2Location release
+        (the 1st and 15th of each month); fetching it once a month is enough.
+
+        Any API key on any plan; downloads count against no quota. To see
+        whether there is a new file, send HEAD: it answers with the headers
+        alone, and its `ETag` is the zip's SHA-256. Download only when it
+        differs from your copy's. (`If-None-Match` answers 304 when it reaches
+        the API, but the proxy in front of api.classifence.com does not pass it
+        on, so rely on HEAD.) Neither a HEAD nor a 304 counts. Full
+        downloads are limited to 3 per key at once, then 3 a day.
+
+        **Licence:** IP2Location LITE DB1 is licensed under
+        [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep the
+        licence file with the database, and credit IP2Location where you show
+        what it says: "uses the IP2Location LITE database for
+        [IP geolocation](https://www.ip2location.com)".
+      operationId: getCountryDatabase
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: { type: string }
+          description: The ETag of the copy you have.
+      responses:
+        '200':
+          description: The zip. Check it against the ETag, which is its SHA-256 in quotes.
+          headers:
+            ETag:
+              schema: { type: string }
+              description: The zip's SHA-256, quoted.
+            X-Data-Release:
+              schema: { type: string, example: '2026-12-01' }
+              description: IP2Location's release date.
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        '304':
+          description: The copy named in If-None-Match is current.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/GeoUnavailable' }
@@ -375,6 +429,47 @@ paths:
                     properties:
                       start: { type: string, format: date-time, example: '2026-11-01T00:00:00Z' }
                       end: { type: string, format: date-time, example: '2026-12-01T00:00:00Z' }
+                  request_id: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/profiles:
+    get:
+      summary: The profiles this key can use, with their ticket teams
+      description: |
+        Lists the Default profile and the account's Custom profiles, each with
+        its stable ID, name, version and ticket teams (the choices of
+        ticket.team), whether the account's Messages tier covers it now, and
+        which one an analysis uses when it names none. A profile's context and
+        questions are not included. Integrations use it to route messages by
+        team and to notice a profile that was deleted, renamed or left out of
+        the plan: map by id, send name as /v1/analyze's profile.
+
+        Changes made in the customer portal show within about a minute. The
+        route counts against no quota; besides the account's rate limit, each
+        key may call it 10 times in a row, then once a minute (429 with
+        Retry-After).
+      operationId: profiles
+      responses:
+        '200':
+          description: The profiles, the Default profile first, then Custom profiles by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [profiles, custom_profiles, request_id]
+                properties:
+                  profiles:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProfileSummary' }
+                  custom_profiles:
+                    type: object
+                    additionalProperties: false
+                    required: [allowed, limit]
+                    description: What the account's Messages tier allows.
+                    properties:
+                      allowed: { type: boolean, description: Whether the tier includes Custom profiles. }
+                      limit: { type: integer, description: How many Custom profiles the account may keep. }
                   request_id: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -505,32 +600,22 @@ components:
     IPLocation:
       type: object
       additionalProperties: false
-      required: [ip, found, continent_code, continent_name, country_code, country_name, region, city, latitude, longitude, accuracy, data_release, attribution]
+      required: [ip, found, country_code, country_name, continent_code, continent_name, region, city, zip_code, latitude, longitude, utc_offset, precision, data_release]
       properties:
         ip: { type: string, description: The address in canonical form. }
         found: { type: boolean, description: false for non-public addresses and addresses with no known location; the location fields are then null. }
-        continent_code: { type: [string, 'null'], enum: [AF, AN, AS, EU, NA, OC, SA, null] }
-        continent_name: { type: [string, 'null'] }
         country_code: { type: [string, 'null'], description: "ISO 3166-1 alpha-2, plus XK for Kosovo." }
         country_name: { type: [string, 'null'] }
-        region: { type: [string, 'null'], description: State or province; null when DB-IP has none. }
+        continent_code: { type: [string, 'null'], enum: [AF, AN, AS, EU, NA, OC, SA, null] }
+        continent_name: { type: [string, 'null'] }
+        region: { type: [string, 'null'], description: State or province name; null when unknown. }
         city: { type: [string, 'null'] }
-        latitude: { type: [number, 'null'], description: "Approximate city latitude, 4 decimal places." }
+        zip_code: { type: [string, 'null'], description: Postal code of the area; null when unknown. }
+        latitude: { type: [number, 'null'], description: "Approximate city latitude, 4 decimal places; null when the city is unknown." }
         longitude: { type: [number, 'null'] }
-        accuracy: { type: string, const: approximate }
-        data_release: { type: string, example: '2026-10', description: DB-IP release month. }
-        attribution: { $ref: '#/components/schemas/Attribution' }
-    Attribution:
-      type: object
-      additionalProperties: false
-      required: [text, url, license, license_url, changes]
-      description: Credit required by DB-IP's CC BY 4.0 licence. Keep it with the data if you display it.
-      properties:
-        text: { type: string, const: IP Geolocation by DB-IP }
-        url: { type: string, const: 'https://db-ip.com' }
-        license: { type: string, const: CC BY 4.0 }
-        license_url: { type: string, const: 'https://creativecommons.org/licenses/by/4.0/' }
-        changes: { type: string }
+        utc_offset: { type: [string, 'null'], example: '+05:30', description: "The area's offset from UTC as IP2Location records it, such as +05:30 (an offset, not a time zone name, and it may not follow daylight saving time); null when unknown." }
+        precision: { type: [string, 'null'], enum: [city, region, country, null], description: The most specific level known; null when found is false. }
+        data_release: { type: string, example: '2026-12-01', description: Release date of the IP2Location LITE data. }
     Message:
       type: object
       additionalProperties: false
@@ -771,6 +856,27 @@ components:
             input_truncated: { type: boolean, description: true when text beyond the Messages tier's max_input_chars was trimmed. }
             questions: { type: integer, minimum: 0, description: Questions asked in the call; only those the requested features need. }
             default_questions_version: { type: integer, minimum: 1, description: Version of the question wording and thresholds that produced this result. }
+    ProfileSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, version, default, key_profile, usable, teams]
+      properties:
+        id: { type: string, description: 'Stable across renames; "default" for the Default profile.' }
+        name: { type: string, example: returns-desk, description: The name /v1/analyze's profile takes. }
+        version: { type: integer, description: Goes up each time the profile is saved; 0 for the Default profile. }
+        default: { type: boolean, description: The built-in Default profile. }
+        key_profile: { type: boolean, description: The profile an analysis uses when it names none. }
+        usable: { type: boolean, description: 'Whether the Messages tier covers it now; one that is not is refused when named (feature_not_in_plan).' }
+        teams:
+          type: array
+          description: The ticket teams an analysis can choose (ticket.team).
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, description]
+            properties:
+              name: { type: string, example: billing }
+              description: { type: string }
     ProductPlan:
       type: object
       additionalProperties: false

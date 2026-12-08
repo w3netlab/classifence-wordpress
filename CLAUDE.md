@@ -55,13 +55,34 @@ PHPCS's PHPCompatibilityWP checks this.
   own keys; secret in `classifence_turnstile_secret` or the
   `CLASSIFENCE_TURNSTILE_SECRET_KEY` constant; Cloudflare unreachable lets
   visitors through), `LoginLockout` (per address only, on `authenticate`).
-- `src/Country/`: DB-IP Lite's country CSV downloaded monthly (only while a
-  country rule is on) and built by `Builder` into two binary files in
-  uploads/classifence (16-byte header, sorted fixed-size ranges, binary search,
-  64 KB write batches: one write per range took ten minutes on a Docker bind
-  mount); `Resolver` falls back to the API's /v1/ip/lookup (cached a day)
-  until the files exist; an unknown country is never blocked. Keep the DB-IP
-  attribution on the Countries tab and in readme.txt.
+- `src/Country/` (W2, 0.13.0): IP2Location LITE DB1 (`IP2LOCATION-LITE-DB1.IPV6.BIN`,
+  about 12 MB, with its CC BY-SA licence) in uploads/classifence. The plugin
+  never contacts IP2Location (the download token is ours): `Updater` asks
+  classifence-api's `GET /v1/ip/country-database` with the site's key, a HEAD
+  once a month (free; Firebase in front of the API drops If-None-Match) and a
+  GET only when the ETag (the zip's SHA-256) differs; it checks the hash,
+  unzips (ZipArchive, else WordPress's `unzip_file`), stages in `.new`,
+  checks known answers, then swaps the files in. Fetched when a key is saved,
+  on activation/upgrade (which also deletes 0.12's DB-IP files,
+  `remove_legacy()`) and by the daily job; nothing without a key, so country
+  rules need one. `CountryDb` reads the BIN in place (64-byte header, the
+  16-bit index, binary search on rows, little-endian addresses; IPv4-mapped,
+  6to4 and Teredo as IPv4); checked against IP2Location's own CSV, 0
+  mismatches. `Resolver` falls back to `/v1/ip/lookup` (cached a day under a
+  salted hash) until the file exists; an unknown country is never blocked.
+  `Log::record` adds the country to every stop it can. Keep the IP2Location
+  credit on the Countries tab, the Dashboard card and in readme.txt.
+- `src/Stats/Visitors.php` (visitor insights, option `visitor_insights`, on by
+  default): submissions let through with no reason (not allowlisted, not
+  monitor mode, not tests) in comment, register and form areas, from public
+  addresses, are looked up with `/v1/ip/lookup` at shutdown (after
+  `fastcgi_finish_request` when a lookup is due), once a day per address
+  (transient under `wp_hash`), and counted as dimensions `visitor_country`,
+  `visitor_region` ("CC|Region"), `visitor_city` ("CC|Region|City";
+  `Stats::DB_VERSION` 2 widened `value` to 191). `quota_exceeded` pauses
+  lookups until the 1st (`classifence_visitor_lookups_paused`) and counts
+  the country from the local file. Dashboard card "Your visitors" and its CSV
+  (`classifence_visitors_csv`).
 - `src/Integrations/`: one class per form family on `Integration`
   (`check()` builds the Submission with the visitor's address, user and
   tokens; `print_fields()`). Comments (`pre_comment_approved`; WordPress runs
@@ -237,7 +258,8 @@ node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the lo
   `npx wp-env reset`, then `npx wp-env run cli wp plugin activate classifence plugin-check`.
 - Fake every HTTP call: `pre_http_request` (integration, see
   `tests/Integration/TestCase.php`) or Brain Monkey (unit). Never call the real
-  API, Cloudflare or DB-IP from tests; fixture keys only.
+  API, Cloudflare or IP2Location from tests; fixture keys only (`Db1Bin` writes
+  a DB1 file and its zip).
 - Plugin Check flags Cloudflare's Turnstile URLs as OffloadedContent; they
   carry a `phpcs:ignore` with the reason (a documented service's required
   script, guideline 8). Do not add such ignores for anything else.

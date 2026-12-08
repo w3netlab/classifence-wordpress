@@ -1,6 +1,6 @@
 <?php
 /**
- * The country database: build, look up, update.
+ * The country database: look up, fetch from the API, install.
  *
  * @package Classifence
  */
@@ -8,16 +8,15 @@
 namespace Classifence\Tests\Unit;
 
 use Brain\Monkey\Functions;
-use Classifence\Country\Builder;
 use Classifence\Country\CountryDb;
 use Classifence\Country\Resolver;
 use Classifence\Country\Updater;
 use Classifence\Api\Client;
-use Classifence\Tests\Fixtures\CountryCsv;
+use Classifence\Tests\Fixtures\Db1Bin;
 
 /**
- * Built from a small DB-IP-shaped file in a temporary folder; nothing is
- * downloaded.
+ * A small IP2Location-shaped DB1 file in a temporary folder, and a faked API;
+ * nothing is downloaded.
  */
 class CountryTest extends TestCase {
 
@@ -35,19 +34,33 @@ class CountryTest extends TestCase {
 	 */
 	private $saved = array();
 
+	/**
+	 * Requests the fake API received: method => count.
+	 *
+	 * @var array<string, int>
+	 */
+	private $asked = array();
+
+	/**
+	 * What the fake API answers: status, the zip, and the ETag it claims.
+	 *
+	 * @var array{status: int, zip: string, etag: string}
+	 */
+	private $api = array(
+		'status' => 200,
+		'zip'    => '',
+		'etag'   => '',
+	);
+
 	protected function set_up() {
 		parent::set_up();
-		$this->dir = sys_get_temp_dir() . '/classifence-country-' . uniqid();
-		mkdir( $this->dir );
+		$this->dir   = sys_get_temp_dir() . '/classifence-country-' . uniqid();
 		$this->saved = array();
+		$this->asked = array();
+		mkdir( $this->dir );
 		Functions\when( 'wp_mkdir_p' )->alias(
 			static function ( $dir ) {
 				return is_dir( $dir ) || mkdir( $dir, 0777, true );
-			}
-		);
-		Functions\when( 'trailingslashit' )->alias(
-			static function ( $path ) {
-				return rtrim( $path, '/\\' ) . '/';
 			}
 		);
 		Functions\when( 'wp_delete_file' )->alias(
@@ -55,6 +68,16 @@ class CountryTest extends TestCase {
 				if ( is_file( $file ) ) {
 					unlink( $file );
 				}
+			}
+		);
+		Functions\when( 'wp_tempnam' )->alias(
+			static function () {
+				return (string) tempnam( sys_get_temp_dir(), 'db1' );
+			}
+		);
+		Functions\when( 'wp_hash' )->alias(
+			static function ( $data ) {
+				return hash_hmac( 'md5', (string) $data, 'unit-test-salt' );
 			}
 		);
 		Functions\when( 'get_option' )->alias(
@@ -68,137 +91,239 @@ class CountryTest extends TestCase {
 				return true;
 			}
 		);
+		Functions\when( 'delete_option' )->alias(
+			function ( $name ) {
+				unset( $this->saved[ $name ] );
+				return true;
+			}
+		);
+		Functions\when( 'is_wp_error' )->alias(
+			static function ( $thing ) {
+				return $thing instanceof \WP_Error;
+			}
+		);
+		Functions\when( 'wp_remote_retrieve_response_code' )->alias(
+			static function ( $response ) {
+				return $response['response']['code'];
+			}
+		);
+		Functions\when( 'wp_remote_retrieve_header' )->alias(
+			static function ( $response, $name ) {
+				return isset( $response['headers'][ $name ] ) ? $response['headers'][ $name ] : '';
+			}
+		);
+		Functions\when( 'wp_remote_retrieve_body' )->alias(
+			static function ( $response ) {
+				return $response['body'];
+			}
+		);
+		$this->api = array(
+			'status' => 200,
+			'zip'    => Db1Bin::zip(),
+			'etag'   => '',
+		);
+		// The fake API: HEAD gives the headers, GET writes the zip where asked.
+		Functions\when( 'wp_remote_request' )->alias(
+			function ( $url, $args ) {
+				$this->assertSame( 'https://api.example.test/v1/ip/country-database', $url );
+				$this->assertSame( 'Bearer clf_live_fixture', $args['headers']['Authorization'] );
+				$this->asked[ $args['method'] ] = ( isset( $this->asked[ $args['method'] ] ) ? $this->asked[ $args['method'] ] : 0 ) + 1;
+				$etag                           = '' !== $this->api['etag'] ? $this->api['etag'] : hash( 'sha256', $this->api['zip'] );
+				$ok                             = 200 === $this->api['status'];
+				if ( 'GET' === $args['method'] ) {
+					file_put_contents( $args['filename'], $ok ? $this->api['zip'] : '{"error":{"code":"rate_limited"}}' );
+				}
+				return array(
+					'headers'  => $ok ? array(
+						'etag'           => '"' . $etag . '"',
+						'x-data-release' => '2026-12-01',
+					) : array(),
+					'body'     => '',
+					'response' => array( 'code' => $this->api['status'] ),
+				);
+			}
+		);
 	}
 
 	protected function tear_down() {
-		foreach ( (array) glob( $this->dir . '/*' ) as $file ) {
-			unlink( (string) $file );
+		foreach ( array( $this->dir . '/.new', $this->dir ) as $dir ) {
+			foreach ( (array) glob( $dir . '/{,.}*', GLOB_BRACE ) as $file ) {
+				if ( is_file( (string) $file ) ) {
+					unlink( (string) $file );
+				}
+			}
+			if ( is_dir( $dir ) ) {
+				rmdir( $dir );
+			}
 		}
-		rmdir( $this->dir );
 		parent::tear_down();
 	}
 
 	/**
-	 * Build the fixture into the folder.
+	 * An updater for the folder, with a fixture key.
 	 *
-	 * @return CountryDb
+	 * @return Updater
 	 */
-	private function built() {
-		( new Builder( 1 ) )->build( CountryCsv::write_gz( $this->dir . '/src.csv.gz' ), $this->dir );
-		return new CountryDb( $this->dir );
+	private function updater() {
+		return new Updater( $this->dir, new Client( 'clf_live_fixture', 'https://api.example.test' ) );
 	}
 
-	public function test_lookups_for_ipv4_and_ipv6() {
-		$db = $this->built();
-		$this->assertTrue( $db->available() );
-		$this->assertSame( 'AU', $db->lookup( '1.0.0.1' ) );
-		$this->assertSame( 'CN', $db->lookup( '1.0.2.9' ) );
-		$this->assertSame( 'CN', $db->lookup( '1.0.7.255' ) );
-		$this->assertSame( 'US', $db->lookup( '8.8.8.8' ) );
-		$this->assertSame( 'IN', $db->lookup( '49.36.10.20' ) );
-		$this->assertSame( 'IN', $db->lookup( '::ffff:49.36.10.20' ) );
-		$this->assertSame( 'DE', $db->lookup( '2001:db8:1::5' ) );
-		$this->assertSame( 'IN', $db->lookup( '2401:4900:abcd::1' ) );
-		// Between ranges, unknown (ZZ), private, invalid.
-		$this->assertSame( '', $db->lookup( '1.0.8.0' ) );
-		$this->assertSame( '', $db->lookup( '0.1.2.3' ) );
-		$this->assertSame( '', $db->lookup( '10.1.2.3' ) );
-		$this->assertSame( '', $db->lookup( '255.255.255.255' ) );
-		$this->assertSame( '', $db->lookup( '2402::1' ) );
-		$this->assertSame( '', $db->lookup( 'not an ip' ) );
-	}
-
-	public function test_neighbouring_ranges_of_one_country_are_merged_and_zz_dropped() {
-		$counts = ( new Builder( 1 ) )->build( CountryCsv::write_gz( $this->dir . '/src.csv.gz' ), $this->dir );
-		// 9 IPv4 lines: 2 ZZ dropped, the two CN ranges merged: 6 left.
-		$this->assertSame( 6, $counts[4] );
-		$this->assertSame( 3, $counts[6] );
-		$this->assertSame( 16 + 6 * 10, filesize( $this->dir . '/country-v4.bin' ) );
-		$this->assertSame( 16 + 3 * 34, filesize( $this->dir . '/country-v6.bin' ) );
-	}
-
-	public function test_a_bad_file_never_replaces_a_good_database() {
-		$db = $this->built();
-		foreach (
-			array(
-				"1.0.0.0,1.0.0.255\n",
-				"1.0.0.0,1.0.0.255,AU\n0.9.0.0,0.9.0.255,AU\n",
-				"1.0.0.9,1.0.0.1,AU\n",
-				"1.0.0.0,1.0.0.255,Australia\n",
-				"1.0.0.0,2001:db8::,AU\n",
-			) as $bad
-		) {
-			try {
-				( new Builder( 1 ) )->build( CountryCsv::write_gz( $this->dir . '/bad.csv.gz', $bad ), $this->dir );
-				$this->fail( 'Built from a bad file: ' . $bad );
-			} catch ( \RuntimeException $e ) {
-				$this->assertSame( 'AU', $db->lookup( '1.0.0.1' ), $bad );
-				$this->assertFileDoesNotExist( $this->dir . '/country-v4.bin.tmp' );
+	public function test_lookups_for_ipv4_and_ipv6_with_and_without_the_index() {
+		foreach ( array( true, false ) as $index ) {
+			Db1Bin::install( $this->dir, Db1Bin::bytes( '2026-12-01', null, null, $index ) );
+			$db = new CountryDb( $this->dir );
+			$this->assertTrue( $db->available() );
+			$this->assertSame( '2026-12-01', $db->release() );
+			foreach ( array(
+				'1.0.0.0'                              => 'AU',
+				'1.0.0.255'                            => 'AU',
+				'1.0.1.0'                              => 'CN',
+				'1.0.7.255'                            => 'CN',
+				'1.0.8.0'                              => '',
+				'8.8.8.8'                              => 'US',
+				'49.36.10.20'                          => 'IN',
+				'::ffff:49.36.10.20'                   => 'IN',
+				'2002:3124:a14::1'                     => 'IN', // 6to4 carrying 49.36.10.20
+				'2001:0:4136:e378:8000:63bf:cedb:f5eb' => 'IN', // Teredo carrying 49.36.10.20, inverted
+				'2001:db8:1::5'                        => 'DE',
+				'2401:4900:abcd::1'                    => 'IN',
+				'2401:4901::'                          => '',
+				'0.1.2.3'                              => '',
+				'10.1.2.3'                             => '',
+				'255.255.255.255'                      => '',
+				'2402::1'                              => '',
+				'not an ip'                            => '',
+			) as $ip => $want ) {
+				$this->assertSame( $want, $db->lookup( $ip ), $ip . ( $index ? ' with' : ' without' ) . ' the index' );
 			}
 		}
 	}
 
-	public function test_too_few_ranges_means_a_broken_download() {
-		$this->expectException( \RuntimeException::class );
-		$this->expectExceptionMessageMatches( '/looks incomplete/' );
-		( new Builder( 100 ) )->build( CountryCsv::write_gz( $this->dir . '/src.csv.gz' ), $this->dir );
+	public function test_files_that_are_not_db1_are_not_used() {
+		$good = Db1Bin::bytes();
+		foreach ( array(
+			'DB11'        => chr( 11 ) . chr( 8 ) . substr( $good, 2 ),
+			'columns'     => chr( 1 ) . chr( 3 ) . substr( $good, 2 ),
+			'month 13'    => substr( $good, 0, 3 ) . chr( 13 ) . substr( $good, 4 ),
+			'IP2Proxy'    => substr( $good, 0, 29 ) . chr( 2 ) . substr( $good, 30 ),
+			'truncated'   => substr( $good, 0, 2000 ),
+			'header only' => substr( $good, 0, 40 ),
+			'empty'       => '',
+		) as $name => $bytes ) {
+			file_put_contents( $this->dir . '/' . CountryDb::FILE, $bytes );
+			clearstatcache();
+			$db = new CountryDb( $this->dir );
+			$this->assertFalse( $db->available(), $name );
+			$this->assertSame( '', $db->lookup( '8.8.8.8' ), $name );
+		}
+		$this->assertFalse( ( new CountryDb( $this->dir . '/none' ) )->available() );
 	}
 
-	public function test_next_address() {
-		$this->assertSame( inet_pton( '1.0.4.0' ), Builder::next( (string) inet_pton( '1.0.3.255' ) ) );
-		$this->assertNull( Builder::next( (string) inet_pton( '255.255.255.255' ) ) );
-	}
-
-	public function test_releases_to_try() {
-		$this->assertSame( array( '2026-12', '2026-11' ), Updater::months( gmmktime( 3, 0, 0, 12, 4, 2026 ) ) );
-		$this->assertSame( array( '2027-01', '2026-12' ), Updater::months( gmmktime( 0, 0, 0, 1, 1, 2027 ) ) );
-	}
-
-	public function test_update_falls_back_to_last_month_and_records_the_release() {
-		$asked = array();
-		$fetch = function ( $url ) use ( &$asked ) {
-			$asked[] = $url;
-			if ( false !== strpos( $url, '2026-12' ) ) {
-				return new \WP_Error( 'http_404', 'Not Found' );
-			}
-			return CountryCsv::write_gz( $this->dir . '/download.gz' );
-		};
-		$now   = gmmktime( 1, 0, 0, 12, 1, 2026 );
-		$meta  = ( new Updater( $this->dir, $fetch, new Builder( 1 ) ) )->update( $now );
-
-		$this->assertSame( '2026-11', $meta['release'] );
-		$this->assertSame( 6, $meta['ipv4_ranges'] );
-		$this->assertSame( '', $meta['error'] );
-		$this->assertSame(
-			array(
-				'https://download.db-ip.com/free/dbip-country-lite-2026-12.csv.gz',
-				'https://download.db-ip.com/free/dbip-country-lite-2026-11.csv.gz',
-			),
-			$asked
-		);
-		$this->assertFileDoesNotExist( $this->dir . '/download.gz' );
-		$this->assertSame( 'US', ( new CountryDb( $this->dir ) )->lookup( '8.8.8.8' ) );
-	}
-
-	public function test_a_failed_update_is_recorded_and_retried_later() {
-		$fetch   = static function () {
-			return new \WP_Error( 'http_request_failed', 'Could not resolve host' );
-		};
-		$updater = new Updater( $this->dir, $fetch, new Builder( 1 ) );
-		$now     = gmmktime( 1, 0, 0, 12, 4, 2026 );
+	public function test_the_first_update_downloads_checks_and_installs_the_zip() {
+		$updater = $this->updater();
+		$now     = gmmktime( 3, 0, 0, 12, 8, 2026 );
 		$this->assertTrue( $updater->due( $now ) );
 		$meta = $updater->update( $now );
-		$this->assertStringContainsString( 'Could not resolve host', $meta['error'] );
-		$this->assertFalse( $updater->due( $now + HOUR_IN_SECONDS ) );
-		$this->assertTrue( $updater->due( $now + 21 * HOUR_IN_SECONDS ) );
+		$this->assertSame( '', $meta['error'] );
+		$this->assertSame( '2026-12-01', $meta['release'] );
+		$this->assertSame( hash( 'sha256', $this->api['zip'] ), $meta['sha256'] );
+		$this->assertSame( 11, $meta['ipv4_rows'] );
+		$this->assertSame( 5, $meta['ipv6_rows'] );
+		$this->assertSame(
+			array(
+				'HEAD' => 1,
+				'GET'  => 1,
+			),
+			$this->asked
+		);
+		$this->assertSame( 'US', ( new CountryDb( $this->dir ) )->lookup( '8.8.8.8' ) );
+		foreach ( array( CountryDb::FILE, CountryDb::LICENSE, 'README_LITE.TXT', 'index.php' ) as $file ) {
+			$this->assertFileExists( $this->dir . '/' . $file );
+		}
+		$this->assertDirectoryDoesNotExist( $this->dir . '/.new' );
+		$this->assertFalse( $updater->due( $now + 29 * DAY_IN_SECONDS ) );
+		$this->assertTrue( $updater->due( $now + 30 * DAY_IN_SECONDS ) );
 	}
 
-	public function test_a_current_database_is_not_downloaded_again() {
-		$this->built();
-		$this->saved[ CountryDb::META_OPTION ] = array( 'release' => '2026-12' );
-		$updater                               = new Updater( $this->dir, null, new Builder( 1 ) );
-		$this->assertFalse( $updater->due( gmmktime( 1, 0, 0, 12, 20, 2026 ) ) );
-		$this->assertTrue( $updater->due( gmmktime( 1, 0, 0, 1, 2, 2027 ) ) );
+	public function test_an_unchanged_file_is_only_checked_with_head() {
+		$updater = $this->updater();
+		$now     = gmmktime( 3, 0, 0, 12, 8, 2026 );
+		$updater->update( $now );
+		$meta = $updater->update( $now + 30 * DAY_IN_SECONDS );
+		$this->assertSame( '', $meta['error'] );
+		$this->assertSame( $now + 30 * DAY_IN_SECONDS, $meta['checked_at'] );
+		$this->assertSame( $now, $meta['downloaded_at'] );
+		$this->assertSame(
+			array(
+				'HEAD' => 2,
+				'GET'  => 1,
+			),
+			$this->asked
+		);
+	}
+
+	public function test_a_bad_download_never_replaces_the_database() {
+		$updater = $this->updater();
+		$now     = gmmktime( 3, 0, 0, 12, 8, 2026 );
+		$updater->update( $now );
+		$new = Db1Bin::bytes( '2026-12-15' );
+		foreach ( array(
+			'checksum_mismatch'      => array(
+				'zip'  => Db1Bin::zip( $new ),
+				'etag' => str_repeat( 'a', 64 ),
+			),
+			'incomplete_zip'         => array(
+				'zip'  => Db1Bin::zip( $new, false ),
+				'etag' => '',
+			),
+			'not_a_country_database' => array(
+				'zip'  => Db1Bin::zip( substr( $new, 0, 1000 ) ),
+				'etag' => '',
+			),
+			'rate_limited'           => array(
+				'zip'    => Db1Bin::zip( $new ),
+				'etag'   => '',
+				'status' => 429,
+			),
+		) as $error => $api ) {
+			$this->api = array_merge(
+				array(
+					'status' => 200,
+					'etag'   => '',
+				),
+				$api
+			);
+			$meta      = $updater->update( $now + 31 * DAY_IN_SECONDS );
+			$this->assertSame( 429 === $this->api['status'] ? 'http_429' : $error, $meta['error'], $error );
+			$this->assertSame( '2026-12-01', ( new CountryDb( $this->dir ) )->release(), $error );
+			$this->assertSame( 'US', ( new CountryDb( $this->dir ) )->lookup( '8.8.8.8' ), $error );
+			$this->assertDirectoryDoesNotExist( $this->dir . '/.new', $error );
+		}
+		// A failure waits before the next try.
+		$this->assertFalse( $updater->due( $now + 31 * DAY_IN_SECONDS + HOUR_IN_SECONDS ) );
+		$this->assertTrue( $updater->due( $now + 32 * DAY_IN_SECONDS ) );
+	}
+
+	public function test_without_a_key_nothing_is_asked() {
+		$updater = new Updater( $this->dir );
+		$this->assertFalse( $updater->due( time() ) );
+		$this->assertSame( 'no_key', $updater->update( time() )['error'] );
+		$this->assertSame( array(), $this->asked );
+	}
+
+	public function test_the_db_ip_files_of_earlier_versions_are_removed() {
+		file_put_contents( $this->dir . '/country-v4.bin', 'old' );
+		file_put_contents( $this->dir . '/country-v6.bin', 'old' );
+		$this->saved[ CountryDb::META_OPTION ] = array(
+			'release'     => '2026-11',
+			'ipv4_ranges' => 9,
+			'built_at'    => 1,
+		);
+		$this->assertTrue( $this->updater()->remove_legacy() );
+		$this->assertFileDoesNotExist( $this->dir . '/country-v4.bin' );
+		$this->assertFileDoesNotExist( $this->dir . '/country-v6.bin' );
+		$this->assertArrayNotHasKey( CountryDb::META_OPTION, $this->saved );
+		$this->assertFalse( $this->updater()->remove_legacy() );
 	}
 
 	public function test_the_resolver_uses_the_api_only_without_a_database_and_remembers() {
@@ -218,9 +343,13 @@ class CountryTest extends TestCase {
 		$this->assertSame( 'FR', $resolver->country( '203.0.113.9' ) );
 		$this->assertSame( 'FR', $resolver->country( '203.0.113.9' ) );
 		$this->assertSame( 1, $calls );
+		// The address is never a cache key, only a salted hash of it.
+		foreach ( array_keys( $this->transients ) as $key ) {
+			$this->assertStringNotContainsString( '203.0.113.9', $key );
+		}
 
 		// With the database there, the API is never asked.
-		$this->built();
+		Db1Bin::install( $this->dir );
 		$this->assertSame( 'US', $resolver->country( '203.0.113.9' ) );
 		$this->assertSame( 1, $calls );
 

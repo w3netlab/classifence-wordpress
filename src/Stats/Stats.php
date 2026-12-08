@@ -28,14 +28,15 @@ defined( 'ABSPATH' ) || exit;
  * - {prefix}classifence_stats_dims: day, dimension, value => hits, for the
  *   insights: the country of stopped visitors (from the site's own country
  *   database, never an outside lookup), the domain of refused disposable or
- *   undeliverable addresses, and the team and language smart routing found.
+ *   undeliverable addresses, the team and language smart routing found, and
+ *   the country, region and city of submissions let through (Visitors).
  *
  * Days are the site's own days (its time zone). Counting never fails a
  * visitor's request: errors are swallowed.
  */
 class Stats {
 
-	const DB_VERSION        = '1';
+	const DB_VERSION        = '2';
 	const DB_VERSION_OPTION = 'classifence_stats_db_version';
 
 	/**
@@ -53,12 +54,16 @@ class Stats {
 	 * The dimensions counted, and the longest value kept for each.
 	 */
 	const DIMENSIONS = array(
-		'country'  => 2,
-		'domain'   => 100,
-		'team'     => 40,
-		'language' => 12,
+		'country'         => 2,
+		'domain'          => 100,
+		'team'            => 40,
+		'language'        => 12,
 		// Weekday (1 = Monday) and hour of a stop, "3-14": when attacks come.
-		'when'     => 5,
+		'when'            => 5,
+		// Visitor insights (Visitors): where submissions let through came from.
+		'visitor_country' => 2,
+		'visitor_region'  => 100,
+		'visitor_city'    => 191,
 	);
 
 	/**
@@ -112,7 +117,7 @@ class Stats {
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				day date NOT NULL,
 				dimension varchar(16) NOT NULL DEFAULT '',
-				value varchar(100) NOT NULL DEFAULT '',
+				value varchar(191) NOT NULL DEFAULT '',
 				hits int(10) unsigned NOT NULL DEFAULT 0,
 				PRIMARY KEY  (id),
 				UNIQUE KEY entry (day,dimension,value),

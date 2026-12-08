@@ -7,25 +7,48 @@
 
 namespace Classifence\Country;
 
+use Classifence\Api\Client;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Downloads DB-IP Lite's country file once a month (DB-IP publishes early in
- * the month; until then last month's is used) and builds the database from
- * it. Runs from the daily job only while country rules are on, so a site
- * that does not use them never downloads anything.
+ * Fetches IP2Location's LITE DB1 country database from the Classifence API
+ * (GET /v1/ip/country-database, with the site's key: IP2Location's own
+ * download needs a token that cannot ship in a plugin) and keeps it in
+ * uploads/classifence with its licence.
  *
- * IP Geolocation by DB-IP (https://db-ip.com), licensed under CC BY 4.0.
+ * Once a month the daily job asks with a HEAD request, which is free; only
+ * when the file's ETag (its SHA-256) differs from the copy on the site is the
+ * zip (about 2.2 MB) downloaded, checked against the ETag, unpacked, checked
+ * again, and swapped in. A failure keeps the copy already there and waits
+ * RETRY_HOURS. Nothing about the site's visitors is sent; only the key.
+ *
+ * Uses the IP2Location LITE database for IP geolocation
+ * (https://www.ip2location.com), licensed under CC BY-SA 4.0.
  */
 class Updater {
 
-	const URL           = 'https://download.db-ip.com/free/dbip-country-lite-%s.csv.gz';
 	const UPDATE_ACTION = 'classifence_country_update';
+
+	/**
+	 * Days between checks for a new file.
+	 */
+	const CHECK_DAYS = 30;
 
 	/**
 	 * Hours between attempts after a failure.
 	 */
 	const RETRY_HOURS = 20;
+
+	/**
+	 * The files kept from the zip, the database and its licence first.
+	 */
+	const KEPT = array( CountryDb::FILE, CountryDb::LICENSE, 'README_LITE.TXT' );
+
+	/**
+	 * The largest database file accepted from the zip (DB1 is about 12 MB).
+	 */
+	const MAX_FILE_BYTES = 64 * 1024 * 1024;
 
 	/**
 	 * The database folder.
@@ -35,36 +58,33 @@ class Updater {
 	private $dir;
 
 	/**
-	 * Downloads a URL to a temporary file: function ( string $url ): string|\WP_Error.
+	 * The API, or null without a key.
 	 *
-	 * @var callable
+	 * @var Client|null
 	 */
-	private $fetch;
-
-	/**
-	 * Builds the files.
-	 *
-	 * @var Builder
-	 */
-	private $builder;
+	private $client;
 
 	/**
 	 * Create an updater.
 	 *
-	 * @param string        $dir     The database folder; the site's by default.
-	 * @param callable|null $fetch   The downloader; WordPress's download_url() by default.
-	 * @param Builder|null  $builder The builder.
+	 * @param string      $dir    The database folder; the site's by default.
+	 * @param Client|null $client The API with the site's key; null without one.
 	 */
-	public function __construct( $dir = '', $fetch = null, $builder = null ) {
-		$this->dir   = '' === $dir ? CountryDb::default_dir() : $dir;
-		$this->fetch = null === $fetch ? array( $this, 'download' ) : $fetch;
-		/**
-		 * The fewest ranges a real country file has per family; fewer means a
-		 * broken download, which never replaces a working database.
-		 *
-		 * @param int $min Ranges.
-		 */
-		$this->builder = null === $builder ? new Builder( (int) apply_filters( 'classifence_country_min_ranges', 10000 ) ) : $builder;
+	public function __construct( $dir = '', $client = null ) {
+		$this->dir    = '' === $dir ? CountryDb::default_dir() : rtrim( $dir, '/\\' );
+		$this->client = $client;
+	}
+
+	/**
+	 * Fetch the database in the background soon (a key was saved, or the
+	 * plugin was updated), unless that is already planned.
+	 *
+	 * @return void
+	 */
+	public static function schedule_soon() {
+		if ( ! wp_next_scheduled( self::UPDATE_ACTION ) ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::UPDATE_ACTION );
+		}
 	}
 
 	/**
@@ -77,107 +97,259 @@ class Updater {
 	}
 
 	/**
-	 * The releases to try: this month's, then last month's.
-	 *
-	 * @param int $now A Unix time.
-	 * @return string[] YYYY-MM.
-	 */
-	public static function months( $now ) {
-		$year  = (int) gmdate( 'Y', $now );
-		$month = (int) gmdate( 'n', $now );
-		$last  = 1 === $month ? sprintf( '%04d-12', $year - 1 ) : sprintf( '%04d-%02d', $year, $month - 1 );
-		return array( gmdate( 'Y-m', $now ), $last );
-	}
-
-	/**
-	 * Whether it is time to try: the files are missing or older than this
-	 * month's release, and no attempt failed in the last RETRY_HOURS.
+	 * Whether it is time to ask: there is a key, and the file is missing or was
+	 * last checked CHECK_DAYS ago, and no attempt failed in the last RETRY_HOURS.
 	 *
 	 * @param int $now A Unix time.
 	 * @return bool
 	 */
 	public function due( $now ) {
-		$meta = CountryDb::meta();
-		if ( $this->db()->available() && isset( $meta['release'] ) && gmdate( 'Y-m', $now ) === $meta['release'] ) {
+		if ( null === $this->client ) {
+			return false;
+		}
+		$meta    = CountryDb::meta();
+		$checked = isset( $meta['checked_at'] ) ? (int) $meta['checked_at'] : 0;
+		if ( $this->db()->available() && $now - $checked < self::CHECK_DAYS * DAY_IN_SECONDS ) {
 			return false;
 		}
 		$last_try = isset( $meta['attempted_at'] ) ? (int) $meta['attempted_at'] : 0;
-		return $now - $last_try >= self::RETRY_HOURS * HOUR_IN_SECONDS;
+		return empty( $meta['error'] ) || $now - $last_try >= self::RETRY_HOURS * HOUR_IN_SECONDS;
 	}
 
 	/**
-	 * Download and build this month's database, or last month's.
+	 * Ask for the current file, and download it when it is new.
 	 *
 	 * @param int $now A Unix time.
-	 * @return array<string, mixed> The new meta: ok, release, ranges, or the error.
+	 * @return array<string, mixed> The new meta; its error is empty on success.
 	 */
 	public function update( $now ) {
-		// Downloading and building can outlast a page request's usual 30 s on a
-		// slow host; the old files stay in use until the new ones are complete.
-		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- a monthly download and build, not a page.
-		}
 		$meta                 = CountryDb::meta();
 		$meta['attempted_at'] = $now;
-		$errors               = array();
-		foreach ( self::months( $now ) as $month ) {
-			// Already the newest release there is.
-			if ( isset( $meta['release'] ) && $meta['release'] === $month && $this->db()->available() ) {
-				break;
-			}
-			$url  = sprintf( self::URL, $month );
-			$file = call_user_func( $this->fetch, $url );
-			if ( ! is_string( $file ) ) {
-				$errors[] = $month . ': ' . ( $file instanceof \WP_Error ? $file->get_error_message() : 'download failed' );
-				continue;
-			}
-			try {
-				$counts = $this->builder->build( $file, $this->dir );
-			} catch ( \RuntimeException $e ) {
-				$errors[] = $month . ': ' . $e->getMessage();
-				wp_delete_file( $file );
-				continue;
-			}
-			wp_delete_file( $file );
-			$meta = array(
-				'release'      => $month,
-				'source'       => $url,
-				'ipv4_ranges'  => $counts[4],
-				'ipv6_ranges'  => $counts[6],
-				'built_at'     => $now,
-				'attempted_at' => $now,
-				'error'        => '',
-			);
+		$fail                 = function ( $error ) use ( &$meta ) {
+			$meta['error'] = $error;
 			update_option( CountryDb::META_OPTION, $meta, false );
 			return $meta;
-		}//end foreach
-		$meta['error'] = implode( '; ', $errors );
+		};
+		if ( null === $this->client ) {
+			return $fail( 'no_key' );
+		}
+		$head = $this->client->country_database_head();
+		if ( '' !== $head['error'] ) {
+			return $fail( $head['error'] );
+		}
+		$available = $this->db()->available();
+		if ( $available && isset( $meta['sha256'] ) && $meta['sha256'] === $head['etag'] ) {
+			$meta['checked_at'] = $now;
+			$meta['error']      = '';
+			update_option( CountryDb::META_OPTION, $meta, false );
+			return $meta;
+		}
+		// A monthly download and unpack, not a page: give a slow host time.
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
+		}
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		$zip  = wp_tempnam( 'classifence-db1.zip' );
+		$got  = $this->client->country_database_download( $zip );
+		$hash = '' === $got['error'] && is_readable( $zip ) ? (string) hash_file( 'sha256', $zip ) : '';
+		if ( '' !== $got['error'] ) {
+			wp_delete_file( $zip );
+			return $fail( $got['error'] );
+		}
+		if ( ! hash_equals( $got['etag'], $hash ) ) {
+			wp_delete_file( $zip );
+			return $fail( 'checksum_mismatch' );
+		}
+		$files = self::unzip( $zip );
+		wp_delete_file( $zip );
+		if ( ! isset( $files[ CountryDb::FILE ], $files[ CountryDb::LICENSE ] ) ) {
+			return $fail( 'incomplete_zip' );
+		}
+		$error = $this->install( $files );
+		if ( '' !== $error ) {
+			return $fail( $error );
+		}
+		$header = (array) $this->db()->header();
+		$meta   = array(
+			'release'       => $this->db()->release(),
+			'sha256'        => $got['etag'],
+			'bytes'         => strlen( $files[ CountryDb::FILE ] ),
+			'ipv4_rows'     => isset( $header['v4_count'] ) ? (int) $header['v4_count'] : 0,
+			'ipv6_rows'     => isset( $header['v6_count'] ) ? (int) $header['v6_count'] : 0,
+			'downloaded_at' => $now,
+			'checked_at'    => $now,
+			'attempted_at'  => $now,
+			'error'         => '',
+		);
 		update_option( CountryDb::META_OPTION, $meta, false );
 		return $meta;
 	}
 
 	/**
-	 * WordPress's downloader, with a two-minute limit.
+	 * The files of the zip this plugin keeps, by name.
 	 *
-	 * @param string $url The URL.
-	 * @return string|\WP_Error A temporary file, or why not.
+	 * @param string $zip The zip's path.
+	 * @return array<string, string>
 	 */
-	public function download( $url ) {
-		if ( ! function_exists( 'download_url' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
+	public static function unzip( $zip ) {
+		$out = array();
+		if ( class_exists( 'ZipArchive' ) ) {
+			$archive = new \ZipArchive();
+			if ( true !== $archive->open( $zip ) ) {
+				return $out;
+			}
+			foreach ( self::KEPT as $name ) {
+				$stat = $archive->statName( $name );
+				if ( is_array( $stat ) && $stat['size'] <= self::MAX_FILE_BYTES ) {
+					$data = $archive->getFromName( $name );
+					if ( is_string( $data ) ) {
+						$out[ $name ] = $data;
+					}
+				}
+			}
+			$archive->close();
+			return $out;
 		}
-		return download_url( $url, 120 );
+		// Hosts without the zip extension: WordPress's own unzip_file (PclZip),
+		// into a temporary folder.
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		global $wp_filesystem;
+		if ( ! WP_Filesystem() || ! $wp_filesystem instanceof \WP_Filesystem_Base ) {
+			return $out;
+		}
+		$tmp = trailingslashit( get_temp_dir() ) . 'classifence-db1-' . wp_generate_password( 12, false );
+		if ( true === unzip_file( $zip, $tmp ) ) {
+			foreach ( self::KEPT as $name ) {
+				$path = $tmp . '/' . $name;
+				if ( is_readable( $path ) && filesize( $path ) <= self::MAX_FILE_BYTES ) {
+					$data = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file we just unzipped.
+					if ( is_string( $data ) ) {
+						$out[ $name ] = $data;
+					}
+				}
+			}
+		}
+		$wp_filesystem->delete( $tmp, true );
+		return $out;
 	}
 
 	/**
-	 * Delete the files and what is known about them.
+	 * Check the new database in a folder of its own, then move it, its licence
+	 * and readme into place. The copy already there stays until this succeeds.
+	 *
+	 * @param array<string, string> $files The zip's files, by name.
+	 * @return string An error code, or empty.
+	 */
+	private function install( array $files ) {
+		$stage = $this->dir . '/.new';
+		if ( ! wp_mkdir_p( $stage ) ) {
+			return 'cannot_write';
+		}
+		self::protect( $this->dir );
+		foreach ( $files as $name => $data ) {
+			if ( ! self::write( $stage . '/' . $name, $data ) ) {
+				$this->clear( $stage );
+				return 'cannot_write';
+			}
+		}
+		// Known answers: Google's DNS is somewhere, a private address nowhere.
+		$fresh = new CountryDb( $stage );
+		if ( ! $fresh->available() || '' === $fresh->lookup( '8.8.8.8' ) || '' !== $fresh->lookup( '10.0.0.1' ) ) {
+			$this->clear( $stage );
+			return 'not_a_country_database';
+		}
+		foreach ( array_keys( $files ) as $name ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace in our own folder.
+			if ( ! rename( $stage . '/' . $name, $this->dir . '/' . $name ) ) {
+				$this->clear( $stage );
+				return 'cannot_write';
+			}
+		}
+		$this->clear( $stage );
+		return '';
+	}
+
+	/**
+	 * Write a file whole.
+	 *
+	 * @param string $path The path.
+	 * @param string $data The bytes.
+	 * @return bool
+	 */
+	private static function write( $path, $data ) {
+		$handle = fopen( $path, 'wb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- our own folder in uploads.
+		if ( false === $handle ) {
+			return false;
+		}
+		$written = fwrite( $handle, $data ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		return strlen( $data ) === $written;
+	}
+
+	/**
+	 * Delete a staging folder.
+	 *
+	 * @param string $stage The folder.
+	 * @return void
+	 */
+	private function clear( $stage ) {
+		foreach ( (array) glob( $stage . '/*' ) as $file ) {
+			wp_delete_file( (string) $file );
+		}
+		@rmdir( $stage ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- gone or not, nothing to do.
+	}
+
+	/**
+	 * Keep the folder from being listed by the web server.
+	 *
+	 * @param string $dir The folder.
+	 * @return void
+	 */
+	private static function protect( $dir ) {
+		$index = $dir . '/index.php';
+		if ( ! file_exists( $index ) ) {
+			self::write( $index, "<?php\n// Silence is golden.\n" );
+		}
+	}
+
+	/**
+	 * Delete the files and what is known about them, and the files of the
+	 * DB-IP database the plugin kept before 0.13.0.
 	 *
 	 * @return void
 	 */
 	public function remove() {
-		foreach ( array( 4, 6 ) as $family ) {
-			wp_delete_file( $this->db()->path( $family ) );
+		foreach ( array_merge( self::KEPT, self::LEGACY ) as $name ) {
+			wp_delete_file( $this->dir . '/' . $name );
 		}
+		$this->clear( $this->dir . '/.new' );
 		delete_option( CountryDb::META_OPTION );
+	}
+
+	/**
+	 * The DB-IP files of 0.12 and earlier.
+	 */
+	const LEGACY = array( 'country-v4.bin', 'country-v6.bin', 'country-v4.bin.tmp', 'country-v6.bin.tmp' );
+
+	/**
+	 * Delete the DB-IP files of 0.12 and earlier, and their meta, once.
+	 *
+	 * @return bool Whether there was anything to delete.
+	 */
+	public function remove_legacy() {
+		$meta  = CountryDb::meta();
+		$found = isset( $meta['ipv4_ranges'] ) || isset( $meta['built_at'] );
+		foreach ( self::LEGACY as $name ) {
+			if ( file_exists( $this->dir . '/' . $name ) ) {
+				wp_delete_file( $this->dir . '/' . $name );
+				$found = true;
+			}
+		}
+		if ( isset( $meta['ipv4_ranges'] ) || isset( $meta['built_at'] ) ) {
+			delete_option( CountryDb::META_OPTION );
+		}
+		return $found;
 	}
 }
