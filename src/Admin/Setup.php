@@ -197,7 +197,7 @@ class Setup {
 		self::step_close();
 
 		// 2. Key.
-		self::step_open( 2, __( 'Add a free Classifence key (optional)', 'classifence' ), __( 'Without a key, everything runs on your site. A free key adds disposable email detection and AI spam detection, used only after your site\'s own checks pass.', 'classifence' ) );
+		self::step_open( 2, __( 'Add a free Classifence key (optional)', 'classifence' ), __( 'Without a key, everything runs on your site. A free key adds country rules (the country database comes through it), and disposable email and AI spam detection, used only after your site\'s own checks pass.', 'classifence' ) );
 		$source = $this->options->api_key_source();
 		if ( 'constant' === $source ) {
 			echo '<p>' . esc_html__( 'Your key is set in wp-config.php. Nothing to do here.', 'classifence' ) . '</p>';

@@ -87,7 +87,7 @@ class SiteHealth {
 				'classifence_connection',
 				'recommended',
 				__( 'Classifence protects this site with local rules only', 'classifence' ),
-				__( 'Without an API key, disposable email detection and AI spam detection are off. A free key turns them on.', 'classifence' )
+				__( 'Without an API key, country rules, disposable email detection and AI spam detection are off. A free key turns them on.', 'classifence' )
 			);
 		}
 		// A problem with real visitors' checks matters more than the last test.

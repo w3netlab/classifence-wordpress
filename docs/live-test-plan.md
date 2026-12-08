@@ -84,7 +84,7 @@ For each of Contact Form 7, WPForms, Forminator and Elementor Pro:
 
 | # | Test | Expected | Result |
 |---|---|---|---|
-| 5.1 | Key saved: the country database downloads on this host (Countries tab) | IP2Location LITE DB1, release shown, about 12 MB in uploads/classifence with its licence; "Check for a new release now" only asks (HEAD) | |
+| 5.1 | Key saved: the country database downloads on this host (Countries tab) | IP2Location LITE DB1, release shown, about 2 MB zipped (the BIN about 12 MB) in uploads/classifence with its licence; "Check for a new release now" only asks (`/info`, free) and downloads nothing when the release is the same | |
 | 5.2 | Refuse India, comments only | Visitor comment refused with the country message; log shows (IN); login unaffected | |
 | 5.3 | Accept only India | Comment accepted | |
 | 5.4 | Rate limit 3 per minute, block 1 min | 4th comment refused; accepted again after a minute | |
