@@ -22,8 +22,12 @@ Requires WordPress 6.6+ and PHP 7.4+: no PHP 8 syntax (no union types,
 `match`, named arguments, constructor promotion, `mixed`, nullsafe `?->`).
 PHPCS's PHPCompatibilityWP checks this.
 
-- `classifence.php`: header, constants, the PSR-4 autoloader for `src/`
-  (`Classifence\Api\Client` is `src/Api/Client.php`), activation hooks.
+- `classifence.php`: header, constants, activation hooks; it and
+  `uninstall.php` load `src/autoload.php`, the PSR-4 autoloader for `src/`
+  (`Classifence\Api\Client` is `src/Api/Client.php`). WordPress runs
+  `uninstall.php` without the main file: never give it a list of files to
+  require (0.13.0 named a deleted one and the plugin could not be deleted);
+  `tests/Unit/UninstallTest.php` runs it in a bare PHP process.
 - `src/Plugin.php`: wires everything; `pipeline()`, `client()`, `client_ip()`.
 - `src/Pipeline/`: `Submission` (what a visitor sent, the same shape for every
   form), `Check` (inspect: a `Verdict` or null to pass on), `Verdict`
