@@ -41,6 +41,7 @@ class Uninstaller {
 		delete_option( Reports\WeeklyReport::SENT_OPTION );
 		delete_option( Reports\AttackAlert::SENT_OPTION );
 		delete_transient( Reports\AttackAlert::CHECKED_TRANSIENT );
+		delete_option( Reports\QuotaEmail::SENT_OPTION );
 		delete_option( Admin\Setup::OPTION );
 		delete_option( Routing\Profiles::OPTION );
 		delete_option( Routing\Profiles::NOTIFIED_OPTION );
@@ -59,6 +60,7 @@ class Uninstaller {
 		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
 		wp_clear_scheduled_hook( Plugin::CRON_DAILY );
 		wp_clear_scheduled_hook( Reports\AttackAlert::SEND_ACTION );
+		wp_clear_scheduled_hook( Reports\QuotaEmail::CHECK_ACTION );
 		wp_clear_scheduled_hook( Routing\Profiles::REFRESH_ACTION );
 		return true;
 	}

@@ -57,7 +57,9 @@ PHPCS's PHPCompatibilityWP checks this.
 - `src/Protection/`: `Counter` (attempts and blocks in transients, hashed
   keys), `Traps` (hidden field + HMAC-signed time stamp), `Turnstile` (site's
   own keys; secret in `classifence_turnstile_secret` or the
-  `CLASSIFENCE_TURNSTILE_SECRET_KEY` constant; Cloudflare unreachable lets
+  `CLASSIFENCE_TURNSTILE_SECRET_KEY` constant, checked with Cloudflare before
+  saving (`check_secret()`, a dummy token); `CLASSIFENCE_TURNSTILE_OFF` turns
+  it off everywhere, the way back in if login is blocked; Cloudflare unreachable lets
   visitors through), `LoginLockout` (per address only, on `authenticate`).
 - `src/Country/` (W2, 0.13.0): IP2Location LITE DB1 (`IP2LOCATION-LITE-DB1.IPV6.BIN`,
   about 12 MB, with its CC BY-SA licence) in uploads/classifence. The plugin
@@ -179,7 +181,10 @@ PHPCS's PHPCompatibilityWP checks this.
   layout (inline styles, tables, no images). `Reports\AttackAlert` (options
   `attack_alert`, `attack_alert_threshold`) looks at the log's last hour at
   most every 5 minutes on `classifence_stopped` and sends from a single cron
-  event, at most every 6 hours. `Admin\Setup` is the first-run guide
+  event, at most every 6 hours. `Reports\QuotaEmail` (0.16.0, option
+  `quota_email`): one plain email per product per month once its quota is
+  used up, from the daily refresh or a single cron event that
+  `Connection::record_issue` schedules on `quota_exceeded`. `Admin\Setup` is the first-run guide
   (`?page=classifence-dashboard&setup=1`, option `classifence_setup`
   done/skipped; a notice on plugins.php and index.php, never an activation
   redirect). `Admin\Tester` ("Test a submission" on the Tools tab) runs the

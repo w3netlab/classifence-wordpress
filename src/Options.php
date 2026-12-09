@@ -34,7 +34,7 @@ class Options {
 	 * changes its own fields (an unticked box on another tab stays as it was).
 	 */
 	const TAB_FIELDS = array(
-		'general'    => array( 'monitor_mode', 'proxy_mode', 'proxy_header', 'trusted_proxies', 'log_retention_days', 'stats_retention_months', 'visitor_insights', 'delete_data_on_uninstall', 'weekly_report', 'report_email', 'attack_alert', 'attack_alert_threshold' ),
+		'general'    => array( 'monitor_mode', 'proxy_mode', 'proxy_header', 'trusted_proxies', 'log_retention_days', 'stats_retention_months', 'visitor_insights', 'delete_data_on_uninstall', 'weekly_report', 'report_email', 'attack_alert', 'attack_alert_threshold', 'quota_email' ),
 		'protection' => array( 'bypass_users', 'rate_limit_enabled', 'rate_limit_max', 'rate_limit_window', 'rate_limit_block_minutes', 'login_lockout_enabled', 'login_max_failures', 'login_window_minutes', 'login_lockout_minutes', 'traps_enabled', 'trap_min_seconds' ),
 		'countries'  => array( 'country_mode', 'countries', 'country_areas' ),
 		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_disposable', 'msg_undeliverable', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
@@ -60,6 +60,7 @@ class Options {
 		'report_email'             => array( 'email' ),
 		'attack_alert'             => array( 'bool' ),
 		'attack_alert_threshold'   => array( 'int', 10, 10000 ),
+		'quota_email'              => array( 'bool' ),
 		'bypass_users'             => array( 'enum', array( 'none', 'editors', 'users' ) ),
 		'rate_limit_enabled'       => array( 'bool' ),
 		'rate_limit_max'           => array( 'int', 1, 100 ),
@@ -108,7 +109,7 @@ class Options {
 		'cloud_disposable_areas'   => array( 'cloud_areas' ),
 		'cloud_check_dns'          => array( 'bool' ),
 		'cloud_spam'               => array( 'bool' ),
-		'cloud_spam_areas'         => array( 'cloud_areas' ),
+		'cloud_spam_areas'         => array( 'spam_areas' ),
 		'form_profile_map'         => array( 'profile_map' ),
 		'routing_enabled'          => array( 'bool' ),
 		'routing_mode'             => array( 'enum', array( 'add', 'replace' ) ),
@@ -144,10 +145,11 @@ class Options {
 			'stats_retention_months'   => 13,
 			'delete_data_on_uninstall' => false,
 			'visitor_insights'         => true,
-			'weekly_report'            => false,
+			'weekly_report'            => true,
 			'report_email'             => '',
-			'attack_alert'             => false,
-			'attack_alert_threshold'   => 50,
+			'attack_alert'             => true,
+			'attack_alert_threshold'   => 100,
+			'quota_email'              => true,
 			'bypass_users'             => 'editors',
 			'rate_limit_enabled'       => true,
 			'rate_limit_max'           => 5,
@@ -178,7 +180,7 @@ class Options {
 			'msg_rate_limit'           => '',
 			'msg_turnstile'            => '',
 			'turnstile_site_key'       => '',
-			'turnstile_areas'          => array( Areas::REGISTER, Areas::LOST_PASSWORD, Areas::COMMENT, Areas::FORM ),
+			'turnstile_areas'          => array( Areas::LOGIN, Areas::REGISTER, Areas::LOST_PASSWORD, Areas::COMMENT, Areas::FORM ),
 			'turnstile_theme'          => 'auto',
 			'turnstile_size'           => 'flexible',
 			'protect_comments'         => true,
@@ -194,14 +196,14 @@ class Options {
 			'comment_caught'           => 'spam',
 			'cloud_disposable'         => true,
 			'cloud_disposable_areas'   => array( Areas::REGISTER, Areas::COMMENT, Areas::FORM ),
-			'cloud_check_dns'          => false,
+			'cloud_check_dns'          => true,
 			'cloud_spam'               => true,
 			'cloud_spam_areas'         => array( Areas::COMMENT, Areas::FORM ),
 			'form_profile_map'         => array(),
 			'routing_enabled'          => false,
 			'routing_mode'             => 'add',
 			'routing_addresses'        => array(),
-			'subject_tags'             => false,
+			'subject_tags'             => true,
 			'comment_remove_url'       => false,
 		);
 	}
@@ -417,6 +419,8 @@ class Options {
 			case 'cloud_areas':
 				$areas = is_array( $value ) ? $value : array();
 				return array_values( array_intersect( Areas::cloud_slugs(), $areas ) );
+			case 'spam_areas':
+				return self::with_spam_areas( array_filter( is_array( $value ) ? $value : array(), 'is_string' ) );
 			case 'message':
 				return mb_substr( sanitize_text_field( $text ), 0, 300 );
 			case 'email':
@@ -528,7 +532,25 @@ class Options {
 	 */
 	public function strings( $name ) {
 		$value = $this->get( $name );
-		return is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : array();
+		$list  = is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : array();
+		// AI spam detection always covers comments and contact forms; registration is the choice.
+		return 'cloud_spam_areas' === $name ? self::with_spam_areas( $list ) : $list;
+	}
+
+	/**
+	 * The areas AI spam detection always covers while it is on.
+	 */
+	const SPAM_AREAS = array( Areas::COMMENT, Areas::FORM );
+
+	/**
+	 * AI spam detection's areas: always comments and contact forms, plus the
+	 * chosen ones.
+	 *
+	 * @param string[] $areas The chosen areas.
+	 * @return string[]
+	 */
+	public static function with_spam_areas( array $areas ) {
+		return array_values( array_intersect( Areas::cloud_slugs(), array_unique( array_merge( self::SPAM_AREAS, $areas ) ) ) );
 	}
 
 	/**

@@ -58,8 +58,7 @@ class ProtectionTabs {
 		add_action( 'update_option_' . Options::OPTION, array( $this, 'settings_saved' ), 20, 2 );
 		add_action( 'add_option_' . Options::OPTION, array( $this, 'settings_added' ), 20, 2 );
 		add_action( 'admin_post_classifence_country_download', array( $this, 'handle_country_download' ) );
-		add_action( 'admin_post_classifence_save_turnstile_secret', array( $this, 'handle_save_secret' ) );
-		add_action( 'admin_post_classifence_remove_turnstile_secret', array( $this, 'handle_remove_secret' ) );
+		add_filter( 'sanitize_option_' . Options::OPTION, array( $this, 'save_posted_secret' ), 5 );
 		add_action( 'admin_post_classifence_turnstile_test', array( $this, 'handle_turnstile_test' ) );
 	}
 
@@ -95,7 +94,9 @@ class ProtectionTabs {
 			array(
 				'countries_updated' => array( 'success', __( 'The country database is downloaded and up to date.', 'classifence' ) ),
 				'countries_failed'  => array( 'error', __( 'The country database could not be downloaded. The reason is below; the daily job tries again.', 'classifence' ) ),
-				'secret_saved'      => array( 'success', __( 'The Turnstile secret key is saved. Test the keys below.', 'classifence' ) ),
+				'secret_saved'      => array( 'success', __( 'Cloudflare accepted the Turnstile secret key, and it is saved. Test both keys below.', 'classifence' ) ),
+				'secret_unchecked'  => array( 'warning', __( 'The Turnstile secret key is saved, but Cloudflare could not be reached to check it. Test both keys below.', 'classifence' ) ),
+				'secret_wrong'      => array( 'error', __( 'Cloudflare does not know that secret key, so it was not saved. Copy it again from the widget in Cloudflare.', 'classifence' ) ),
 				'secret_invalid'    => array( 'error', __( 'That does not look like a Turnstile secret key. Copy it again from Cloudflare.', 'classifence' ) ),
 				'secret_removed'    => array( 'success', __( 'The Turnstile secret key is removed; Turnstile is off.', 'classifence' ) ),
 				'secret_locked'     => array( 'error', __( 'The secret key is set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY); change it there.', 'classifence' ) ),
@@ -244,8 +245,8 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'AI spam detection', 'classifence' ) );
 		$this->checkbox( 'cloud_spam', __( 'Catch spam with Classifence\'s AI', 'classifence' ) );
-		$this->areas( 'cloud_spam_areas', Areas::cloud_slugs() );
-		$this->description( __( 'Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one analysis of your Messages quota (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
+		$this->areas( 'cloud_spam_areas', Areas::cloud_slugs(), Options::SPAM_AREAS );
+		$this->description( __( 'Comments and contact forms are always checked while this is on, since that is where spam arrives; registration is your choice. Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one analysis of your Messages quota (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
 		$this->row_end();
 
 		$this->row_start( __( 'Smart routing', 'classifence' ) );
@@ -556,25 +557,46 @@ class ProtectionTabs {
 	 * @return void
 	 */
 	public function render_turnstile() {
-		echo '<div class="classifence-card"><h2>' . esc_html__( 'Cloudflare Turnstile', 'classifence' ) . '</h2>';
-		printf(
-			'<p>%1$s <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">%2$s</a></p>', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- a link for the site owner, nothing is loaded from it.
-			esc_html__( 'A free check that tells people from bots, usually without a puzzle. Create a widget for this site\'s domain in Cloudflare (no Cloudflare hosting needed), then copy its site key and secret key here.', 'classifence' ),
-			esc_html__( 'Open Turnstile in Cloudflare', 'classifence' )
-		);
-		echo '</div>';
+		$turnstile = new Turnstile( $this->options );
+		if ( Turnstile::switched_off() ) {
+			echo '<div class="cf-alert"><p>' . esc_html__( 'Turnstile is switched off in wp-config.php (CLASSIFENCE_TURNSTILE_OFF), so no form shows it. Remove that line to turn it back on.', 'classifence' ) . '</p></div>';
+		}
 
 		$this->form_start( 'turnstile' );
+		echo '<tr><td colspan="2" class="cf-form-intro"><h2>' . esc_html__( 'Cloudflare Turnstile', 'classifence' ) . '</h2>';
+		printf(
+			'<p>%1$s <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">%2$s</a></p></td></tr>', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- a link for the site owner, nothing is loaded from it.
+			esc_html__( 'A free check that tells people from bots, usually without a puzzle. Create a widget for this site\'s domain in Cloudflare (no Cloudflare hosting needed), then paste its site key and secret key here and save once.', 'classifence' ),
+			esc_html__( 'Open Turnstile in Cloudflare', 'classifence' )
+		);
+
 		$this->row_start( __( 'Site key', 'classifence' ) );
 		if ( defined( 'CLASSIFENCE_TURNSTILE_SITE_KEY' ) ) {
 			echo '<p>' . esc_html__( 'Set in wp-config.php (CLASSIFENCE_TURNSTILE_SITE_KEY).', 'classifence' ) . '</p>';
 		} else {
-			printf( '<input type="text" class="regular-text code" name="%1$s[turnstile_site_key]" value="%2$s" autocomplete="off" spellcheck="false">', esc_attr( Options::OPTION ), esc_attr( (string) $this->options->get( 'turnstile_site_key' ) ) );
+			printf( '<input type="text" class="regular-text code" name="%1$s[turnstile_site_key]" value="%2$s" autocomplete="off" spellcheck="false" placeholder="0x…">', esc_attr( Options::OPTION ), esc_attr( (string) $this->options->get( 'turnstile_site_key' ) ) );
 		}
 		$this->row_end();
+
+		$this->row_start( __( 'Secret key', 'classifence' ) );
+		if ( defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' ) ) {
+			echo '<p>' . esc_html__( 'Set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY).', 'classifence' ) . '</p>';
+		} else {
+			$saved = '' !== $this->options->turnstile_secret();
+			printf(
+				'<input type="password" class="regular-text code" name="classifence_turnstile_secret" autocomplete="off" spellcheck="false" placeholder="%s">',
+				esc_attr( $saved ? __( 'Saved. Paste a new one to replace it.', 'classifence' ) : '0x…' )
+			);
+			$this->description( __( 'Checked with Cloudflare when you save; never shown again, and never sent anywhere else.', 'classifence' ) );
+			if ( $saved ) {
+				echo '<p><label><input type="checkbox" name="classifence_turnstile_secret_remove" value="1"> ' . esc_html__( 'Remove the saved secret key (turns Turnstile off)', 'classifence' ) . '</label></p>';
+			}
+		}
+		$this->row_end();
+
 		$this->row_start( __( 'Show it on', 'classifence' ) );
 		$this->areas( 'turnstile_areas' );
-		$this->description( __( 'Using a page cache (a caching plugin or your host\'s)? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused.', 'classifence' ) );
+		$this->description( __( 'Login is included: Turnstile lets logins through while Cloudflare cannot be reached, and if you are ever locked out, add define( \'CLASSIFENCE_TURNSTILE_OFF\', true ); to wp-config.php. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused.', 'classifence' ) );
 		$this->row_end();
 		$this->row_start( __( 'Look', 'classifence' ) );
 		echo '<p>';
@@ -599,40 +621,6 @@ class ProtectionTabs {
 		$this->row_end();
 		$this->form_end();
 
-		$this->render_turnstile_secret();
-	}
-
-	/**
-	 * The secret key form and the test.
-	 *
-	 * @return void
-	 */
-	private function render_turnstile_secret() {
-		$turnstile = new Turnstile( $this->options );
-		echo '<div class="classifence-card"><h2>' . esc_html__( 'Secret key', 'classifence' ) . '</h2>';
-		if ( defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' ) ) {
-			echo '<p>' . esc_html__( 'Set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY).', 'classifence' ) . '</p>';
-		} else {
-			$saved = '' !== $this->options->turnstile_secret();
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-			wp_nonce_field( 'classifence_save_turnstile_secret' );
-			echo '<input type="hidden" name="action" value="classifence_save_turnstile_secret">';
-			printf(
-				'<p><input type="password" class="regular-text code" name="classifence_turnstile_secret" autocomplete="off" spellcheck="false" placeholder="%s"></p>',
-				esc_attr( $saved ? __( 'Saved. Paste a new one to replace it.', 'classifence' ) : '0x…' )
-			);
-			submit_button( __( 'Save the secret key', 'classifence' ), 'secondary', 'submit', false );
-			echo '</form>';
-			if ( $saved ) {
-				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="classifence-inline">';
-				wp_nonce_field( 'classifence_remove_turnstile_secret' );
-				echo '<input type="hidden" name="action" value="classifence_remove_turnstile_secret">';
-				submit_button( __( 'Remove it', 'classifence' ), 'delete', 'submit', false );
-				echo '</form>';
-			}
-		}//end if
-		echo '</div>';
-
 		echo '<div class="classifence-card"><h2>' . esc_html__( 'Test the keys', 'classifence' ) . '</h2>';
 		if ( ! $turnstile->configured() ) {
 			echo '<p>' . esc_html__( 'Save both keys first.', 'classifence' ) . '</p></div>';
@@ -649,6 +637,49 @@ class ProtectionTabs {
 		echo '<p>';
 		submit_button( __( 'Test', 'classifence' ), 'secondary', 'submit', false );
 		echo '</p></form></div>';
+	}
+
+	/**
+	 * Settings filter: save or remove the Turnstile secret key sent with the
+	 * Turnstile tab's form. options.php has checked the nonce and the
+	 * capability; the secret is kept in its own option, never in the settings.
+	 *
+	 * @param mixed $value The posted settings, before they are cleaned.
+	 * @return mixed The same value.
+	 */
+	public function save_posted_secret( $value ) {
+		static $done = false;
+		if ( $done || ! is_array( $value ) || ! isset( $value['_tab'] ) || 'turnstile' !== $value['_tab'] ) {
+			return $value;
+		}
+		$done = true;
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- options.php checked the settings nonce before saving.
+		if ( ! empty( $_POST['classifence_turnstile_secret_remove'] ) ) {
+			$code = $this->remove_secret();
+		} else {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- save_secret() checks the key, which sanitize_text_field() could alter.
+			$raw  = isset( $_POST['classifence_turnstile_secret'] ) ? (string) wp_unslash( $_POST['classifence_turnstile_secret'] ) : '';
+			$code = '' === trim( $raw ) ? '' : $this->save_secret( $raw );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$notices = $this->add_notices( array() );
+		if ( '' !== $code && isset( $notices[ $code ] ) ) {
+			add_settings_error( 'classifence', $code, $notices[ $code ][1], $notices[ $code ][0] );
+		}
+		return $value;
+	}
+
+	/**
+	 * Remove the saved Turnstile secret key.
+	 *
+	 * @return string The notice code.
+	 */
+	public function remove_secret() {
+		if ( defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' ) ) {
+			return 'secret_locked';
+		}
+		delete_option( Options::TURNSTILE_SECRET_OPTION );
+		return 'secret_removed';
 	}
 
 	/**
@@ -676,34 +707,13 @@ class ProtectionTabs {
 		if ( ! preg_match( '/^[A-Za-z0-9_.-]{10,200}$/', $secret ) ) {
 			return 'secret_invalid';
 		}
-		update_option( Options::TURNSTILE_SECRET_OPTION, $secret, false );
-		return 'secret_saved';
-	}
-
-	/**
-	 * Form handler: save the Turnstile secret key.
-	 *
-	 * @return void
-	 */
-	public function handle_save_secret() {
-		$this->guard( 'classifence_save_turnstile_secret' );
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- guard() checked the nonce; save_secret() checks the key, which sanitize_text_field() could alter.
-		$raw = isset( $_POST['classifence_turnstile_secret'] ) ? (string) wp_unslash( $_POST['classifence_turnstile_secret'] ) : '';
-		$this->back( 'turnstile', $this->save_secret( $raw ) );
-	}
-
-	/**
-	 * Form handler: remove the Turnstile secret key.
-	 *
-	 * @return void
-	 */
-	public function handle_remove_secret() {
-		$this->guard( 'classifence_remove_turnstile_secret' );
-		if ( defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' ) ) {
-			$this->back( 'turnstile', 'secret_locked' );
+		// Ask Cloudflare before saving, so a wrong key never reaches the login form.
+		$check = ( new Turnstile( $this->options ) )->check_secret( $secret );
+		if ( 'invalid' === $check ) {
+			return 'secret_wrong';
 		}
-		delete_option( Options::TURNSTILE_SECRET_OPTION );
-		$this->back( 'turnstile', 'secret_removed' );
+		update_option( Options::TURNSTILE_SECRET_OPTION, $secret, false );
+		return 'unreachable' === $check ? 'secret_unchecked' : 'secret_saved';
 	}
 
 	/**
@@ -906,16 +916,25 @@ class ProtectionTabs {
 	/**
 	 * A checkbox per area.
 	 *
-	 * @param string        $field The setting.
-	 * @param string[]|null $only  The areas to offer; null for all.
+	 * @param string        $field  The setting.
+	 * @param string[]|null $only   The areas to offer; null for all.
+	 * @param string[]      $locked Areas that are always on (shown checked, not changeable).
 	 * @return void
 	 */
-	private function areas( $field, $only = null ) {
+	private function areas( $field, $only = null, array $locked = array() ) {
 		$chosen = $this->options->strings( $field );
 		printf( '<input type="hidden" name="%1$s[%2$s][]" value="">', esc_attr( Options::OPTION ), esc_attr( $field ) );
 		echo '<fieldset>';
 		$areas = null === $only ? Areas::all() : array_intersect_key( Areas::all(), array_flip( $only ) );
 		foreach ( $areas as $area => $label ) {
+			if ( in_array( $area, $locked, true ) ) {
+				printf(
+					'<label class="classifence-area is-locked" title="%1$s"><input type="checkbox" checked disabled> %2$s</label>',
+					esc_attr__( 'Always on while this is on', 'classifence' ),
+					esc_html( $label )
+				);
+				continue;
+			}
 			printf(
 				'<label class="classifence-area"><input type="checkbox" name="%1$s[%2$s][]" value="%3$s"%4$s> %5$s</label>',
 				esc_attr( Options::OPTION ),

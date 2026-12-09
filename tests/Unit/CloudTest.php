@@ -158,7 +158,15 @@ class CloudTest extends TestCase {
 	}
 
 	public function test_only_the_parts_switched_on_for_the_area_are_asked() {
-		$check = $this->check( $this->options() );
+		// The DNS check and subject tags (on by default) are covered by their own tests.
+		$check = $this->check(
+			$this->options(
+				array(
+					'cloud_check_dns' => false,
+					'subject_tags'    => false,
+				)
+			)
+		);
 		$this->assertSame(
 			array(
 				'features' => array(
@@ -198,6 +206,7 @@ class CloudTest extends TestCase {
 					array(
 						'cloud_disposable' => false,
 						'cloud_spam'       => false,
+						'subject_tags'     => false,
 					)
 				)
 			)->request( $this->submission() )
@@ -343,7 +352,8 @@ class CloudTest extends TestCase {
 			array( 'cloud_disposable_areas', 'cloud_spam_areas' )
 		);
 		$this->assertSame( array( 'register', 'form' ), $clean['cloud_disposable_areas'] );
-		$this->assertSame( array( 'comment' ), $clean['cloud_spam_areas'] );
+		$this->assertSame( array( 'comment', 'form' ), $clean['cloud_spam_areas'], 'Comments and contact forms are always in; lost password never.' );
+		$this->assertSame( array( 'register', 'comment', 'form' ), Options::sanitize_fields( array( 'cloud_spam_areas' => array( 'register' ) ), array( 'cloud_spam_areas' ) )['cloud_spam_areas'], 'Registration is the one choice.' );
 	}
 
 	public function test_spam_is_marked_spam_and_clean_mail_is_remembered_for_routing() {
@@ -411,10 +421,11 @@ class CloudTest extends TestCase {
 	}
 
 	public function test_spam_detection_off_for_the_area_does_not_refuse() {
+		// Registration is the one area AI spam detection can leave out.
 		$check = $this->check( $this->options( array( 'cloud_spam_areas' => array( 'comment' ) ) ) );
 		$this->assertNull(
 			$check->verdict(
-				$this->submission(),
+				$this->submission( array( 'area' => 'register' ) ),
 				array(),
 				$this->answer(
 					array(
@@ -448,6 +459,8 @@ class CloudTest extends TestCase {
 	}
 
 	public function test_an_unanswered_request_lets_the_visitor_through_and_is_recorded() {
+		Functions\when( 'wp_next_scheduled' )->justReturn( false );
+		Functions\expect( 'wp_schedule_single_event' )->once()->with( \Mockery::type( 'int' ), \Classifence\Reports\QuotaEmail::CHECK_ACTION );
 		Functions\when( 'wp_remote_request' )->justReturn(
 			array(
 				'response' => array( 'code' => 429 ),
@@ -510,6 +523,7 @@ class CloudTest extends TestCase {
 			$this->options(
 				array(
 					'routing_enabled'   => true,
+					'subject_tags'      => false,
 					'routing_mode'      => 'replace',
 					'routing_addresses' => array(
 						'default' => array(

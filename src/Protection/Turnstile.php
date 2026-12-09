@@ -47,7 +47,34 @@ class Turnstile {
 	 * @return bool
 	 */
 	public function configured() {
-		return '' !== $this->options->turnstile_site_key() && '' !== $this->options->turnstile_secret();
+		return ! self::switched_off() && '' !== $this->options->turnstile_site_key() && '' !== $this->options->turnstile_secret();
+	}
+
+	/**
+	 * Whether wp-config.php switches Turnstile off everywhere
+	 * (define( 'CLASSIFENCE_TURNSTILE_OFF', true );), the way back in if a
+	 * wrong key ever blocks the login form.
+	 *
+	 * @return bool
+	 */
+	public static function switched_off() {
+		return defined( 'CLASSIFENCE_TURNSTILE_OFF' ) && (bool) constant( 'CLASSIFENCE_TURNSTILE_OFF' );
+	}
+
+	/**
+	 * Whether Cloudflare knows a secret key: a check with a dummy token is
+	 * refused either way, but names a bad secret (invalid-input-secret)
+	 * apart from a bad token.
+	 *
+	 * @param string $secret The secret key.
+	 * @return string valid, invalid or unreachable.
+	 */
+	public function check_secret( $secret ) {
+		$result = $this->verify( 'XXXX.DUMMY.TOKEN.XXXX', '', $secret );
+		if ( 'unreachable' === $result['status'] ) {
+			return 'unreachable';
+		}
+		return in_array( 'invalid-input-secret', $result['codes'], true ) || in_array( 'missing-input-secret', $result['codes'], true ) ? 'invalid' : 'valid';
 	}
 
 	/**

@@ -470,7 +470,13 @@ class SettingsPage {
 		echo '</td></tr>';
 
 		// How visitors' addresses are found.
-		echo '<tr><th scope="row">' . esc_html__( 'Visitor addresses', 'classifence' ) . '</th><td><fieldset>';
+		echo '<tr id="cf-visitor-addresses"><th scope="row">' . esc_html__( 'How visitors reach your site', 'classifence' ) . '</th><td>';
+		echo '<p class="cf-setting-why">' . esc_html__( 'Rate limits, login lockout, country rules, lead locations and the activity log all go by each visitor\'s own address. Choose how requests reach this server: if a CDN or proxy sits in front and this says "directly", every visitor looks like the proxy, so one spammer can get everyone paused; the wrong proxy setting lets attackers fake their address.', 'classifence' ) . '</p>';
+		$seen = ClientIp::detect( $_SERVER ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only checks which headers exist.
+		if ( '' !== $seen ) {
+			echo '<p class="cf-detected">' . esc_html( 'cloudflare' === $seen ? __( 'Detected: your own request came through Cloudflare.', 'classifence' ) : __( 'Detected: your own request came through a proxy (it carries a forwarded-address header).', 'classifence' ) ) . '</p>';
+		}
+		echo '<fieldset>';
 		$modes = array(
 			'direct'     => array( __( 'Visitors reach this server directly', 'classifence' ), __( 'The usual case without a CDN or proxy in front of the site.', 'classifence' ) ),
 			'cloudflare' => array( __( 'Behind Cloudflare', 'classifence' ), __( 'The visitor\'s address comes from Cloudflare, and only when the request really came through Cloudflare.', 'classifence' ) ),
@@ -551,12 +557,19 @@ class SettingsPage {
 		echo '</td></tr>';
 
 		// The emails: weekly report and attack alert.
-		echo '<tr><th scope="row">' . esc_html__( 'Emails', 'classifence' ) . '</th><td>';
+		echo '<tr id="cf-emails"><th scope="row">' . esc_html__( 'Critical notification emails', 'classifence' ) . '</th><td>';
+		echo '<p class="cf-setting-why">' . esc_html__( 'These are how you hear that something needs you: an attack under way, checks paused because the month\'s quota ran out, or a week that looked different. Keep them on unless someone else watches this site.', 'classifence' ) . '</p>';
 		printf(
-			'<label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[weekly_report]" value="1"%2$s> <span>%3$s</span></label>',
+			'<p class="cf-switch-row"><label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[weekly_report]" value="1"%2$s> <span>%3$s</span></label></p>',
 			esc_attr( $name ),
 			checked( ! empty( $values['weekly_report'] ), true, false ),
 			esc_html__( 'Weekly report: what was stopped, by reason, and this month\'s use of your plan', 'classifence' )
+		);
+		printf(
+			'<p class="cf-switch-row"><label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[quota_email]" value="1"%2$s> <span>%3$s</span></label></p>',
+			esc_attr( $name ),
+			checked( ! empty( $values['quota_email'] ), true, false ),
+			esc_html__( 'Quota used up: email me when a check is paused because this month\'s quota ran out, with how to get more', 'classifence' )
 		);
 		printf(
 			'<p class="cf-switch-row"><label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[attack_alert]" value="1"%2$s> <span>%3$s</span></label> <input type="number" class="small-text" min="10" max="10000" name="%1$s[attack_alert_threshold]" value="%4$d" aria-label="%5$s"> %6$s</p>',
@@ -571,10 +584,11 @@ class SettingsPage {
 			'<p><label>%1$s<br><input type="email" class="regular-text" name="%2$s[report_email]" value="%3$s" placeholder="%4$s"></label></p>',
 			esc_html__( 'Send them to', 'classifence' ),
 			esc_attr( $name ),
-			esc_attr( (string) $values['report_email'] ),
+			// Filled with the site's admin email until another is saved.
+			esc_attr( '' !== (string) $values['report_email'] ? (string) $values['report_email'] : (string) get_option( 'admin_email' ) ),
 			esc_attr( (string) get_option( 'admin_email' ) )
 		);
-		echo '<p class="description">' . esc_html__( 'Leave the address empty for the site\'s admin email. Attack alerts come at most once every 6 hours and hold no visitor\'s email, address or message.', 'classifence' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Attack alerts come at most once every 6 hours, and a quota email at most once a month for each check. None holds a visitor\'s email, address or message.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
 		// Uninstall.

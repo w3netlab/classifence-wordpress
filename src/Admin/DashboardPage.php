@@ -306,7 +306,7 @@ class DashboardPage {
 			: array( 'off', __( 'Rate limit or login lockout is off', 'classifence' ), SettingsPage::url( 'protection' ) );
 
 		$turnstile = $this->options->strings( 'turnstile_areas' );
-		if ( '' !== $this->options->turnstile_site_key() && '' !== $this->options->turnstile_secret() && array() !== $turnstile ) {
+		if ( ( new \Classifence\Protection\Turnstile( $this->options ) )->configured() && array() !== $turnstile ) {
 			/* translators: %d: number of places. */
 			$items[] = array( 'ok', sprintf( _n( 'Turnstile on %d place', 'Turnstile on %d places', count( $turnstile ), 'classifence' ), count( $turnstile ) ), SettingsPage::url( 'turnstile' ) );
 		} else {
@@ -872,10 +872,11 @@ class DashboardPage {
 		$usage = $this->usage();
 		if ( array() === $usage ) {
 			printf(
-				'<p class="cf-empty">%1$s</p><p><a class="button button-primary" href="%2$s">%3$s</a></p></section>',
+				'<p class="cf-empty">%1$s</p><p class="cf-plan-actions">%2$s <a class="button" href="%3$s">%4$s</a></p></section>',
 				esc_html__( 'Without a key, protection runs on your site only. A free Classifence key adds country rules, disposable email and AI spam detection.', 'classifence' ),
+				Upgrade::link( SettingsPage::SIGNUP_URL, __( 'Get a free key', 'classifence' ), 'button button-primary' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 				esc_url( SettingsPage::url( 'connection' ) ),
-				esc_html__( 'Add a key', 'classifence' )
+				esc_html__( 'Add your key', 'classifence' )
 			);
 			return;
 		}
