@@ -718,6 +718,62 @@ body.classifence-screen #wpbody-content {
 	margin: 0;
 }
 
+/* An area that is always on while its check is: checked, not changeable. */
+.cf-app .classifence-area.is-locked {
+	cursor: default;
+	opacity: .85;
+}
+
+.cf-app .classifence-area.is-locked input[type="checkbox"] {
+	opacity: .7;
+}
+
+/* Why a setting matters, above its choices. */
+.cf-app .cf-setting-why {
+	max-width: 720px;
+	margin: 0 0 10px;
+	padding: 9px 12px;
+	border-left: 3px solid var(--cf-accent);
+	border-radius: 0 6px 6px 0;
+	background: var(--cf-accent-soft);
+	color: var(--cf-text);
+	font-size: 13px;
+}
+
+.cf-app .cf-detected {
+	display: inline-block;
+	margin: 0 0 10px;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: var(--cf-warn-soft);
+	color: var(--cf-warn);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+/* A settings form that opens with its own title and intro. */
+.cf-app .form-table td.cf-form-intro {
+	padding: 4px 0 6px;
+}
+
+.cf-app .cf-form-intro h2 {
+	margin: 10px 0 6px;
+	color: var(--cf-ink);
+	font-size: 15px;
+	font-weight: 650;
+}
+
+.cf-app .cf-form-intro p {
+	max-width: 760px;
+	margin: 0;
+}
+
+.cf-app .cf-plan-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
 /* Buttons */
 .cf-app .button,
 .cf-app .button-secondary {

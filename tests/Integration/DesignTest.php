@@ -128,7 +128,7 @@ class DesignTest extends TestCase {
 		$this->assertStringContainsString( 'cf-nav-item cf-icon-dashboard is-current', $html );
 		$this->assertStringContainsString( '40.0% of submissions', $html );
 		$this->assertStringContainsString( 'Bots caught by the traps', $html );
-		$this->assertStringContainsString( 'Add a key', $html );
+		$this->assertStringContainsString( 'Add your key', $html );
 	}
 
 	public function test_styles_load_on_classifence_screens_only() {

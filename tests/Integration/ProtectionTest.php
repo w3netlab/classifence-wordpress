@@ -325,7 +325,7 @@ class ProtectionTest extends TestCase {
 		$this->assertStringContainsString( 'name="classifence_hp"', $html );
 		$this->assertStringContainsString( 'data-sitekey="0x4AAAAAAAsite-fixture"', $html );
 		$this->assertTrue( wp_script_is( 'classifence-turnstile', 'enqueued' ) );
-		$this->assertStringNotContainsString( 'classifence-turnstile', Plugin::instance()->form_fields( 'login' ), 'Login is not in the default areas.' );
+		$this->assertStringContainsString( 'data-action="login"', Plugin::instance()->form_fields( 'login' ), 'Login is in the default areas (0.16.0).' );
 
 		$tokens = Plugin::request_tokens(
 			array(

@@ -99,6 +99,10 @@ class Connection {
 			),
 			false
 		);
+		if ( 'quota_exceeded' === $code ) {
+			// Check usage and email the site owner a minute later, outside the visitor's request.
+			Reports\QuotaEmail::schedule();
+		}
 	}
 
 	/**

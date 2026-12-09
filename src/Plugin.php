@@ -23,6 +23,7 @@ use Classifence\Admin\Tester;
 use Classifence\Admin\ToolsTab;
 use Classifence\Reports\AttackAlert;
 use Classifence\Reports\ProfileNotice;
+use Classifence\Reports\QuotaEmail;
 use Classifence\Reports\WeeklyReport;
 use Classifence\Api\Client;
 use Classifence\Checks\AllowlistCheck;
@@ -141,6 +142,7 @@ class Plugin {
 		( new Privacy() )->register();
 		( new SiteHealth( $this->options ) )->register();
 		( new AttackAlert( $this->options ) )->register();
+		( new QuotaEmail( $this->options ) )->register();
 		( new ProfileNotice( $this->options ) )->register();
 		if ( is_admin() ) {
 			( new Menu( $this->options ) )->register();
@@ -316,6 +318,7 @@ class Plugin {
 	 */
 	public static function deactivate() {
 		wp_clear_scheduled_hook( self::CRON_DAILY );
+		wp_clear_scheduled_hook( QuotaEmail::CHECK_ACTION );
 		wp_clear_scheduled_hook( AttackAlert::SEND_ACTION );
 		wp_clear_scheduled_hook( Profiles::REFRESH_ACTION );
 	}
@@ -345,6 +348,7 @@ class Plugin {
 			Connection::refresh( $this->client() );
 			// The profiles, to notice one that was deleted or left the plan.
 			( new ProfileNotice( $this->options ) )->refresh();
+			( new QuotaEmail( $this->options ) )->maybe_send( time() );
 		}
 		( new WeeklyReport( $this->options ) )->maybe_send( time() );
 		$updater = $this->updater();

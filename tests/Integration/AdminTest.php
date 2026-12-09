@@ -210,7 +210,10 @@ class AdminTest extends TestCase {
 
 	public function test_the_weekly_report() {
 		$report = new WeeklyReport( Plugin::instance()->options() );
-		$this->assertFalse( $report->maybe_send( time() ), 'Off by default.' );
+		$this->assertTrue( (bool) Plugin::instance()->options()->get( 'weekly_report' ), 'On by default (0.16.0).' );
+		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'weekly_report' => false ) ) );
+		Plugin::instance()->options()->flush();
+		$this->assertFalse( $report->maybe_send( time() ), 'Switched off: nothing sent.' );
 
 		update_option(
 			Options::OPTION,

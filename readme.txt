@@ -4,7 +4,7 @@ Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.15.0
+Stable tag: 0.16.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,7 +51,7 @@ Paid plans add more checks a month, longer messages and Custom profiles. Plans a
 
 * Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 * A setup guide fits Classifence to your site in two minutes, and "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it.
-* A box on WordPress's Dashboard, an optional weekly email and an optional attack alert sum up what was stopped.
+* Critical notification emails, on by default and sent to the admin email: a weekly report of what was stopped, an attack alert when more than 100 submissions are stopped in an hour, and a note when a monthly quota is used up. A box on WordPress's Dashboard sums it up too.
 * Settings can be copied to another site with the export and import in Settings → Tools.
 
 It protects:
@@ -92,7 +92,7 @@ The country database and the places of lead locations come from IP2Location LITE
 
 **Cloudflare Turnstile**
 
-Only when you enter Turnstile keys and turn it on for a form, the form loads Cloudflare's script from https://challenges.cloudflare.com, which checks the visitor's browser, and the plugin sends the check's token and the visitor's IP address to Cloudflare to verify it when the form is sent.
+Only when you enter Turnstile keys and turn it on for a form, the form loads Cloudflare's script from https://challenges.cloudflare.com, which checks the visitor's browser, and the plugin sends the check's token and the visitor's IP address to Cloudflare to verify it when the form is sent. When you save the secret key, it is sent to Cloudflare once, with a dummy token, so Cloudflare can say whether it knows the key.
 
 Cloudflare Turnstile privacy addendum: https://www.cloudflare.com/turnstile-privacy-policy/
 Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
@@ -128,7 +128,7 @@ If `$check['allowed']` is false, refuse the submission and show `$check['message
 
 = My site is behind Cloudflare or a proxy. =
 
-Choose that in Classifence → General, so the plugin sees each visitor's real address. Site Health tells you when the setting does not match how requests arrive.
+Choose that in Classifence → Settings → General, "How visitors reach your site", so the plugin sees each visitor's real address: rate limits, login lockout, country rules and lead locations all depend on it. The page says when your own request came through Cloudflare or a proxy, and Site Health tells you when the setting does not match how requests arrive.
 
 = Can I accept visitors from my own country only? =
 
@@ -156,7 +156,7 @@ Open Classifence → Activity log, find the entry, and choose "Always allow this
 
 = Will Classifence email me during an attack? =
 
-If you turn on the attack alert in Settings → General: when more submissions than the number you set (50 by default) are stopped within an hour, you get one email saying why, on which forms and from which countries, with tips that fit your settings. At most one every 6 hours. It holds no visitor's email, address or message.
+The attack alert is on by default (Settings → General, Critical notification emails): when more submissions than the number you set (100 by default) are stopped within an hour, you get one email saying why, on which forms and from which countries, with tips that fit your settings. At most one every 6 hours. It holds no visitor's email, address or message.
 
 = Smart routing does nothing when I test it. Why? =
 
@@ -169,6 +169,12 @@ The forms switch to the Default profile, so their disposable email and spam chec
 = I use a page cache. Anything to know? =
 
 After turning Turnstile on or off for a form, clear your page cache, so no cached page shows the form without the widget. Elementor's own element cache needs nothing: Classifence keeps Elementor Pro's Form widget out of it.
+
+= Turnstile is on my login form. What if it ever locks me out? =
+
+Turnstile lets logins through while Cloudflare cannot be reached, and Classifence checks the secret key with Cloudflare before saving it. If a wrong site key or a changed domain still blocks the login form, add this line to wp-config.php, log in, fix the keys in Classifence → Protection → Turnstile, then remove the line:
+
+`define( 'CLASSIFENCE_TURNSTILE_OFF', true );`
 
 == Screenshots ==
 
@@ -183,6 +189,13 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.16.0 =
+* Stronger defaults for new sites: the "cannot receive email" check, subject tags for smart routing, the weekly report and the attack alert (now at 100 submissions an hour) are on, and Turnstile covers the login form too. Sites that already saved their settings keep them.
+* AI spam detection always covers comments and contact forms while it is on; registration is the one choice.
+* Protection → Turnstile: the site key and the secret key are in one form with one Save button, and the secret key is checked with Cloudflare before it is saved. If Turnstile ever blocks your login, define( 'CLASSIFENCE_TURNSTILE_OFF', true ); in wp-config.php turns it off.
+* Settings → General: "Visitor addresses" is now "How visitors reach your site", with why it matters and what your own request shows (Cloudflare or a proxy). "Emails" is now "Critical notification emails", filled with the admin email, with a new switch, on by default: an email when a monthly quota is used up, at most once a month for each check, saying what paused and how to get more.
+* The Dashboard's plan card without a key links straight to a free key.
 
 = 0.15.0 =
 * Settings → Connection is redesigned: the key card shows its state beside the title (no key, connected with the plan, or not working), the key and its buttons sit in one row, and the wp-config.php tip folds away. This month's use is shown as three meters, which turn amber from 80%. On the free plan, the "Need more?" panel now stands out.
