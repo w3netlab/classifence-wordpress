@@ -4,7 +4,7 @@ Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.16.0
+Stable tag: 0.17.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,7 +50,7 @@ Paid plans add more checks a month, longer messages and Custom profiles. Plans a
 = Also included =
 
 * Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
-* A setup guide fits Classifence to your site in two minutes, and "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it.
+* A setup guide opens in a window, one step at a time: your free key, the forms to protect, protect now or watch first, how visitors reach your site, Turnstile and the critical emails. Each step saves as you go, so you can close it and come back. "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it.
 * Critical notification emails, on by default and sent to the admin email: a weekly report of what was stopped, an attack alert when more than 100 submissions are stopped in an hour, and a note when a monthly quota is used up. A box on WordPress's Dashboard sums it up too.
 * Settings can be copied to another site with the export and import in Settings → Tools.
 
@@ -92,7 +92,7 @@ The country database and the places of lead locations come from IP2Location LITE
 
 **Cloudflare Turnstile**
 
-Only when you enter Turnstile keys and turn it on for a form, the form loads Cloudflare's script from https://challenges.cloudflare.com, which checks the visitor's browser, and the plugin sends the check's token and the visitor's IP address to Cloudflare to verify it when the form is sent. When you save the secret key, it is sent to Cloudflare once, with a dummy token, so Cloudflare can say whether it knows the key.
+Only when you enter Turnstile keys and turn it on for a form, the form loads Cloudflare's script from https://challenges.cloudflare.com, which checks the visitor's browser, and the plugin sends the check's token and the visitor's IP address to Cloudflare to verify it when the form is sent. When you save the secret key, it is sent to Cloudflare once, with a dummy token, so Cloudflare can say whether it knows the key. In the setup guide, after you save the keys, the same script loads in your own browser once, so you can complete one check that confirms the keys work.
 
 Cloudflare Turnstile privacy addendum: https://www.cloudflare.com/turnstile-privacy-policy/
 Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
@@ -181,7 +181,7 @@ Turnstile lets logins through while Cloudflare cannot be reached, and Classifenc
 1. The Dashboard: what was checked and stopped, a chart per day, the top reasons, each form, a protection checklist and when attacks come.
 2. The activity log, with an entry open: what its reason means, the whole message, and one-click fixes.
 3. The box on WordPress's Dashboard: the last 7 days at a glance.
-4. The setup guide: forms, a free key, monitor mode and emails, on one page.
+4. The setup guide: one step at a time, starting with your free key.
 5. Test a submission: what each check decides and what the visitor would be told.
 6. Country rules: accept only your own countries, or refuse some, for the forms you choose.
 7. Protection: rate limits, login lockout and hidden bot traps.
@@ -189,6 +189,11 @@ Turnstile lets logins through while Cloudflare cannot be reached, and Classifenc
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.17.0 =
+* A new setup guide in a window, one step at a time, each saved as you go: add your free Classifence key (the first step, and the one that cannot be skipped, since the main checks need it), the forms to protect (all on, recommended), "Protect from now, or watch first?" (protect is recommended), how visitors reach your site (what your own request shows is chosen for you), Turnstile (strongly recommended; login is added once a check with your keys passes) and the critical notification emails (all on, to the admin email).
+* Until setup is finished, a notice on other admin screens points to it (each administrator can dismiss it for good), and a card on every Classifence screen shows how far it is. The guide can always be closed and resumed; protection runs with safe defaults meanwhile.
+* Without JavaScript, the guide is one step per page.
 
 = 0.16.0 =
 * Stronger defaults for new sites: the "cannot receive email" check, subject tags for smart routing, the weekly report and the attack alert (now at 100 submissions an hour) are on, and Turnstile covers the login form too. Sites that already saved their settings keep them.

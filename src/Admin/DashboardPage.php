@@ -360,9 +360,6 @@ class DashboardPage {
 		}
 		Chrome::open( 'dashboard', __( 'Dashboard', 'classifence' ), $subtitle );
 		$this->render_notice();
-		if ( ! Setup::is_done() ) {
-			Setup::card();
-		}
 		$this->toolbar( $range );
 
 		$data = self::overview( $range );

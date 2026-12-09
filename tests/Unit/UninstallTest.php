@@ -36,6 +36,7 @@ function get_option( $name, $fallback = false ) {
 }
 function delete_option( $name ) { $GLOBALS['deleted'][] = $name; return true; }
 function delete_transient( $name ) { return true; }
+function delete_metadata( $type, $id, $key, $value = '', $all = false ) { $GLOBALS['deleted'][] = 'meta:' . $key; return true; }
 function wp_clear_scheduled_hook( $hook ) { return 0; }
 function wp_upload_dir() { return array( 'basedir' => sys_get_temp_dir() . '/classifence-uninstall-test' ); }
 function trailingslashit( $path ) { return rtrim( $path, '/\\' ) . '/'; }
