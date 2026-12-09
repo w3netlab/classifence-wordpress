@@ -184,10 +184,20 @@ PHPCS's PHPCompatibilityWP checks this.
   event, at most every 6 hours. `Reports\QuotaEmail` (0.16.0, option
   `quota_email`): one plain email per product per month once its quota is
   used up, from the daily refresh or a single cron event that
-  `Connection::record_issue` schedules on `quota_exceeded`. `Admin\Setup` is the first-run guide
-  (`?page=classifence-dashboard&setup=1`, option `classifence_setup`
-  done/skipped; a notice on plugins.php and index.php, never an activation
-  redirect). `Admin\Tester` ("Test a submission" on the Tools tab) runs the
+  `Connection::record_issue` schedules on `quota_exceeded`. `Admin\Setup` (0.17.0) is the setup guide: six steps (`steps()`: key, forms,
+  protect, visitors, turnstile, emails), each a plain admin-post form that
+  `assets/setup.js` sends through admin-ajax inside a `<dialog>` printed at
+  the foot of Classifence's screens; without JavaScript,
+  `?page=classifence-dashboard&setup=1&step=` shows one step a page.
+  `save_step()` serves both. The key step cannot be skipped and every other
+  step waits for it; Turnstile's step saves the keys without login, loads
+  Cloudflare's script only then, and adds login once a check passes.
+  Progress in `classifence_setup_progress`, `classifence_setup` = done when
+  all six are. Until then: a notice on other admin screens (administrators,
+  dismissed for good per user, meta `classifence_setup_notice_dismissed`,
+  `assets/setup-notice.js`) and a card under the header on every Classifence
+  screen (`Chrome::open`, not dismissible). Never an activation redirect,
+  and the dialog can always be closed: nothing is locked. `Admin\Tester` ("Test a submission" on the Tools tab) runs the
   local checks in order with `Submission::$test` (ClassifenceCheck then
   records no stats), leaves out rate limit, traps and Turnstile, asks the API
   only when ticked, and keeps the result in a per-user transient.

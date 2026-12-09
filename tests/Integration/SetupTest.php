@@ -1,0 +1,251 @@
+<?php
+/**
+ * The setup guide (0.17.0): steps saved one by one, the key first and
+ * required, the notice, the card and the dialog.
+ *
+ * @package Classifence
+ */
+
+namespace Classifence\Tests\Integration;
+
+use Classifence\Admin\DashboardPage;
+use Classifence\Admin\Menu;
+use Classifence\Admin\SettingsPage;
+use Classifence\Admin\Setup;
+use Classifence\Options;
+use Classifence\Plugin;
+
+/**
+ * Each step, where the guide shows, and what it leaves set.
+ */
+class SetupTest extends TestCase {
+
+	/**
+	 * The guide.
+	 *
+	 * @var Setup
+	 */
+	private $setup;
+
+	public function set_up() {
+		parent::set_up();
+		update_option( Options::OPTION, Options::defaults() );
+		Plugin::instance()->options()->flush();
+		delete_option( Setup::OPTION );
+		delete_option( Setup::PROGRESS_OPTION );
+		$this->setup = new Setup( Plugin::instance()->options() );
+		$this->as_admin();
+	}
+
+	public function tear_down() {
+		delete_option( Options::KEY_OPTION );
+		delete_option( Options::TURNSTILE_SECRET_OPTION );
+		delete_option( \Classifence\Connection::OPTION );
+		delete_option( Setup::OPTION );
+		delete_option( Setup::PROGRESS_OPTION );
+		delete_metadata( 'user', 0, Setup::DISMISSED_META, '', true );
+		unset( $_GET['setup'], $_GET['step'], $_SERVER['HTTP_CF_CONNECTING_IP'] );
+		parent::tear_down();
+	}
+
+	/**
+	 * Get past the key step with a working fixture key.
+	 *
+	 * @return void
+	 */
+	private function pass_the_key() {
+		$this->answer = array( 200, $this->plan_json() );
+		$result       = $this->setup->save_step( 'key', 'save', array( 'classifence_api_key' => 'clf_live_fixture_setup_key_000000000000000000000000000000' ) );
+		$this->assertTrue( $result['ok'], $result['message'] );
+	}
+
+	public function test_the_steps_start_with_the_key_which_cannot_be_skipped() {
+		$this->assertSame( array( 'key', 'forms', 'protect', 'visitors', 'turnstile', 'emails' ), array_keys( Setup::steps() ) );
+		$this->assertSame( 'Protect from now, or watch first?', Setup::steps()['protect'][0] );
+		$this->assertSame( 'Critical notification emails', Setup::steps()['emails'][0] );
+		$this->assertSame( 'key', Setup::next_step() );
+
+		$skip = $this->setup->save_step( 'key', 'skip', array() );
+		$this->assertFalse( $skip['ok'] );
+		$this->assertStringContainsString( 'cannot be skipped', $skip['message'] );
+
+		$later = $this->setup->save_step( 'forms', 'save', array() );
+		$this->assertFalse( $later['ok'], 'No step before the key.' );
+		$this->assertSame( 'key', $later['next'] );
+
+		$empty = $this->setup->save_step( 'key', 'save', array() );
+		$this->assertFalse( $empty['ok'] );
+		$this->assertStringContainsString( 'Create a free account', $empty['message'] );
+
+		$bad = $this->setup->save_step( 'key', 'save', array( 'classifence_api_key' => 'not a key' ) );
+		$this->assertFalse( $bad['ok'] );
+
+		$this->answer = array( 401, '{"error":{"code":"unauthorized","message":"Invalid API key."}}' );
+		$refused      = $this->setup->save_step( 'key', 'save', array( 'classifence_api_key' => 'clf_live_fixture_refused_key_00000000000000000000000000' ) );
+		$this->assertFalse( $refused['ok'], 'A key the API refuses does not pass.' );
+		$this->assertStringContainsString( 'The key was refused', $refused['message'] );
+
+		$this->pass_the_key();
+		$this->assertSame( 'forms', Setup::next_step() );
+		$this->assertSame( array( 'key' ), Setup::completed() );
+	}
+
+	public function test_each_step_saves_and_the_last_finishes() {
+		$this->pass_the_key();
+
+		$forms = $this->setup->save_step( 'forms', 'save', array( 'classifence' => array( 'protect_comments' => '1' ) ) );
+		$this->assertTrue( $forms['ok'] );
+		$this->assertSame( 'protect', $forms['next'] );
+		$options = Plugin::instance()->options();
+		$this->assertTrue( (bool) $options->get( 'protect_comments' ) );
+		$this->assertFalse( (bool) $options->get( 'protect_login' ), 'An unticked form is off.' );
+
+		$this->setup->save_step( 'protect', 'save', array( 'classifence_monitor' => 'watch' ) );
+		$this->assertTrue( $options->monitor_mode() );
+		$this->setup->save_step( 'protect', 'save', array( 'classifence_monitor' => 'protect' ) );
+		$this->assertFalse( $options->monitor_mode(), 'Protect from now on.' );
+
+		$this->setup->save_step( 'visitors', 'save', array( 'classifence_proxy' => 'cloudflare' ) );
+		$this->assertSame( 'cloudflare', $options->get( 'proxy_mode' ) );
+		$this->setup->save_step( 'visitors', 'save', array( 'classifence_proxy' => 'nonsense' ) );
+		$this->assertSame( 'cloudflare', $options->get( 'proxy_mode' ), 'An unknown choice changes nothing.' );
+
+		$skipped = $this->setup->save_step( 'turnstile', 'skip', array() );
+		$this->assertTrue( $skipped['ok'] );
+		$this->assertSame( 'emails', $skipped['next'] );
+		$this->assertFalse( Setup::is_done() );
+
+		$done = $this->setup->save_step(
+			'emails',
+			'save',
+			array(
+				'classifence' => array(
+					'attack_alert'           => '1',
+					'quota_email'            => '1',
+					'attack_alert_threshold' => '250',
+					'report_email'           => 'owner@example.com',
+				),
+			)
+		);
+		$this->assertTrue( $done['ok'] );
+		$this->assertTrue( $done['done'] );
+		$this->assertSame( 'finish', $done['next'] );
+		$this->assertTrue( Setup::is_done() );
+		$this->assertFalse( (bool) $options->get( 'weekly_report' ), 'Unticked: off.' );
+		$this->assertSame( 250, $options->get( 'attack_alert_threshold' ) );
+		$this->assertSame( 'owner@example.com', $options->get( 'report_email' ) );
+	}
+
+	public function test_turnstile_adds_login_only_after_a_check_passes() {
+		$this->pass_the_key();
+		$options = Plugin::instance()->options();
+
+		$this->answer = array( 200, '{"success":false,"error-codes":["invalid-input-secret"]}' );
+		$wrong        = $this->setup->save_step(
+			'turnstile',
+			'save',
+			array(
+				'turnstile_site_key' => '0x4AAAAAAAsite-fixture',
+				'turnstile_secret'   => '0x4AAAAAAAwrong-secret',
+			)
+		);
+		$this->assertFalse( $wrong['ok'] );
+		$this->assertStringContainsString( 'Cloudflare does not know that secret key', $wrong['message'] );
+
+		$this->answer = array( 200, '{"success":false,"error-codes":["invalid-input-response"]}' );
+		$saved        = $this->setup->save_step(
+			'turnstile',
+			'save',
+			array(
+				'turnstile_site_key' => '0x4AAAAAAAsite-fixture',
+				'turnstile_secret'   => '0x4AAAAAAAgood-secret',
+			)
+		);
+		$this->assertTrue( $saved['ok'] );
+		$this->assertSame( '0x4AAAAAAAsite-fixture', $saved['sitekey'], 'The dialog renders a check with it.' );
+		$this->assertNotContains( 'login', $options->strings( 'turnstile_areas' ), 'Login waits for a passed check.' );
+		$this->assertContains( 'comment', $options->strings( 'turnstile_areas' ) );
+		$this->assertNotContains( 'turnstile', Setup::completed() );
+
+		$this->answer = array( 200, '{"success":false,"error-codes":["invalid-input-response"]}' );
+		$this->assertFalse( $this->setup->save_step( 'turnstile', 'verify', array( 'token' => 'token-fixture' ) )['ok'] );
+
+		$this->answer = array( 200, '{"success":true}' );
+		$passed       = $this->setup->save_step( 'turnstile', 'verify', array( 'token' => 'token-fixture' ) );
+		$this->assertTrue( $passed['ok'] );
+		$this->assertContains( 'login', $options->strings( 'turnstile_areas' ), 'Login is on once the check passed.' );
+		$this->assertContains( 'turnstile', Setup::completed() );
+	}
+
+	public function test_the_notice_shows_elsewhere_until_dismissed_or_done() {
+		set_current_screen( 'plugins' );
+		$this->assertTrue( Setup::notice_due() );
+		ob_start();
+		$this->setup->notice();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'id="classifence-setup-notice"', $html );
+		$this->assertStringContainsString( 'is-dismissible', $html );
+		$this->assertStringContainsString( Setup::OPEN_ARG . '=open', $html, 'Its button opens the guide.' );
+
+		update_user_meta( get_current_user_id(), Setup::DISMISSED_META, time() );
+		$this->assertFalse( Setup::notice_due(), 'Dismissed for good by this administrator.' );
+		delete_user_meta( get_current_user_id(), Setup::DISMISSED_META );
+
+		( new Menu( Plugin::instance()->options() ) )->add_menu();
+		set_current_screen( Menu::hook( DashboardPage::SLUG ) );
+		$this->assertFalse( Setup::notice_due(), 'Classifence\'s own screens have the card instead.' );
+
+		set_current_screen( 'plugins' );
+		update_option( Setup::OPTION, 'done' );
+		$this->assertFalse( Setup::notice_due(), 'Gone once setup is done.' );
+		delete_option( Setup::OPTION );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertFalse( Setup::notice_due(), 'Administrators only.' );
+	}
+
+	public function test_classifence_screens_show_the_card_and_the_dialog_until_done() {
+		( new Menu( Plugin::instance()->options() ) )->add_menu();
+		set_current_screen( Menu::hook( DashboardPage::SLUG ) );
+		ob_start();
+		( new SettingsPage( Plugin::instance()->options() ) )->render();
+		$settings = (string) ob_get_clean();
+		$this->assertStringContainsString( 'cf-setup-card', $settings, 'On every Classifence screen.' );
+		$this->assertStringContainsString( 'data-cf-setup-open', $settings );
+		$this->assertStringNotContainsString( 'skip', strtolower( substr( $settings, (int) strpos( $settings, 'cf-setup-card' ), 1500 ) ), 'The card cannot be skipped or dismissed.' );
+
+		ob_start();
+		$this->setup->dialog();
+		$dialog = (string) ob_get_clean();
+		$this->assertStringContainsString( '<dialog id="cf-setup-dialog"', $dialog );
+		foreach ( array( 'Add your free Classifence key', 'Without a key', 'With a free key', 'Protect from now on (recommended)', 'How visitors reach your site', 'Highly recommended', 'Critical notification emails', 'Classifence is set up' ) as $needle ) {
+			$this->assertStringContainsString( $needle, $dialog, $needle );
+		}
+		$this->assertStringContainsString( 'value="' . get_option( 'admin_email' ) . '"', $dialog, 'The admin email is filled in.' );
+		$this->assertStringContainsString( 'data-cf-confirm', $dialog, 'Skipping Turnstile asks first.' );
+		$this->assertSame( 5, substr_count( $dialog, 'name="op" value="skip"' ), 'Every step but the key has Skip.' );
+
+		update_option( Setup::OPTION, 'done' );
+		ob_start();
+		$this->setup->dialog();
+		$this->assertSame( '', (string) ob_get_clean() );
+		ob_start();
+		( new DashboardPage( Plugin::instance()->options() ) )->render();
+		$this->assertStringNotContainsString( 'cf-setup-card', (string) ob_get_clean() );
+	}
+
+	public function test_without_javascript_the_guide_is_one_step_a_page() {
+		$_GET['setup'] = '1';
+		$_GET['step']  = 'emails';
+		ob_start();
+		( new DashboardPage( Plugin::instance()->options() ) )->render();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'Add your free Classifence key', $html, 'Later steps wait for the key.' );
+		$this->assertStringNotContainsString( 'Critical notification emails</h2>', $html );
+
+		$this->pass_the_key();
+		ob_start();
+		( new DashboardPage( Plugin::instance()->options() ) )->render();
+		$this->assertStringContainsString( 'Critical notification emails</h2>', (string) ob_get_clean() );
+	}
+}

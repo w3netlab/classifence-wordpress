@@ -260,69 +260,6 @@ class ExtrasTest extends TestCase {
 		$this->assertFalse( $alert->send( $now + HOUR_IN_SECONDS ), 'At most one every 6 hours.' );
 	}
 
-	public function test_the_setup_guide() {
-		$this->as_admin();
-		$this->assertFalse( Setup::is_done() );
-		set_current_screen( 'plugins' );
-		ob_start();
-		( new Setup( Plugin::instance()->options() ) )->notice();
-		$this->assertStringContainsString( 'Set up Classifence', (string) ob_get_clean(), 'Pointed to from the Plugins screen.' );
-
-		ob_start();
-		( new Setup( Plugin::instance()->options() ) )->render();
-		$html = (string) ob_get_clean();
-		foreach ( array( 'Which forms should Classifence protect?', 'Add a free Classifence key', 'Watch first, or protect from now?', 'Emails', 'Finish setup' ) as $needle ) {
-			$this->assertStringContainsString( $needle, $html, $needle );
-		}
-		if ( ! defined( 'WPCF7_VERSION' ) ) {
-			$this->assertStringNotContainsString( 'Contact Form 7', $html, 'Only form plugins that are active.' );
-		}
-
-		$this->answer = array( 200, '{"products":{"messages":{"tier":"free","used":1,"quota":100}}}' );
-		$code         = ( new Setup( Plugin::instance()->options() ) )->save(
-			array(
-				'classifence'         => array(
-					'protect_comments' => '1',
-					'protect_register' => '1',
-					'weekly_report'    => '1',
-					'report_email'     => 'owner@example.com',
-				),
-				'classifence_monitor' => 'on',
-				'classifence_api_key' => 'clf_live_fixture_setup_key_000000000000000000000000000000',
-			)
-		);
-		$this->assertSame( 'setup_done', $code );
-		$this->assertTrue( Setup::is_done() );
-		$options = Plugin::instance()->options();
-		$this->assertTrue( $options->monitor_mode() );
-		$this->assertTrue( (bool) $options->get( 'protect_comments' ) );
-		$this->assertFalse( (bool) $options->get( 'protect_login' ), 'An unticked form is off.' );
-		if ( ! defined( 'WPCF7_VERSION' ) ) {
-			$this->assertTrue( (bool) $options->get( 'protect_cf7' ), 'Forms the guide did not show keep their setting.' );
-		}
-		$this->assertTrue( (bool) $options->get( 'weekly_report' ) );
-		$this->assertFalse( (bool) $options->get( 'attack_alert' ) );
-		$this->assertSame( 'owner@example.com', $options->get( 'report_email' ) );
-		$this->assertSame( 'clf_live_fixture_setup_key_000000000000000000000000000000', $options->api_key() );
-
-		$this->assertSame( 'setup_key_invalid', ( new Setup( $options ) )->save( array( 'classifence_api_key' => 'not a key' ) ) );
-
-		ob_start();
-		( new Setup( $options ) )->notice();
-		$this->assertSame( '', (string) ob_get_clean(), 'No notice once done.' );
-	}
-
-	public function test_the_dashboard_shows_the_setup_card_until_done() {
-		$this->as_admin();
-		ob_start();
-		( new DashboardPage( Plugin::instance()->options() ) )->render();
-		$this->assertStringContainsString( 'cf-setup-card', (string) ob_get_clean() );
-		update_option( Setup::OPTION, 'skipped' );
-		ob_start();
-		( new DashboardPage( Plugin::instance()->options() ) )->render();
-		$this->assertStringNotContainsString( 'cf-setup-card', (string) ob_get_clean() );
-	}
-
 	public function test_a_test_submission_shows_each_check_and_leaves_no_trace() {
 		$this->settings( array( 'blocked_domains' => 'spam-domain.example' ) );
 		$tester = new Tester( Plugin::instance()->options() );

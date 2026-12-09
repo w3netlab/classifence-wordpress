@@ -131,7 +131,7 @@ class Dashboard {
 	public function attention() {
 		$notes = array();
 		if ( ! Setup::is_done() ) {
-			$notes[] = array( __( 'Finish setting up Classifence (2 minutes)', 'classifence' ), Setup::url() );
+			$notes[] = array( __( 'Finish setting up Classifence (2 minutes)', 'classifence' ), Setup::open_url() );
 		}
 		if ( $this->options->monitor_mode() ) {
 			$notes[] = array( __( 'Monitor mode is on: nothing is stopped, only logged', 'classifence' ), SettingsPage::url( 'general' ) );

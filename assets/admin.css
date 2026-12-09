@@ -1609,27 +1609,312 @@ body.classifence-screen #wpbody-content {
 	margin: 14px 0 4px;
 }
 
-.cf-app .cf-step {
+.cf-setup-progress {
 	display: flex;
-	gap: 16px;
+	align-items: center;
+	gap: 6px;
+	margin: 8px 0 0;
 }
 
-.cf-step-number {
-	flex: none;
-	width: 28px;
-	height: 28px;
-	margin-top: 12px;
+.cf-setup-dot {
+	width: 22px;
+	height: 6px;
+	border-radius: 999px;
+	background: var(--cf-line);
+}
+
+.cf-setup-dot.is-done {
+	background: var(--cf-accent);
+}
+
+.cf-setup-count {
+	margin-left: 6px;
+	color: var(--cf-muted);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+/* The guide's dialog (and its one-step page without JavaScript). */
+.cf-wizard-dialog {
+	width: min(720px, calc(100vw - 32px));
+	max-width: none;
+	max-height: calc(100vh - 48px);
+	margin: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 14px;
+	background: var(--cf-panel);
+	box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .45);
+	overflow: auto;
+}
+
+.cf-wizard-dialog::backdrop {
+	background: rgba(15, 23, 42, .55);
+}
+
+.cf-wizard-head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 14px 20px;
+	border-bottom: 1px solid var(--cf-line-soft);
+	background: var(--cf-panel);
+}
+
+.cf-wizard-brand {
+	color: var(--cf-ink);
+	font-weight: 650;
+}
+
+.cf-wizard-dots {
+	display: flex;
+	gap: 6px;
+	margin: 0 auto 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cf-wizard-dot {
+	display: grid;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	border: 1px solid var(--cf-line);
 	border-radius: 50%;
+	color: var(--cf-muted);
+	font-size: 12px;
+	font-weight: 650;
+	place-items: center;
+}
+
+.cf-wizard-dot.is-current {
+	border-color: var(--cf-accent);
+	color: var(--cf-accent-ink);
+	box-shadow: 0 0 0 3px var(--cf-accent-soft);
+}
+
+.cf-wizard-dot.is-done {
+	border-color: var(--cf-accent);
 	background: var(--cf-accent);
 	color: #fff;
+}
+
+.cf-app .cf-wizard-close {
+	padding: 0 6px;
+	border: 0;
+	background: none;
+	color: var(--cf-muted);
+	cursor: pointer;
+	font-size: 24px;
+	line-height: 1;
+}
+
+.cf-wizard-body,
+.cf-wizard-page {
+	padding: 6px 24px 20px;
+}
+
+.cf-app .cf-wizard-step h2 {
+	margin: 2px 0 8px;
+	color: var(--cf-ink);
+	font-size: 19px;
+	font-weight: 680;
+	letter-spacing: -.01em;
+}
+
+.cf-wizard-count {
+	margin: 14px 0 0;
+	color: var(--cf-accent-ink);
+	font-size: 12px;
+	font-weight: 650;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+}
+
+.cf-app .cf-wizard-lead {
+	margin: 0 0 14px;
+	color: var(--cf-text);
+}
+
+.cf-wizard-compare {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	margin: 0 0 16px;
+}
+
+.cf-wizard-col {
+	padding: 12px 14px;
+	border: 1px solid var(--cf-line);
+	border-radius: var(--cf-radius-sm);
+}
+
+.cf-wizard-col.is-with {
+	border-color: var(--cf-accent);
+	background: var(--cf-accent-soft);
+}
+
+.cf-app .cf-wizard-col h3 {
+	margin: 0 0 8px;
+	color: var(--cf-ink);
+	font-size: 13.5px;
+}
+
+.cf-app .cf-wizard-col ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cf-app .cf-wizard-col li {
+	position: relative;
+	margin: 0 0 5px;
+	padding-left: 20px;
+	font-size: 13px;
+}
+
+.cf-app .cf-wizard-col li::before {
+	position: absolute;
+	left: 0;
 	font-weight: 700;
-	line-height: 28px;
+}
+
+.cf-app .cf-wizard-col li.is-yes::before {
+	content: "\2713";
+	color: var(--cf-accent);
+}
+
+.cf-app .cf-wizard-col li.is-no {
+	color: var(--cf-muted);
+}
+
+.cf-app .cf-wizard-col li.is-no::before {
+	content: "\2715";
+	color: var(--cf-danger);
+}
+
+.cf-app .cf-wizard-label {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0 0 10px;
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
+.cf-app .cf-wizard-step input[type="password"],
+.cf-app .cf-wizard-step input[type="text"],
+.cf-app .cf-wizard-step input[type="email"] {
+	width: 100%;
+	max-width: 100%;
+}
+
+.cf-wizard-pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	margin: 12px 0 4px;
+}
+
+.cf-wizard-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	margin: 10px 0 0;
+}
+
+.cf-app .cf-wizard-ok {
+	color: var(--cf-accent-ink);
+	font-weight: 600;
+}
+
+.cf-wizard-warn {
+	margin: 0 0 12px;
+	padding: 10px 12px;
+	border: 1px solid var(--cf-warn-line);
+	border-radius: var(--cf-radius-sm);
+	background: var(--cf-warn-soft);
+	color: var(--cf-warn);
+	font-size: 13px;
+}
+
+.cf-app .cf-wizard-skipnote {
+	color: var(--cf-danger);
+	font-weight: 600;
+}
+
+.cf-wizard-check {
+	margin: 12px 0 0;
+	padding: 12px 14px;
+	border: 1px solid var(--cf-accent);
+	border-radius: var(--cf-radius-sm);
+	background: var(--cf-accent-soft);
+}
+
+.cf-app .cf-wizard-message {
+	min-height: 20px;
+	margin: 12px 0 0;
+	color: var(--cf-accent-ink);
+	font-weight: 600;
+}
+
+.cf-app .cf-wizard-message.is-error {
+	color: var(--cf-danger);
+}
+
+.cf-wizard-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 14px 0 0;
+	padding-top: 14px;
+	border-top: 1px solid var(--cf-line-soft);
+}
+
+.cf-wizard-spacer {
+	flex: 1;
+}
+
+.cf-wizard-step.is-busy {
+	opacity: .7;
+}
+
+.cf-wizard-finish {
+	padding: 24px 0 8px;
 	text-align: center;
 }
 
-.cf-step-body {
-	flex: 1;
-	min-width: 0;
+.cf-wizard-done-mark {
+	display: grid;
+	width: 56px;
+	height: 56px;
+	margin: 0 auto 10px;
+	border-radius: 50%;
+	background: var(--cf-accent);
+	color: #fff;
+	font-size: 28px;
+	place-items: center;
+}
+
+.cf-wizard-finish .cf-wizard-actions {
+	justify-content: center;
+	border-top: 0;
+}
+
+@media (max-width: 600px) {
+	.cf-wizard-compare,
+	.cf-wizard-pair {
+		grid-template-columns: 1fr;
+	}
+
+	.cf-wizard-dots {
+		display: none;
+	}
 }
 
 .cf-setup-forms {
@@ -1664,22 +1949,6 @@ body.classifence-screen #wpbody-content {
 .cf-app .cf-setup-choice .description {
 	display: block;
 	color: var(--cf-muted);
-}
-
-.cf-app .cf-setup-line {
-	display: block;
-	margin: 0 0 10px;
-}
-
-.cf-setup-ok {
-	color: var(--cf-accent-ink);
-	font-weight: 600;
-}
-
-.cf-setup-submit {
-	display: flex;
-	align-items: center;
-	gap: 8px;
 }
 
 /* Test a submission (Settings, Tools) */
