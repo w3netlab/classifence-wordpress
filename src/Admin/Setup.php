@@ -17,10 +17,10 @@ use Classifence\Protection\Turnstile;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Six steps, each saved as it is left: the Classifence key (required: the
- * checks that matter most come through it), the forms, protect now or watch
- * first, how visitors reach the site, Turnstile (skippable, with a warning)
- * and the critical emails. Progress is kept, so closing the guide and coming
+ * Six steps, each saved as it is left, and each can be skipped: the
+ * Classifence key ("Continue without a key"), the forms, protect now or watch
+ * first, how visitors reach the site, Turnstile (with a warning) and the
+ * critical emails. Progress is kept, so closing the guide and coming
  * back resumes where it stopped.
  *
  * Where it shows (WordPress.org guideline 11):
@@ -98,18 +98,18 @@ class Setup {
 	}
 
 	/**
-	 * The steps in order: id => title and whether it can be skipped.
+	 * The steps in order: id => title. Every one can be skipped.
 	 *
-	 * @return array<string, array{0: string, 1: bool}>
+	 * @return array<string, string>
 	 */
 	public static function steps() {
 		return array(
-			'key'       => array( __( 'Add your free Classifence key', 'classifence' ), false ),
-			'forms'     => array( __( 'Which forms should Classifence protect?', 'classifence' ), true ),
-			'protect'   => array( __( 'Protect from now, or watch first?', 'classifence' ), true ),
-			'visitors'  => array( __( 'How visitors reach your site', 'classifence' ), true ),
-			'turnstile' => array( __( 'Cloudflare Turnstile', 'classifence' ), true ),
-			'emails'    => array( __( 'Critical notification emails', 'classifence' ), true ),
+			'key'       => __( 'Add your free Classifence key (optional)', 'classifence' ),
+			'forms'     => __( 'Which forms should Classifence protect?', 'classifence' ),
+			'protect'   => __( 'Protect from now, or watch first?', 'classifence' ),
+			'visitors'  => __( 'How visitors reach your site', 'classifence' ),
+			'turnstile' => __( 'Cloudflare Turnstile', 'classifence' ),
+			'emails'    => __( 'Critical notification emails', 'classifence' ),
 		);
 	}
 
@@ -365,12 +365,12 @@ class Setup {
 		echo '<div class="cf-wizard-head"><span class="cf-wizard-brand">' . esc_html__( 'Set up Classifence', 'classifence' ) . '</span>';
 		echo '<ol class="cf-wizard-dots">';
 		$i = 1;
-		foreach ( $steps as $step => $info ) {
+		foreach ( $steps as $step => $title ) {
 			printf(
 				'<li class="cf-wizard-dot%1$s" data-step="%2$s" title="%3$s"><span class="screen-reader-text">%3$s</span>%4$d</li>',
 				in_array( $step, $done, true ) ? ' is-done' : '',
 				esc_attr( $step ),
-				esc_attr( $info[0] ),
+				esc_attr( $title ),
 				(int) $i
 			);
 			++$i;
@@ -398,7 +398,7 @@ class Setup {
 		$steps = self::steps();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- choosing a step changes nothing.
 		$step = isset( $_GET['step'] ) ? sanitize_key( wp_unslash( $_GET['step'] ) ) : '';
-		if ( ! isset( $steps[ $step ] ) || ( 'key' !== $step && ! in_array( 'key', self::completed(), true ) ) ) {
+		if ( ! isset( $steps[ $step ] ) ) {
 			$step = self::next_step();
 		}
 		Chrome::open( 'dashboard', __( 'Set up Classifence', 'classifence' ) );
@@ -438,7 +438,7 @@ class Setup {
 		printf( '<input type="hidden" name="action" value="%1$s"><input type="hidden" name="step" value="%2$s">', esc_attr( self::STEP_ACTION ), esc_attr( $step ) );
 		/* translators: 1: this step's number, 2: all steps. */
 		echo '<p class="cf-wizard-count">' . esc_html( sprintf( __( 'Step %1$d of %2$d', 'classifence' ), $index + 1, count( $steps ) ) ) . '</p>';
-		echo '<h2' . ( self::next_step() === $step ? ' id="cf-wizard-title"' : '' ) . '>' . esc_html( $steps[ $step ][0] ) . '</h2>';
+		echo '<h2' . ( self::next_step() === $step ? ' id="cf-wizard-title"' : '' ) . '>' . esc_html( $steps[ $step ] ) . '</h2>';
 		$method = 'step_' . $step;
 		$this->$method();
 		echo '<p class="cf-wizard-message" role="status" aria-live="polite"></p>';
@@ -447,13 +447,11 @@ class Setup {
 			printf( '<a class="button cf-button-quiet" href="%1$s" data-cf-setup-back>%2$s</a>', esc_url( self::url( $keys[ $index - 1 ] ) ), esc_html__( 'Back', 'classifence' ) );
 		}
 		echo '<span class="cf-wizard-spacer"></span>';
-		if ( $steps[ $step ][1] ) {
-			printf(
-				'<button type="submit" class="button cf-button-quiet" name="op" value="skip"%1$s>%2$s</button>',
-				'turnstile' === $step ? ' data-cf-confirm' : '',
-				esc_html__( 'Skip', 'classifence' )
-			);
-		}
+		printf(
+			'<button type="submit" class="button cf-button-quiet" name="op" value="skip"%1$s>%2$s</button>',
+			'turnstile' === $step ? ' data-cf-confirm' : '',
+			'key' === $step ? esc_html__( 'Continue without a key', 'classifence' ) : esc_html__( 'Skip', 'classifence' )
+		);
 		$label = 'emails' === $step ? __( 'Finish', 'classifence' ) : __( 'Save and continue', 'classifence' );
 		if ( 'key' === $step ) {
 			$label = __( 'Save and test the key', 'classifence' );
@@ -470,7 +468,7 @@ class Setup {
 	 * @return void
 	 */
 	private function step_key() {
-		echo '<p class="cf-wizard-lead">' . esc_html__( 'Classifence\'s strongest checks run on its service: they read each message the way a person would and know thousands of throwaway email domains. A free key turns them on; nothing about your visitors is sent until you add one.', 'classifence' ) . '</p>';
+		echo '<p class="cf-wizard-lead">' . esc_html__( 'Classifence\'s strongest checks run on its service: they read each message the way a person would and know thousands of throwaway email domains. A free key turns them on; nothing about your visitors is sent until you add one. You can also continue without it and add it any time.', 'classifence' ) . '</p>';
 		echo '<div class="cf-wizard-compare">';
 		echo '<div class="cf-wizard-col is-without"><h3>' . esc_html__( 'Without a key', 'classifence' ) . '</h3><ul>';
 		foreach ( array(
@@ -478,7 +476,7 @@ class Setup {
 			array( true, __( 'Your own block lists', 'classifence' ) ),
 			array( false, __( 'Spam written by people gets through', 'classifence' ) ),
 			array( false, __( 'Temporary email addresses get through', 'classifence' ) ),
-			array( false, __( 'No country rules or lead locations', 'classifence' ) ),
+			array( false, __( 'No lead locations or smart routing', 'classifence' ) ),
 		) as $line ) {
 			printf( '<li class="%1$s">%2$s</li>', $line[0] ? 'is-yes' : 'is-no', esc_html( $line[1] ) );
 		}
@@ -633,7 +631,7 @@ class Setup {
 		echo '<p class="cf-wizard-lead">' . esc_html__( 'How you hear that something needs you. None holds a visitor\'s email, address or message.', 'classifence' ) . '</p>';
 		foreach ( array(
 			'attack_alert'  => array( __( 'Attack alert', 'classifence' ), __( 'When more submissions than you choose are stopped in an hour, so you can act while it is happening. At most one every 6 hours.', 'classifence' ) ),
-			'quota_email'   => array( __( 'Quota used up', 'classifence' ), __( 'When a check pauses because this month\'s quota ran out, so spam does not slip through unnoticed.', 'classifence' ) ),
+			'quota_email'   => array( __( 'Checks used up', 'classifence' ), __( 'When this month\'s Classifence checks run out, so spam does not slip through unnoticed.', 'classifence' ) ),
 			'weekly_report' => array( __( 'Weekly report', 'classifence' ), __( 'What was stopped and why, and this month\'s use of your plan.', 'classifence' ) ),
 		) as $field => $text ) {
 			printf(
@@ -674,16 +672,7 @@ class Setup {
 			$result['message'] = __( 'That step does not exist.', 'classifence' );
 			return $result;
 		}
-		if ( 'key' !== $step && ! in_array( 'key', self::completed(), true ) ) {
-			$result['message'] = __( 'Add and test your Classifence key first.', 'classifence' );
-			$result['next']    = 'key';
-			return $result;
-		}
 		if ( 'skip' === $op ) {
-			if ( ! $steps[ $step ][1] ) {
-				$result['message'] = __( 'This step cannot be skipped: Classifence\'s main checks need the key.', 'classifence' );
-				return $result;
-			}
 			if ( 'turnstile' === $step ) {
 				$this->update( array( 'turnstile_areas' => self::areas_without_login() ) );
 			}
@@ -749,7 +738,7 @@ class Setup {
 				return $result;
 			}
 		} elseif ( '' === $this->options->api_key() ) {
-			$result['message'] = __( 'Paste your key first. No key yet? Create a free account: it takes a minute.', 'classifence' );
+			$result['message'] = __( 'Paste your key first. No key yet? Create a free account, or continue without a key.', 'classifence' );
 			return $result;
 		} else {
 			Connection::test( Plugin::instance()->client() );

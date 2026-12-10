@@ -241,13 +241,13 @@ class ProtectionTabs {
 		$this->checkbox( 'cloud_disposable', __( 'Refuse temporary (disposable) email addresses', 'classifence' ) );
 		$this->areas( 'cloud_disposable_areas', Areas::cloud_slugs() );
 		$this->checkbox( 'cloud_check_dns', __( 'Also refuse addresses whose domain cannot receive email', 'classifence' ) );
-		$this->description( __( 'Each checked address uses one check of your plan\'s Email quota (Free: 500 a month). The visitor sees the "temporary email" or "cannot receive mail" message from the Rules tab. Never used on login or lost password forms.', 'classifence' ) );
+		$this->description( __( 'Each checked address uses one email check of your plan (Free: 500 a month). The visitor sees the "temporary email" or "cannot receive mail" message from the Rules tab. Never used on login or lost password forms.', 'classifence' ) );
 		$this->row_end();
 
 		$this->row_start( __( 'AI spam detection', 'classifence' ) );
 		$this->checkbox( 'cloud_spam', __( 'Catch spam with Classifence\'s AI', 'classifence' ) );
 		$this->areas( 'cloud_spam_areas', Areas::cloud_slugs(), Options::SPAM_AREAS );
-		$this->description( __( 'Comments and contact forms are always checked while this is on, since that is where spam arrives; registration is your choice. Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one analysis of your Messages quota (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
+		$this->description( __( 'Comments and contact forms are always checked while this is on, since that is where spam arrives; registration is your choice. Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one AI analysis of your plan (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
 		$this->row_end();
 
 		$this->row_start( __( 'Smart routing', 'classifence' ) );
@@ -425,7 +425,15 @@ class ProtectionTabs {
 		$keyed  = '' !== $this->options->api_key();
 		$exists = $db->available();
 		echo '<div class="classifence-card"><h2>' . esc_html__( 'Country database', 'classifence' ) . '</h2>';
-		if ( $exists ) {
+		if ( $exists && ! $keyed ) {
+			echo '<p>' . esc_html(
+				sprintf(
+					/* translators: %s: release date (YYYY-MM-DD). */
+					__( 'IP2Location LITE DB1, release %s, is in place, so country rules work. Without a Classifence key it is not kept up to date for you: replace the file yourself now and then, or add a free key.', 'classifence' ),
+					$db->release()
+				)
+			) . '</p>';
+		} elseif ( $exists ) {
 			echo '<p>' . esc_html(
 				sprintf(
 					/* translators: 1: release date (YYYY-MM-DD), 2: IPv4 ranges, 3: IPv6 ranges, 4: how long ago. */
@@ -440,7 +448,15 @@ class ProtectionTabs {
 			echo '<p>' . esc_html__( 'Not downloaded yet. It downloads by itself in the background, or now with the button below (about 2 MB, then 12 MB on disk in uploads/classifence).', 'classifence' ) . '</p>';
 		} else {
 			echo '<p class="classifence-hint">' . esc_html__( 'Country rules and the country of stopped visitors need the country database, which comes with a Classifence API key: a free key is enough. Add one under Settings, Connection; nothing about your visitors is sent to download it.', 'classifence' ) . '</p>';
-		}
+			echo '<p class="description">' . esc_html(
+				sprintf(
+					/* translators: 1: a file name, 2: a folder. */
+					__( 'No key? Download DB1 LITE (IPv6, BIN) from IP2Location yourself, free, and put %1$s in %2$s.', 'classifence' ),
+					CountryDb::FILE,
+					'wp-content/uploads/classifence'
+				)
+			) . '</p>';
+		}//end if
 		if ( ! empty( $meta['error'] ) && 'no_key' !== $meta['error'] ) {
 			echo '<p class="classifence-hint">' . esc_html(
 				sprintf(

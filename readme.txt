@@ -4,7 +4,7 @@ Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,7 +33,7 @@ Classifence combines intelligent spam detection, email validation, IP geolocatio
 * **Disposable email detection** refuses temporary inboxes on registrations, comments and contact forms, and an optional check refuses domains that cannot receive mail at all.
 * **Country rules** accept only the countries you serve, or refuse some, from a country database kept on your site (IP2Location LITE, refreshed monthly through Classifence), so country checks never wait on a request.
 
-Checks that use Classifence run in one quick request per submission, and only after the local checks pass, so trapped bots never use your quota.
+Checks that use Classifence run in one quick request per submission, and only after the local checks pass, so bots caught on your site are never sent to the service.
 
 = Understand visitors =
 
@@ -51,15 +51,15 @@ Checks that use Classifence run in one quick request per submission, and only af
 
 Everything that runs on your site is free: Turnstile, traps, rate limits, login protection, your own lists, monitor mode, the Dashboard and the activity log.
 
-A free Classifence key adds country rules, disposable email detection, AI spam detection, lead locations and smart routing, with monthly allowances that suit most small sites.
+A free Classifence key connects your site to the Classifence service, which adds country rules, disposable email detection, AI spam detection, lead locations and smart routing. The free plan includes a number of checks each month that suits most small sites.
 
-Paid plans add more checks a month, longer messages and Custom profiles. Plans are listed at https://classifence.com/pricing. There are no licence keys and no locked features in the plugin: a plan only changes what the Classifence service does for your key.
+Paid plans add more checks a month, longer messages and Custom profiles. Plans are listed at https://classifence.com/pricing. There are no licence keys and no locked features in the plugin: a plan only changes what the Classifence service does for your key. The service runs on our servers, as WordPress.org's [guideline 6](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/#6-software-as-a-service-is-permitted) allows.
 
 = Also included =
 
 * Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
-* A setup guide opens in a window, one step at a time: your free key, the forms to protect, protect now or watch first, how visitors reach your site, Turnstile and the critical emails. Each step saves as you go, so you can close it and come back. "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it.
-* Critical notification emails, on by default and sent to the admin email: a weekly report of what was stopped, an attack alert when more than 100 submissions are stopped in an hour, and a note when a monthly quota is used up. A box on WordPress's Dashboard sums it up too.
+* A setup guide opens in a window, one step at a time: a free key if you want one, the forms to protect, protect now or watch first, how visitors reach your site, Turnstile and the critical emails. Every step can be skipped, and each saves as you go, so you can close it and come back. "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it.
+* Critical notification emails, on by default and sent to the admin email: a weekly report of what was stopped, an attack alert when more than 100 submissions are stopped in an hour, and a note when your Classifence plan's checks for the month are used up. A box on WordPress's Dashboard sums it up too.
 * Settings can be copied to another site with the export and import in Settings → Tools.
 
 It protects:
@@ -140,6 +140,10 @@ Choose that in Classifence → Settings → General, "How visitors reach your si
 
 Yes, with a Classifence API key (a free one is enough: the country database comes through it). In Classifence → Countries, choose "Accept only the countries chosen below", tick your country, and choose where the rule applies. Visitors whose country is unknown are always accepted, and the page warns you if the rule would refuse your own address.
 
+= Can I use country rules without an account? =
+
+Yes. Country rules run on your site; they only need the country file, which a free key downloads and keeps up to date for you. To do it yourself, download the free DB1 LITE database (IPv6, BIN) with a free IP2Location account at https://lite.ip2location.com, and put `IP2LOCATION-LITE-DB1.IPV6.BIN` in `wp-content/uploads/classifence`.
+
 = Where do lead locations come from, and what do they cost? =
 
 For each comment, registration or contact form that the checks let through, Classifence looks up the visitor's IP address once a day (one IP lookup from your plan; the free plan has 500 a month) and the Dashboard counts only the country, region and city. Logins, allowlisted people and stopped submissions are not counted. When the month's lookups run out, visitors are counted by country only, from the country database on your site, until the 1st. Turn lead locations off in Classifence → General.
@@ -198,5 +202,5 @@ Turnstile lets logins through while Cloudflare cannot be reached, Classifence ch
 
 == Changelog ==
 
-= 1.0.0 =
+= 1.0.1 =
 * First release on WordPress.org.

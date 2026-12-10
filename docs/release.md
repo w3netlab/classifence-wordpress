@@ -26,12 +26,12 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
    - use the one-time "change it" link on the add page, if it is offered, to set `classifence`; or
    - reply to the review email asking for the slug `classifence`, before the plugin is approved.
    If `classifence` is taken, choose the fallback before submitting (for example `classifence-anti-spam`).
-3. **Version 1.0.0.** Done in the 1.0.0 pull request; for the record, it must:
-   - set `1.0.0` in `classifence.php` (the `Version:` header and `CLASSIFENCE_VERSION`), `tests/phpstan-bootstrap.php` and `readme.txt` (`Stable tag:`);
-   - add `= 1.0.0 =` to the changelog and remove "This is an early development version." from the description;
+3. **The first version, 1.0.1.** (1.0.0 was tagged but never submitted.) For the record, it must:
+   - set `1.0.1` in `classifence.php` (the `Version:` header and `CLASSIFENCE_VERSION`), `tests/phpstan-bootstrap.php` and `readme.txt` (`Stable tag:`);
+   - add `= 1.0.1 =` to the changelog and remove "This is an early development version." from the description;
    - set `Tested up to:` to the newest WordPress release;
    - run `.\scripts\make-pot.ps1` (the template names the version);
-   - merge, then tag `v1.0.0` on GitHub.
+   - merge, then tag `v1.0.1` on GitHub.
 4. **Checks**, on `main` after the merge:
 
 ```powershell
@@ -48,7 +48,7 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
 .\scripts\build.ps1 -Check
 ```
 
-2. Open https://wordpress.org/plugins/developers/add/, signed in, and upload `build/classifence-1.0.0.zip` with a short description of what the plugin does. Check the slug (step 1.2).
+2. Open https://wordpress.org/plugins/developers/add/, signed in, and upload `build/classifence-1.0.1.zip` with a short description of what the plugin does. Check the slug (step 1.2).
 3. If the form has a box for comments, paste the note below; otherwise keep it for the first reply to the review email.
 
 > Classifence protects comments, login, registration, WooCommerce account forms and five contact form plugins from spam.
@@ -59,7 +59,7 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
 > - It does not use a shared IP blacklist, because addresses are reused and such lists block real people.
 > - If our service cannot be reached, visitors are let through.
 >
-> External services (documented in the readme): the Classifence API is used only after the owner enters a key, and Cloudflare Turnstile only with the owner's own keys. Nothing typed in login or lost password forms is sent to Classifence. Paid plans only raise the service's limits and add Custom profiles on our servers; no plugin code is locked.
+> External services (documented in the readme): the Classifence API is used only after the owner enters a key, and Cloudflare Turnstile only with the owner's own keys. Nothing typed in login or lost password forms is sent to Classifence. Plans are for that service, which does its work on our servers (guideline 6): a paid plan includes more checks a month and Custom profiles. The site's own checks listed above are free and work without a key, no plugin code is locked, and if the service does not answer a check, the visitor is let through.
 >
 > To try the service, a free key takes a minute at https://app.classifence.com/signup (no card).
 >
@@ -92,11 +92,11 @@ Set-Location C:\svn\classifence; svn add --force trunk assets; svn propset svn:m
 Read the `svn status` list: only plugin files under `trunk/` and images under `assets/`, no zip, no `.wordpress-org/source`, no `vendor`. Then commit and tag:
 
 ```powershell
-svn commit -m "Classifence 1.0.0" --username YOUR_WPORG_USERNAME
+svn commit -m "Classifence 1.0.1" --username YOUR_WPORG_USERNAME
 ```
 
 ```powershell
-svn copy trunk tags/1.0.0; svn commit -m "Tag 1.0.0" --username YOUR_WPORG_USERNAME
+svn copy trunk tags/1.0.1; svn commit -m "Tag 1.0.1" --username YOUR_WPORG_USERNAME
 ```
 
 The main plugin file must be directly in `trunk/` (`trunk/classifence.php`), never in a subfolder. The page and its images can take minutes, sometimes hours, to update.
