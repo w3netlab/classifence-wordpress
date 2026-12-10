@@ -48,6 +48,36 @@ class SetupTest extends TestCase {
 		parent::tear_down();
 	}
 
+	public function test_only_the_fields_the_steps_use_are_read_from_the_request() {
+		$saved = $_POST;
+		$_POST = array(
+			'classifence_api_key' => ' clf_live_fixture_setup_key_000000000000000000000000000000 ',
+			'classifence'         => array(
+				'attack_alert' => '1',
+				'report_email' => 'owner@example.com<script>',
+			),
+			'turnstile_secret'    => '0x4AAAAAAAsecret-fixture_x',
+			'token'               => array( 'not', 'text' ),
+			'anything_else'       => 'ignored',
+		);
+		$read  = new \ReflectionMethod( Setup::class, 'posted_fields' );
+		$read->setAccessible( true );
+		$fields = $read->invoke( null );
+		$_POST  = $saved;
+		$this->assertSame(
+			array(
+				'classifence_api_key' => 'clf_live_fixture_setup_key_000000000000000000000000000000',
+				'turnstile_secret'    => '0x4AAAAAAAsecret-fixture_x',
+				'token'               => '',
+				'classifence'         => array(
+					'attack_alert' => '1',
+					'report_email' => 'owner@example.com',
+				),
+			),
+			$fields
+		);
+	}
+
 	/**
 	 * Get past the key step with a working fixture key.
 	 *

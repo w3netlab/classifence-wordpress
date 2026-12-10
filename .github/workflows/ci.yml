@@ -30,6 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node --test "tests/js/*.test.mjs"
       - run: node --test .claude/hooks/protect-secrets.test.mjs
 
   unit:

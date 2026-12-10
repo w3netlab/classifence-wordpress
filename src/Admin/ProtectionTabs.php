@@ -73,7 +73,7 @@ class ProtectionTabs {
 			$tabs,
 			array(
 				'forms'      => __( 'Forms', 'classifence' ),
-				'cloud'      => __( 'AI & email', 'classifence' ),
+				'cloud'      => __( 'AI and email', 'classifence' ),
 				'protection' => __( 'Traps and limits', 'classifence' ),
 				'countries'  => __( 'Countries', 'classifence' ),
 				'rules'      => __( 'Rules', 'classifence' ),
@@ -102,6 +102,7 @@ class ProtectionTabs {
 				'secret_locked'     => array( 'error', __( 'The secret key is set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY); change it there.', 'classifence' ) ),
 				'turnstile_passed'  => array( 'success', __( 'Turnstile works: Cloudflare accepted the check with these keys.', 'classifence' ) ),
 				'turnstile_failed'  => array( 'error', __( 'Cloudflare refused the check. Make sure the site key and the secret key belong to the same widget, and that this site\'s domain is in the widget\'s hostnames.', 'classifence' ) ),
+				'turnstile_secret'  => array( 'error', self::secret_refused_text() ),
 				'turnstile_missing' => array( 'error', __( 'Complete the check above, then press Test.', 'classifence' ) ),
 				'turnstile_down'    => array( 'warning', __( 'Cloudflare could not be reached from this server. Visitors are let through while that lasts.', 'classifence' ) ),
 			)
@@ -220,7 +221,7 @@ class ProtectionTabs {
 	}
 
 	/**
-	 * The AI & email tab: Classifence's own checks, smart routing, and the
+	 * The AI and email tab: Classifence's own checks, smart routing, and the
 	 * Custom profile per form.
 	 *
 	 * @return void
@@ -560,6 +561,8 @@ class ProtectionTabs {
 		$turnstile = new Turnstile( $this->options );
 		if ( Turnstile::switched_off() ) {
 			echo '<div class="cf-alert"><p>' . esc_html__( 'Turnstile is switched off in wp-config.php (CLASSIFENCE_TURNSTILE_OFF), so no form shows it. Remove that line to turn it back on.', 'classifence' ) . '</p></div>';
+		} elseif ( $turnstile->configured() && Turnstile::problem_since() > 0 ) {
+			echo '<div class="cf-alert"><p>' . esc_html( self::secret_refused_text() ) . '</p></div>';
 		}
 
 		$this->form_start( 'turnstile' );
@@ -596,7 +599,7 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'Show it on', 'classifence' ) );
 		$this->areas( 'turnstile_areas' );
-		$this->description( __( 'Login is included: Turnstile lets logins through while Cloudflare cannot be reached, and if you are ever locked out, add define( \'CLASSIFENCE_TURNSTILE_OFF\', true ); to wp-config.php. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused.', 'classifence' ) );
+		$this->description( __( 'Login is included: Turnstile lets logins through while Cloudflare cannot be reached or refuses the secret key, and if you are ever locked out, add define( \'CLASSIFENCE_TURNSTILE_OFF\', true ); to wp-config.php. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused.', 'classifence' ) );
 		$this->row_end();
 		$this->row_start( __( 'Look', 'classifence' ) );
 		echo '<p>';
@@ -679,6 +682,7 @@ class ProtectionTabs {
 			return 'secret_locked';
 		}
 		delete_option( Options::TURNSTILE_SECRET_OPTION );
+		Turnstile::clear_problem();
 		return 'secret_removed';
 	}
 
@@ -713,7 +717,17 @@ class ProtectionTabs {
 			return 'secret_wrong';
 		}
 		update_option( Options::TURNSTILE_SECRET_OPTION, $secret, false );
+		Turnstile::clear_problem();
 		return 'unreachable' === $check ? 'secret_unchecked' : 'secret_saved';
+	}
+
+	/**
+	 * What a secret key Cloudflare no longer accepts means, and what to do.
+	 *
+	 * @return string
+	 */
+	public static function secret_refused_text() {
+		return __( 'Cloudflare no longer accepts the saved Turnstile secret key, so visitors are let through without its check. It was probably replaced in Cloudflare, or the widget was deleted. Copy the secret key from the widget again and save it.', 'classifence' );
 	}
 
 	/**
@@ -725,11 +739,17 @@ class ProtectionTabs {
 	public function test_turnstile( $token ) {
 		$result = ( new Turnstile( $this->options ) )->verify( $token, Plugin::instance()->client_ip() );
 		$codes  = array(
-			'passed'      => 'turnstile_passed',
-			'failed'      => 'turnstile_failed',
-			'missing'     => 'turnstile_missing',
-			'unreachable' => 'turnstile_down',
+			'passed'        => 'turnstile_passed',
+			'failed'        => 'turnstile_failed',
+			'missing'       => 'turnstile_missing',
+			'unreachable'   => 'turnstile_down',
+			'misconfigured' => 'turnstile_secret',
 		);
+		if ( 'passed' === $result['status'] ) {
+			Turnstile::clear_problem();
+		} elseif ( 'misconfigured' === $result['status'] ) {
+			Turnstile::record_problem( time() );
+		}
 		return $codes[ $result['status'] ];
 	}
 

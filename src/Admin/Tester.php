@@ -13,6 +13,7 @@ use Classifence\Checks\AllowlistCheck;
 use Classifence\Checks\ClassifenceCheck;
 use Classifence\Checks\ContentCheck;
 use Classifence\Checks\CountryCheck;
+use Classifence\Checks\DirectPostCheck;
 use Classifence\Checks\ListCheck;
 use Classifence\Country\Countries;
 use Classifence\Country\CountryDb;
@@ -141,7 +142,7 @@ class Tester {
 		);
 		// Checks other plugins added with the classifence_checks filter.
 		foreach ( (array) apply_filters( 'classifence_checks', array() ) as $check ) {
-			if ( $check instanceof Check && ! in_array( $check->id(), array( 'allowlist', 'rate_limit', 'traps', 'country', 'lists', 'content', 'turnstile', 'classifence' ), true ) ) {
+			if ( $check instanceof Check && ! in_array( $check->id(), array( 'allowlist', 'rate_limit', 'traps', 'country', 'lists', 'content', 'turnstile', 'classifence', DirectPostCheck::ID ), true ) ) {
 				$steps[] = array( $check->id(), $check );
 			}
 		}

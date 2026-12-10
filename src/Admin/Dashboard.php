@@ -102,7 +102,7 @@ class Dashboard {
 			printf(
 				'<div class="cf-meter"><div class="cf-meter-head"><span>%1$s</span><span class="cf-meter-value">%2$s</span></div><span class="cf-meter-track"><span class="cf-meter-fill%3$s" style="width:%4$d%%"></span></span></div>',
 				esc_html( Summary::product_label( $product ) ),
-				/* translators: 1: checks used, 2: monthly quota. */
+				/* translators: 1: checks used this month, 2: the monthly quota. */
 				esc_html( sprintf( __( '%1$s of %2$s', 'classifence' ), number_format_i18n( $usage['used'] ), number_format_i18n( $usage['quota'] ) ) ),
 				$percent >= 80 ? ' is-high' : '',
 				(int) $percent

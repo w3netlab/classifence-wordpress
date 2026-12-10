@@ -58,7 +58,9 @@ class TurnstileCheck implements Check {
 	}
 
 	/**
-	 * Verify the token.
+	 * Verify the token. Only the visitor's own failures stop them: while
+	 * Cloudflare cannot be reached, or refuses the site's secret key, they are
+	 * let through, and the latter is remembered for the site owner.
 	 *
 	 * @param Submission $submission What the visitor sent.
 	 * @return Verdict|null
@@ -68,7 +70,15 @@ class TurnstileCheck implements Check {
 			return null;
 		}
 		$result = $this->turnstile->verify( (string) $submission->token( Turnstile::TOKEN ), $submission->ip );
-		if ( 'passed' === $result['status'] || 'unreachable' === $result['status'] ) {
+		if ( 'misconfigured' === $result['status'] ) {
+			Turnstile::record_problem( time() );
+			return null;
+		}
+		if ( 'passed' === $result['status'] ) {
+			Turnstile::clear_problem();
+			return null;
+		}
+		if ( 'unreachable' === $result['status'] ) {
 			return null;
 		}
 		return Verdict::block(

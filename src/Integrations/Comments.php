@@ -8,6 +8,7 @@
 namespace Classifence\Integrations;
 
 use Classifence\Areas;
+use Classifence\Checks\DirectPostCheck;
 use Classifence\Pipeline\Verdict;
 
 defined( 'ABSPATH' ) || exit;
@@ -96,6 +97,10 @@ class Comments extends Integration {
 		$key    = md5( (string) wp_json_encode( $fields ) );
 		// Logged as applied: a refusal that becomes a Spam-folder comment is logged as spam.
 		$fields['settle'] = array( $this, 'settle' );
+		// WordPress holds it already: that check would have nothing to add.
+		if ( 1 !== (int) $approved ) {
+			$fields['skip'] = array( DirectPostCheck::ID );
+		}
 		// WordPress runs this filter twice for a comment it keeps
 		// (wp_check_comment_data validates again): check it once, so it is
 		// counted and logged once.

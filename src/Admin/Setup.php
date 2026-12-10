@@ -760,10 +760,11 @@ class Setup {
 			return $result;
 		}
 		$tier              = Upgrade::tier( $status );
-		$result['message'] = '' === $tier
-			? __( 'Connected.', 'classifence' )
+		$result['message'] = __( 'Connected.', 'classifence' );
+		if ( '' !== $tier ) {
 			/* translators: %s: plan name, such as Free. */
-			: sprintf( __( 'Connected: %s plan.', 'classifence' ), ucfirst( $tier ) );
+			$result['message'] = sprintf( __( 'Connected: %s plan.', 'classifence' ), ucfirst( $tier ) );
+		}
 		return $this->advance( 'key', $result );
 	}
 
@@ -897,12 +898,9 @@ class Setup {
 			wp_die( esc_html__( 'Sorry, you are not allowed to manage Classifence.', 'classifence' ), 403 );
 		}
 		check_admin_referer( self::STEP_ACTION );
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every value is checked where it is used (Options::sanitize_fields, Options::clean_key, the Turnstile checks).
-		$post   = wp_unslash( $_POST );
-		$post   = is_array( $post ) ? $post : array();
-		$step   = isset( $post['step'] ) ? sanitize_key( (string) $post['step'] ) : '';
-		$op     = isset( $post['op'] ) ? sanitize_key( (string) $post['op'] ) : 'save';
-		$result = $this->save_step( $step, $op, $post );
+		$step   = isset( $_POST['step'] ) ? sanitize_key( wp_unslash( $_POST['step'] ) ) : '';
+		$op     = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : 'save';
+		$result = $this->save_step( $step, $op, self::posted_fields() );
 		if ( wp_doing_ajax() ) {
 			wp_send_json( $result );
 		}
@@ -921,6 +919,28 @@ class Setup {
 		}
 		wp_safe_redirect( $url );
 		exit;
+	}
+
+	/**
+	 * The fields the steps send, and nothing else from the request. Each is
+	 * checked again where it is used (Options::sanitize_fields(),
+	 * Options::clean_key(), the Turnstile checks).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function posted_fields() {
+		$post = array();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- handle_step() checked the nonce.
+		foreach ( array( 'classifence_api_key', 'classifence_monitor', 'classifence_proxy', 'turnstile_site_key', 'turnstile_secret', 'token' ) as $name ) {
+			if ( isset( $_POST[ $name ] ) ) {
+				$post[ $name ] = sanitize_text_field( wp_unslash( $_POST[ $name ] ) );
+			}
+		}
+		if ( isset( $_POST['classifence'] ) && is_array( $_POST['classifence'] ) ) {
+			$post['classifence'] = map_deep( wp_unslash( $_POST['classifence'] ), 'sanitize_text_field' );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		return $post;
 	}
 
 	/**

@@ -24,32 +24,38 @@
     background-size: 22px 22px;
     mask-image: linear-gradient(90deg, transparent 0%, #000 55%, #000 100%);
   }
-  .left { position: absolute; left: 40px; top: 44px; width: 380px; }
+  .left { position: absolute; left: 40px; top: 41px; width: 360px; }
   .brand { display: flex; align-items: center; gap: 12px; }
   .brand svg { width: 44px; height: 44px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.18)); }
   .name { font-size: 34px; font-weight: 700; letter-spacing: -1px; }
-  .tag { margin-top: 14px; font-size: 21px; line-height: 1.25; font-weight: 600; letter-spacing: -.3px; color: #e9fbf6; }
-  .chips { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 7px; width: 370px; }
+  .tag { margin-top: 15px; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -.3px; color: #e9fbf6; }
+  .chips { margin-top: 19px; display: flex; gap: 8px; }
   .chip {
-    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px;
+    font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 99px; white-space: nowrap;
     background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); color: #f2fffb;
   }
-  .card {
-    position: absolute; right: 44px; top: 30px; width: 270px; height: 190px;
+  /* Two messages: one stopped, one sent to the right team. */
+  .msg {
+    position: absolute; right: 40px; width: 296px; box-sizing: border-box; padding: 13px 16px;
     background: #fff; border-radius: 12px; color: #172b31;
-    box-shadow: 0 24px 50px -18px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.12);
-    padding: 16px 18px; box-sizing: border-box;
+    box-shadow: 0 20px 44px -16px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.12);
   }
-  .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: #0f2a30; }
-  .row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-top: 1px solid #eef2f2; font-size: 12px; }
-  .row:first-of-type { border-top: 0; }
-  .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; }
+  .msg.spam { top: 27px; }
+  .msg.lead { top: 119px; }
+  .line { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; }
+  .dot svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .bad { background: #d64545; }
   .ok { background: #12a594; }
-  .what { flex: 1; color: #33494f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .why { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
-  .why.bad { background: #fde8e8; color: #b42323; }
-  .why.ok { background: #e6f4f1; color: #066a63; }
+  .what { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .spam .what { color: #7a8a8e; text-decoration: line-through; text-decoration-color: #d64545; font-weight: 500; }
+  .result { display: flex; align-items: center; gap: 6px; margin: 8px 0 0 32px; font-size: 12.5px; color: #4b6066; }
+  .pill { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .pill.red { background: #fde8e8; color: #b42323; }
+  .pill.teal { background: #e6f4f1; color: #066a63; }
+  .pill.amber { background: #fff1d6; color: #8a4b08; }
+  .to { margin: 8px 0 0 32px; font-size: 12.5px; color: #4b6066; }
+  .to strong { color: #172b31; }
 </style>
 </head>
 <body>
@@ -65,15 +71,17 @@
     </div>
     <div class="tag">Stop spam. Understand visitors.<br>Route leads intelligently.</div>
     <div class="chips">
-      <span class="chip">AI spam detection</span><span class="chip">Disposable email</span><span class="chip">Visitor insights</span><span class="chip">Smart routing</span><span class="chip">Contact forms</span><span class="chip">Country rules</span>
+      <span class="chip">AI spam detection</span><span class="chip">Lead locations</span><span class="chip">Smart routing</span>
     </div>
   </div>
-  <div class="card">
-    <h3>Activity log</h3>
-    <div class="row"><span class="dot bad">&times;</span><span class="what">jane@tempmail.example</span><span class="why bad">Disposable</span></div>
-    <div class="row"><span class="dot bad">&times;</span><span class="what">"Cheap SEO backlinks…"</span><span class="why bad">AI spam</span></div>
-    <div class="row"><span class="dot bad">&times;</span><span class="what">Hidden field filled in</span><span class="why bad">Bot trap</span></div>
-    <div class="row"><span class="dot ok">&#10003;</span><span class="what">"Question about my order"</span><span class="why ok">Billing</span></div>
+  <div class="msg spam">
+    <div class="line"><span class="dot bad"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></span><span class="what">Rank #1 in 30 days, guaranteed!</span></div>
+    <div class="result"><span class="pill red">AI spam</span> stopped</div>
+  </div>
+  <div class="msg lead">
+    <div class="line"><span class="dot ok"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.7 2.7L10 3.5"/></svg></span><span class="what">Can you quote 40 chairs today?</span></div>
+    <div class="result"><span class="pill teal">Sales</span><span class="pill amber">Urgent</span><span class="pill teal">EN</span></div>
+    <div class="to">Sent to <strong>your sales team</strong></div>
   </div>
 </body>
 </html>

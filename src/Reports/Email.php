@@ -88,7 +88,7 @@ class Email {
 			return '';
 		}
 		$height = 90;
-		$html   = '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 6px"><tr>';
+		$html   = '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 6px"><tr>';
 		foreach ( $buckets as $bucket ) {
 			$stopped = $bucket['stopped'] + $bucket['monitored'];
 			$top     = (int) round( $height * $stopped / $max );

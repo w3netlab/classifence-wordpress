@@ -37,6 +37,7 @@ class Uninstaller {
 		delete_option( Connection::OPTION );
 		delete_option( Connection::ISSUE_OPTION );
 		delete_option( Options::TURNSTILE_SECRET_OPTION );
+		delete_option( Protection\Turnstile::PROBLEM_OPTION );
 		delete_option( Integrations\Elementor::CACHE_CLEARED_OPTION );
 		delete_option( Reports\WeeklyReport::SENT_OPTION );
 		delete_option( Reports\AttackAlert::SENT_OPTION );

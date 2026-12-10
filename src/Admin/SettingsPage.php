@@ -302,8 +302,11 @@ class SettingsPage {
 		} else {
 			$class = '';
 			$tier  = Upgrade::tier( $status );
-			/* translators: %s: plan name, such as Free or Pro. */
-			$text = '' === $tier ? __( 'Connected', 'classifence' ) : sprintf( __( 'Connected · %s plan', 'classifence' ), ucfirst( $tier ) );
+			$text  = __( 'Connected', 'classifence' );
+			if ( '' !== $tier ) {
+				/* translators: %s: plan name, such as Free or Pro. */
+				$text = sprintf( __( 'Connected · %s plan', 'classifence' ), ucfirst( $tier ) );
+			}
 		}
 		echo '<span class="cf-badge' . esc_attr( $class ) . '">' . esc_html( $text ) . '</span>';
 	}
@@ -384,11 +387,13 @@ class SettingsPage {
 			$used  = isset( $item['used'] ) ? (int) $item['used'] : 0;
 			$quota = isset( $item['quota'] ) ? (int) $item['quota'] : null;
 			$share = null === $quota || $quota <= 0 ? 0 : (int) min( 100, round( 100 * $used / $quota ) );
-			$value = null === $quota
+			if ( null === $quota ) {
 				/* translators: %s: checks used this month. */
-				? sprintf( __( '%s used, no cap', 'classifence' ), '<strong>' . esc_html( number_format_i18n( $used ) ) . '</strong>' )
+				$value = sprintf( __( '%s used, no cap', 'classifence' ), '<strong>' . esc_html( number_format_i18n( $used ) ) . '</strong>' );
+			} else {
 				/* translators: 1: checks used this month, 2: the monthly quota. */
-				: sprintf( __( '%1$s of %2$s', 'classifence' ), '<strong>' . esc_html( number_format_i18n( $used ) ) . '</strong>', esc_html( number_format_i18n( $quota ) ) );
+				$value = sprintf( __( '%1$s of %2$s', 'classifence' ), '<strong>' . esc_html( number_format_i18n( $used ) ) . '</strong>', esc_html( number_format_i18n( $quota ) ) );
+			}
 			printf(
 				'<div class="cf-usage-tile%1$s"><div class="cf-usage-head"><span>%2$s</span><span class="cf-badge cf-badge-muted">%3$s</span></div><div class="cf-usage-value">%4$s</div><span class="cf-meter-track"><span class="cf-meter-fill%1$s" style="width:%5$d%%"></span></span></div>',
 				$share >= 80 ? ' is-high' : '',
@@ -397,7 +402,7 @@ class SettingsPage {
 				wp_kses( $value, array( 'strong' => array() ) ),
 				(int) $share
 			);
-		}
+		}//end foreach
 		echo '</div>';
 		if ( ! empty( $status['period_end'] ) && false !== strtotime( (string) $status['period_end'] ) ) {
 			/* translators: %s: a date. */
@@ -427,9 +432,9 @@ class SettingsPage {
 			case 'quota_exceeded':
 				return __( 'This month\'s quota is used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks.', 'classifence' );
 			case 'feature_not_in_plan':
-				return __( 'A check switched on here is not in your plan (or the chosen Custom profile needs a paid Messages plan). Switch it off on the AI & email tab, or upgrade.', 'classifence' );
+				return __( 'A check switched on here is not in your plan (or the chosen Custom profile needs a paid Messages plan). Switch it off on the AI and email tab, or upgrade.', 'classifence' );
 			case 'profile_not_found':
-				return __( 'A Custom profile named on the AI & email tab does not exist in your Classifence account. Check its spelling.', 'classifence' );
+				return __( 'A Custom profile named on the AI and email tab does not exist in your Classifence account. Check its spelling.', 'classifence' );
 			case 'plan_required':
 				return __( 'The chosen Custom profile needs a paid Messages plan, so the Default profile was used.', 'classifence' );
 			default:

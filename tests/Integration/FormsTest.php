@@ -127,6 +127,49 @@ class FormsTest extends TestCase {
 		$this->assertSame( array( 'honeypot' ), $this->logged() );
 	}
 
+	public function test_a_comment_sent_without_the_form_waits_for_moderation() {
+		// A site that publishes comments at once.
+		update_option( 'comment_previously_approved', '0' );
+		update_option( 'comment_moderation', '0' );
+		$this->assertSame( '1', get_comment( $this->comment() )->comment_approved, 'From the form: published.' );
+		$this->assertSame( array(), $this->logged() );
+
+		// Posted straight to wp-comments-post.php: no hidden fields.
+		$direct = function ( array $fields = array() ) {
+			$post_id = self::factory()->post->create();
+			$_POST   = array( 'comment_post_ID' => (string) $post_id );
+			return wp_new_comment(
+				array_merge(
+					array(
+						'comment_post_ID'      => $post_id,
+						'comment_author'       => 'Bot',
+						'comment_author_email' => 'bot@example.com',
+						'comment_author_url'   => '',
+						'comment_content'      => 'Nice post. ' . wp_generate_password( 8, false ),
+						'comment_type'         => 'comment',
+					),
+					$fields
+				),
+				true
+			);
+		};
+		$this->assertSame( '0', get_comment( $direct() )->comment_approved, 'Held, never refused.' );
+		$this->assertSame( array( 'trap_missing' ), $this->logged(), 'Logged once.' );
+
+		// Another reason to stop it comes first.
+		$this->settings( array( 'blocked_keywords' => 'cheap pills' ) );
+		$this->assertSame( 'spam', get_comment( $direct( array( 'comment_content' => 'Cheap pills here' ) ) )->comment_approved );
+		$this->assertSame( array( 'trap_missing', 'blocked_keyword' ), $this->logged() );
+
+		// WordPress holds it anyway, or the traps are off: nothing of ours.
+		update_option( 'comment_moderation', '1' );
+		$this->assertSame( '0', get_comment( $direct() )->comment_approved );
+		update_option( 'comment_moderation', '0' );
+		$this->settings( array( 'traps_enabled' => false ) );
+		$this->assertSame( '1', get_comment( $direct() )->comment_approved );
+		$this->assertSame( array( 'trap_missing', 'blocked_keyword' ), $this->logged() );
+	}
+
 	public function test_blocked_words_go_to_spam_or_are_refused_as_set() {
 		$this->settings( array( 'blocked_keywords' => 'cheap pills' ) );
 		$id = $this->comment( array(), array( 'comment_content' => 'Buy CHEAP pills now' ) );

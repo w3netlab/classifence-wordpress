@@ -13,6 +13,7 @@ use Classifence\Country\Countries;
 use Classifence\Log\Log;
 use Classifence\Log\Reasons;
 use Classifence\Options;
+use Classifence\Protection\Turnstile;
 use Classifence\Reports\ProfileNotice;
 use Classifence\Reports\Summary;
 use Classifence\Stats\Stats;
@@ -306,7 +307,10 @@ class DashboardPage {
 			: array( 'off', __( 'Rate limit or login lockout is off', 'classifence' ), SettingsPage::url( 'protection' ) );
 
 		$turnstile = $this->options->strings( 'turnstile_areas' );
-		if ( ( new \Classifence\Protection\Turnstile( $this->options ) )->configured() && array() !== $turnstile ) {
+		$usable    = ( new Turnstile( $this->options ) )->configured() && array() !== $turnstile;
+		if ( $usable && Turnstile::problem_since() > 0 ) {
+			$items[] = array( 'warn', __( 'Turnstile is not checking: Cloudflare refuses the secret key', 'classifence' ), SettingsPage::url( 'turnstile' ) );
+		} elseif ( $usable ) {
 			/* translators: %d: number of places. */
 			$items[] = array( 'ok', sprintf( _n( 'Turnstile on %d place', 'Turnstile on %d places', count( $turnstile ), 'classifence' ), count( $turnstile ) ), SettingsPage::url( 'turnstile' ) );
 		} else {
@@ -881,7 +885,7 @@ class DashboardPage {
 			$percent = null === $item['quota'] || $item['quota'] <= 0 ? 0 : (int) min( 100, round( 100 * $item['used'] / $item['quota'] ) );
 			$value   = number_format_i18n( $item['used'] );
 			if ( null !== $item['quota'] ) {
-				/* translators: 1: checks used, 2: monthly quota. */
+				/* translators: 1: checks used this month, 2: the monthly quota. */
 				$value = sprintf( __( '%1$s of %2$s', 'classifence' ), number_format_i18n( $item['used'] ), number_format_i18n( $item['quota'] ) );
 			}
 			printf(

@@ -38,7 +38,7 @@ class AdminTest extends TestCase {
 			$this->assertArrayHasKey( $reason[1], Reasons::groups(), $code . ' has a known group.' );
 			$this->assertNotSame( Reasons::explain( 'from_future' )[0], Reasons::explain( $code )[0], $code . ' is explained.' );
 		}
-		$this->assertSame( array( 'honeypot', 'too_fast', 'trap_tampered' ), Reasons::in_group( 'bots' ) );
+		$this->assertSame( array( 'honeypot', 'too_fast', 'trap_tampered', 'trap_missing' ), Reasons::in_group( 'bots' ) );
 		$this->assertSame( array(), Reasons::in_group( 'nonsense' ) );
 	}
 

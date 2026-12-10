@@ -30,6 +30,7 @@ if (-not (Test-Path 'vendor')) { Invoke-Step 'composer install' { composer insta
 Invoke-Step 'Coding standards (PHPCS)' { composer lint }
 Invoke-Step 'Static analysis (PHPStan)' { composer analyse }
 Invoke-Step 'Unit tests' { composer test:unit }
+Invoke-Step 'Script tests' { node --test "tests/js/*.test.mjs" }
 Invoke-Step 'Agent hook tests' { node --test .claude/hooks/protect-secrets.test.mjs }
 
 if ($Integration) {
