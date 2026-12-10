@@ -190,7 +190,7 @@ class QuotaEmail {
 		$lines   = array(
 			sprintf(
 				/* translators: %s: the site's address. */
-				__( 'Classifence on %s has used this month\'s quota for:', 'classifence' ),
+				__( 'Classifence on %s has used up this month\'s:', 'classifence' ),
 				home_url( '/' )
 			),
 			'',
@@ -209,9 +209,9 @@ class QuotaEmail {
 		$lines[] = '';
 		if ( false !== $renews ) {
 			/* translators: %s: a date. */
-			$lines[] = sprintf( __( 'Until the quota renews on %s, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' ), date_i18n( (string) get_option( 'date_format' ), (int) $renews ) );
+			$lines[] = sprintf( __( 'Until they renew on %s, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' ), date_i18n( (string) get_option( 'date_format' ), (int) $renews ) );
 		} else {
-			$lines[] = __( 'Until the quota renews, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' );
+			$lines[] = __( 'Until they renew, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' );
 		}
 		$lines[] = '';
 		/* translators: %s: an address. */

@@ -351,7 +351,7 @@ class CloudTest extends TestCase {
 
 		$health = ( new SiteHealth( Plugin::instance()->options() ) )->test_connection();
 		$this->assertSame( 'recommended', $health['status'] );
-		$this->assertStringContainsString( 'quota is used up', $health['description'] );
+		$this->assertStringContainsString( 'checks are used up', $health['description'] );
 
 		$this->as_admin();
 		$_GET['tab'] = 'connection';

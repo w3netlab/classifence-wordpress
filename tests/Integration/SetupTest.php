@@ -1,7 +1,7 @@
 <?php
 /**
- * The setup guide (0.17.0): steps saved one by one, the key first and
- * required, the notice, the card and the dialog.
+ * The setup guide (0.17.0): steps saved one by one, the key first but
+ * optional, the notice, the card and the dialog.
  *
  * @package Classifence
  */
@@ -89,23 +89,30 @@ class SetupTest extends TestCase {
 		$this->assertTrue( $result['ok'], $result['message'] );
 	}
 
-	public function test_the_steps_start_with_the_key_which_cannot_be_skipped() {
+	public function test_the_guide_can_be_finished_without_a_key() {
+		foreach ( array_keys( Setup::steps() ) as $step ) {
+			$this->assertSame( $step, Setup::next_step() );
+			$this->assertTrue( $this->setup->save_step( $step, 'skip', array() )['ok'], $step );
+		}
+		$this->assertTrue( Setup::is_done() );
+		$this->assertSame( '', Plugin::instance()->options()->api_key() );
+		$this->assertSame( array(), $this->requests, 'Nothing is sent anywhere.' );
+		$this->assertTrue( (bool) Plugin::instance()->options()->get( 'protect_login' ), 'The site stays protected.' );
+	}
+
+	public function test_the_steps_start_with_the_key() {
 		$this->assertSame( array( 'key', 'forms', 'protect', 'visitors', 'turnstile', 'emails' ), array_keys( Setup::steps() ) );
-		$this->assertSame( 'Protect from now, or watch first?', Setup::steps()['protect'][0] );
-		$this->assertSame( 'Critical notification emails', Setup::steps()['emails'][0] );
+		$this->assertSame( 'Protect from now, or watch first?', Setup::steps()['protect'] );
+		$this->assertSame( 'Critical notification emails', Setup::steps()['emails'] );
 		$this->assertSame( 'key', Setup::next_step() );
 
-		$skip = $this->setup->save_step( 'key', 'skip', array() );
-		$this->assertFalse( $skip['ok'] );
-		$this->assertStringContainsString( 'cannot be skipped', $skip['message'] );
-
-		$later = $this->setup->save_step( 'forms', 'save', array() );
-		$this->assertFalse( $later['ok'], 'No step before the key.' );
-		$this->assertSame( 'key', $later['next'] );
+		$later = $this->setup->save_step( 'protect', 'save', array( 'classifence_monitor' => 'protect' ) );
+		$this->assertTrue( $later['ok'], 'No step waits for the key.' );
+		delete_option( Setup::PROGRESS_OPTION );
 
 		$empty = $this->setup->save_step( 'key', 'save', array() );
 		$this->assertFalse( $empty['ok'] );
-		$this->assertStringContainsString( 'Create a free account', $empty['message'] );
+		$this->assertStringContainsString( 'continue without a key', $empty['message'] );
 
 		$bad = $this->setup->save_step( 'key', 'save', array( 'classifence_api_key' => 'not a key' ) );
 		$this->assertFalse( $bad['ok'] );
@@ -242,7 +249,7 @@ class SetupTest extends TestCase {
 		$settings = (string) ob_get_clean();
 		$this->assertStringContainsString( 'cf-setup-card', $settings, 'On every Classifence screen.' );
 		$this->assertStringContainsString( 'data-cf-setup-open', $settings );
-		$this->assertStringNotContainsString( 'skip', strtolower( substr( $settings, (int) strpos( $settings, 'cf-setup-card' ), 1500 ) ), 'The card cannot be skipped or dismissed.' );
+		$this->assertStringNotContainsString( 'skip', strtolower( substr( $settings, (int) strpos( $settings, 'cf-setup-card' ), 1500 ) ), 'The card goes once the guide is done.' );
 
 		ob_start();
 		$this->setup->dialog();
@@ -253,7 +260,8 @@ class SetupTest extends TestCase {
 		}
 		$this->assertStringContainsString( 'value="' . get_option( 'admin_email' ) . '"', $dialog, 'The admin email is filled in.' );
 		$this->assertStringContainsString( 'data-cf-confirm', $dialog, 'Skipping Turnstile asks first.' );
-		$this->assertSame( 5, substr_count( $dialog, 'name="op" value="skip"' ), 'Every step but the key has Skip.' );
+		$this->assertSame( 6, substr_count( $dialog, 'name="op" value="skip"' ), 'Every step can be skipped.' );
+		$this->assertStringContainsString( '>Continue without a key</button>', $dialog );
 
 		update_option( Setup::OPTION, 'done' );
 		ob_start();
@@ -270,12 +278,13 @@ class SetupTest extends TestCase {
 		ob_start();
 		( new DashboardPage( Plugin::instance()->options() ) )->render();
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( 'Add your free Classifence key', $html, 'Later steps wait for the key.' );
-		$this->assertStringNotContainsString( 'Critical notification emails</h2>', $html );
+		$this->assertStringContainsString( 'Critical notification emails</h2>', $html, 'Any step, with or without a key.' );
 
-		$this->pass_the_key();
+		unset( $_GET['step'] );
 		ob_start();
 		( new DashboardPage( Plugin::instance()->options() ) )->render();
-		$this->assertStringContainsString( 'Critical notification emails</h2>', (string) ob_get_clean() );
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'Add your free Classifence key (optional)</h2>', $html );
+		$this->assertStringContainsString( '>Continue without a key</button>', $html );
 	}
 }

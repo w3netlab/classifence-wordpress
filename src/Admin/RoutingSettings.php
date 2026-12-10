@@ -113,7 +113,7 @@ class RoutingSettings {
 		echo '</td></tr>';
 
 		echo '<tr><th scope="row">' . esc_html__( 'Profile for each form', 'classifence' ) . '</th><td>';
-		$this->forms_table( $profiles, $map, ! empty( $stored['allowed'] ) || count( $profiles ) > 1 );
+		$this->forms_table( $profiles, $map );
 		echo '</td></tr>';
 	}
 
@@ -218,83 +218,32 @@ class RoutingSettings {
 
 
 	/**
-	 * The forms, each with a profile to choose; on a plan without Custom
-	 * profiles, a preview of what they do instead.
+	 * The forms, each with a profile to choose from those in the account. The
+	 * list is the same on every plan and without a key; an account with no
+	 * Custom profiles has the Default one to choose.
 	 *
 	 * @param array<string, array<string, mixed>> $profiles The profiles.
 	 * @param array<string, string>               $map      Form key => profile ID.
-	 * @param bool                                $custom   Whether Custom profiles can be chosen.
 	 * @return void
 	 */
-	private function forms_table( array $profiles, array $map, $custom ) {
-		if ( ! $custom ) {
-			$this->profiles_preview();
-			return;
-		}
+	private function forms_table( array $profiles, array $map ) {
 		$key_profile = Profiles::key_profile();
 		$fallback    = isset( $map['default'] ) && Profiles::usable( (string) $map['default'] ) ? (string) $map['default'] : $key_profile;
 		echo '<div class="cf-form-list">';
-		/* translators: %s: a profile's name. */
-		$inherit = sprintf( __( 'Your key\'s profile (%s)', 'classifence' ), Profiles::label( $key_profile ) );
+		$inherit = Profiles::label( $key_profile );
+		if ( '' !== $this->options->api_key() ) {
+			/* translators: %s: a profile's name. */
+			$inherit = sprintf( __( 'Your key\'s profile (%s)', 'classifence' ), $inherit );
+		}
 		$this->form_row( 'default', __( 'Every other form', 'classifence' ), '', $profiles, $map, $inherit, $key_profile );
 		foreach ( FormsCatalog::all() as $key => $form ) {
 			$this->form_row( (string) $key, (string) $form['label'], (string) $form['plugin'], $profiles, $map, __( 'As every other form', 'classifence' ), $fallback );
 		}
 		echo '</div>';
 		echo '<p class="description">' . esc_html__( 'Comments and registration use the profile for disposable email and spam detection only; smart routing is for contact forms.', 'classifence' ) . '</p>';
-	}
-
-	/**
-	 * What Custom profiles do, with the site's own forms as the example, and
-	 * where to get them. Shown in place of the form list when the plan has
-	 * none: routing still works, every form with the Default profile.
-	 *
-	 * @return void
-	 */
-	private function profiles_preview() {
-		$examples = array( __( 'Sales', 'classifence' ), __( 'Support', 'classifence' ), __( 'Partners', 'classifence' ) );
-		// Smart routing is for contact forms: leave out WordPress's and WooCommerce's own.
-		$forms = array();
-		foreach ( FormsCatalog::all() as $key => $form ) {
-			if ( ! in_array( $form['plugin'], array( 'WordPress', 'WooCommerce' ), true ) ) {
-				$forms[ $key ] = $form;
-			}
+		if ( count( $profiles ) < 2 ) {
+			echo '<p class="description">' . esc_html__( 'Your own profiles, with your teams and questions, are made in your Classifence account on a paid plan and then appear in this list.', 'classifence' ) . ' ' . Upgrade::link( Upgrade::PROFILES_URL, __( 'About Custom profiles', 'classifence' ), 'cf-link' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 		}
-		$forms = array_slice( $forms, 0, 3, true );
-		if ( array() === $forms ) {
-			$forms = array(
-				'a' => array(
-					'label'  => __( 'Quote request', 'classifence' ),
-					'plugin' => 'Contact Form 7',
-				),
-				'b' => array(
-					'label'  => __( 'Help desk', 'classifence' ),
-					'plugin' => 'WPForms',
-				),
-			);
-		}
-		echo '<div class="cf-preview">';
-		echo '<div class="cf-preview-head"><strong>' . esc_html__( 'Route each form with its own profile', 'classifence' ) . '</strong> <span class="cf-badge cf-badge-muted">' . esc_html__( 'Paid plans', 'classifence' ) . '</span></div>';
-		echo '<p>' . esc_html__( 'A Custom profile describes your business, your own teams and the questions that matter to you. Give each form its own, so quote requests reach sales and help requests reach support, each tagged the way your teams work.', 'classifence' ) . '</p>';
-		echo '<ul class="cf-preview-rows" aria-label="' . esc_attr__( 'Example', 'classifence' ) . '">';
-		$i = 0;
-		foreach ( $forms as $form ) {
-			printf(
-				'<li><span class="cf-preview-form">%1$s <span class="cf-chip-plugin">%2$s</span></span><span class="cf-preview-arrow" aria-hidden="true">&rarr;</span><span class="cf-preview-profile">%3$s</span></li>',
-				esc_html( (string) $form['label'] ),
-				esc_html( (string) $form['plugin'] ),
-				/* translators: %s: an example profile name, such as Sales. */
-				esc_html( sprintf( __( '%s profile', 'classifence' ), $examples[ $i % count( $examples ) ] ) )
-			);
-			++$i;
-		}
-		echo '</ul>';
-		echo '<p class="description">' . esc_html__( 'Until then every form uses the Default profile, with the teams above.', 'classifence' ) . '</p>';
-		$actions = Upgrade::is_free( Connection::status() )
-			? Upgrade::link( Upgrade::BILLING_URL, __( 'Upgrade to use Custom profiles', 'classifence' ), 'button button-primary' ) . ' ' . Upgrade::link( Upgrade::PRICING_URL, __( 'Compare plans', 'classifence' ), 'button' )
-			: Upgrade::link( Upgrade::PRICING_URL, __( 'See plans', 'classifence' ), 'button' );
-		echo '<p class="cf-preview-actions">' . $actions . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
-		echo '</div>';
 	}
 
 	/**

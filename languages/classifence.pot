@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T15:13:32+00:00\n"
-"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.0\n"
+"POT-Creation-Date: 2026-12-10T16:19:45+00:00\n"
+"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -101,12 +101,11 @@ msgstr ""
 
 #: src/Admin/Chrome.php:179
 #: src/Admin/Chrome.php:185
-#: src/Admin/Upgrade.php:105
+#: src/Admin/Upgrade.php:110
 msgid "(opens in a new tab)"
 msgstr ""
 
 #: src/Admin/Chrome.php:184
-#: src/Admin/RoutingSettings.php:255
 msgid "Support"
 msgstr ""
 
@@ -317,11 +316,11 @@ msgstr[1] ""
 #: src/Admin/DashboardPage.php:1026
 #: src/Admin/LogPage.php:92
 #: src/Admin/LogPage.php:585
-#: src/Admin/ProtectionTabs.php:776
+#: src/Admin/ProtectionTabs.php:792
 #: src/Admin/RoutingSettings.php:73
 #: src/Admin/SettingsPage.php:139
 #: src/Admin/SettingsPage.php:703
-#: src/Admin/Setup.php:898
+#: src/Admin/Setup.php:887
 #: src/Admin/Tester.php:430
 #: src/Admin/ToolsTab.php:183
 msgid "Sorry, you are not allowed to manage Classifence."
@@ -374,7 +373,7 @@ msgid "Caught on your site"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:468
-msgid "traps, limits, rules: no quota used"
+msgid "by traps, limits and your rules"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:486
@@ -558,7 +557,7 @@ msgid "Places from the IP2Location LITE database for"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:719
-#: src/Admin/ProtectionTabs.php:463
+#: src/Admin/ProtectionTabs.php:479
 msgid "IP geolocation"
 msgstr ""
 
@@ -633,7 +632,7 @@ msgid "Without a key, protection runs on your site only. A free Classifence key 
 msgstr ""
 
 #: src/Admin/DashboardPage.php:878
-#: src/Admin/Upgrade.php:119
+#: src/Admin/Upgrade.php:124
 msgid "Get a free key"
 msgstr ""
 
@@ -656,13 +655,13 @@ msgid "Usage and plans in your account"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:929
-msgid "This month's quota is used up: checks are skipped and visitors are let through until it renews."
+msgid "This month's checks are used up: visitors are let through without them until they renew."
 msgstr ""
 
 #. translators: %s: a date.
 #: src/Admin/DashboardPage.php:939
 #, php-format
-msgid "At this pace the quota runs out around %s."
+msgid "At this pace the month's checks run out around %s."
 msgstr ""
 
 #: src/Admin/DashboardPage.php:955
@@ -750,7 +749,7 @@ msgid "Seen in the statistics"
 msgstr ""
 
 #: src/Admin/FormsCatalog.php:100
-#: src/Admin/RoutingSettings.php:239
+#: src/Admin/RoutingSettings.php:238
 msgid "Every other form"
 msgstr ""
 
@@ -1170,7 +1169,7 @@ msgid "Also refuse addresses whose domain cannot receive email"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:244
-msgid "Each checked address uses one check of your plan's Email quota (Free: 500 a month). The visitor sees the \"temporary email\" or \"cannot receive mail\" message from the Rules tab. Never used on login or lost password forms."
+msgid "Each checked address uses one email check of your plan (Free: 500 a month). The visitor sees the \"temporary email\" or \"cannot receive mail\" message from the Rules tab. Never used on login or lost password forms."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:248
@@ -1178,7 +1177,7 @@ msgid "Catch spam with Classifence's AI"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:250
-msgid "Comments and contact forms are always checked while this is on, since that is where spam arrives; registration is your choice. Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one analysis of your Messages quota (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing."
+msgid "Comments and contact forms are always checked while this is on, since that is where spam arrives; registration is your choice. Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one AI analysis of your plan (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:254
@@ -1354,260 +1353,272 @@ msgstr ""
 msgid "Country database"
 msgstr ""
 
-#. translators: 1: release date (YYYY-MM-DD), 2: IPv4 ranges, 3: IPv6 ranges, 4: how long ago.
+#. translators: %s: release date (YYYY-MM-DD).
 #: src/Admin/ProtectionTabs.php:432
+#, php-format
+msgid "IP2Location LITE DB1, release %s, is in place, so country rules work. Without a Classifence key it is not kept up to date for you: replace the file yourself now and then, or add a free key."
+msgstr ""
+
+#. translators: 1: release date (YYYY-MM-DD), 2: IPv4 ranges, 3: IPv6 ranges, 4: how long ago.
+#: src/Admin/ProtectionTabs.php:440
 #, php-format
 msgid "IP2Location LITE DB1, release %1$s: %2$s IPv4 and %3$s IPv6 ranges, checked %4$s ago. Each month it checks for a new release with Classifence, without counting against your plan, and downloads it only when there is one."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:440
+#: src/Admin/ProtectionTabs.php:448
 msgid "Not downloaded yet. It downloads by itself in the background, or now with the button below (about 2 MB, then 12 MB on disk in uploads/classifence)."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:442
+#: src/Admin/ProtectionTabs.php:450
 msgid "Country rules and the country of stopped visitors need the country database, which comes with a Classifence API key: a free key is enough. Add one under Settings, Connection; nothing about your visitors is sent to download it."
 msgstr ""
 
+#. translators: 1: a file name, 2: a folder.
+#: src/Admin/ProtectionTabs.php:454
+#, php-format
+msgid "No key? Download DB1 LITE (IPv6, BIN) from IP2Location yourself, free, and put %1$s in %2$s."
+msgstr ""
+
 #. translators: %s: why it failed.
-#: src/Admin/ProtectionTabs.php:448
+#: src/Admin/ProtectionTabs.php:464
 #, php-format
 msgid "The last check failed: %s It tries again within a day."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:457
+#: src/Admin/ProtectionTabs.php:473
 msgid "Check for a new release now"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:457
+#: src/Admin/ProtectionTabs.php:473
 msgid "Download now"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:462
+#: src/Admin/ProtectionTabs.php:478
 msgid "This site uses the IP2Location LITE database for"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:464
+#: src/Admin/ProtectionTabs.php:480
 msgid "licensed under"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:479
+#: src/Admin/ProtectionTabs.php:495
 msgid "Classifence did not accept the API key."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:482
+#: src/Admin/ProtectionTabs.php:498
 msgid "Too many downloads with this key today."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:485
+#: src/Admin/ProtectionTabs.php:501
 msgid "Classifence has no country database ready right now."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:487
+#: src/Admin/ProtectionTabs.php:503
 msgid "Classifence could not be reached."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:492
+#: src/Admin/ProtectionTabs.php:508
 msgid "The download was damaged; it was not used."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:494
+#: src/Admin/ProtectionTabs.php:510
 msgid "The uploads folder cannot be written to."
 msgstr ""
 
 #. translators: %s: an error code.
-#: src/Admin/ProtectionTabs.php:497
+#: src/Admin/ProtectionTabs.php:513
 #, php-format
 msgid "Error %s."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:508
+#: src/Admin/ProtectionTabs.php:524
 msgid "Block these"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:509
+#: src/Admin/ProtectionTabs.php:525
 msgid "IP addresses or networks (203.0.113.7, 198.51.100.0/24), one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:510
+#: src/Admin/ProtectionTabs.php:526
 msgid "Email domains (example.com also blocks mail.example.com), one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:511
-#: src/Admin/ProtectionTabs.php:526
+#: src/Admin/ProtectionTabs.php:527
+#: src/Admin/ProtectionTabs.php:542
 msgid "Email addresses, or @domain, one per line"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:512
+#: src/Admin/ProtectionTabs.php:528
 msgid "Words or phrases in the name, subject or message, one per line (not case-sensitive)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:513
+#: src/Admin/ProtectionTabs.php:529
 msgid "Most links in a message:"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:515
+#: src/Admin/ProtectionTabs.php:531
 msgid "(0 for no limit)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:518
+#: src/Admin/ProtectionTabs.php:534
 msgid "Email rules"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:519
+#: src/Admin/ProtectionTabs.php:535
 msgid "Refuse plus-addresses (name+tag@example.com)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:520
+#: src/Admin/ProtectionTabs.php:536
 msgid "Refuse Gmail addresses that look generated (many dots, or random-looking plus-tags)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:521
+#: src/Admin/ProtectionTabs.php:537
 msgid "Both refuse some real people too: turn them on only if such sign-ups trouble you. Disposable email detection comes with a Classifence key."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:524
+#: src/Admin/ProtectionTabs.php:540
 msgid "Always allow"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:525
+#: src/Admin/ProtectionTabs.php:541
 msgid "IP addresses or networks, one per line: your office, your own address"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:529
+#: src/Admin/ProtectionTabs.php:545
 msgid "Messages for visitors"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:531
+#: src/Admin/ProtectionTabs.php:547
 msgid "Refused (lists, traps, spam)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:532
+#: src/Admin/ProtectionTabs.php:548
 msgid "A temporary (disposable) email address"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:533
+#: src/Admin/ProtectionTabs.php:549
 msgid "An email domain that cannot receive mail"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:534
+#: src/Admin/ProtectionTabs.php:550
 msgid "Refused by the country rule"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:535
+#: src/Admin/ProtectionTabs.php:551
 msgid "Too many attempts"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:536
+#: src/Admin/ProtectionTabs.php:552
 msgid "Security check missing or failed"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:549
+#: src/Admin/ProtectionTabs.php:565
 msgid "Leave a message empty to use the one shown. Messages never say which rule matched; the log does."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:563
+#: src/Admin/ProtectionTabs.php:579
 msgid "Turnstile is switched off in wp-config.php (CLASSIFENCE_TURNSTILE_OFF), so no form shows it. Remove that line to turn it back on."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:569
+#: src/Admin/ProtectionTabs.php:585
 #: src/Admin/Setup.php:111
 #: src/Admin/Tester.php:141
 msgid "Cloudflare Turnstile"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:572
+#: src/Admin/ProtectionTabs.php:588
 msgid "A free check that tells people from bots, usually without a puzzle. Create a widget for this site's domain in Cloudflare (no Cloudflare hosting needed), then paste its site key and secret key here and save once."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:573
-#: src/Admin/Setup.php:602
+#: src/Admin/ProtectionTabs.php:589
+#: src/Admin/Setup.php:600
 msgid "Open Turnstile in Cloudflare"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:576
-#: src/Admin/Setup.php:609
+#: src/Admin/ProtectionTabs.php:592
+#: src/Admin/Setup.php:607
 msgid "Site key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:578
+#: src/Admin/ProtectionTabs.php:594
 msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SITE_KEY)."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:584
-#: src/Admin/Setup.php:616
+#: src/Admin/ProtectionTabs.php:600
+#: src/Admin/Setup.php:614
 msgid "Secret key"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:586
+#: src/Admin/ProtectionTabs.php:602
 msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY)."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:591
-#: src/Admin/Setup.php:617
+#: src/Admin/ProtectionTabs.php:607
+#: src/Admin/Setup.php:615
 msgid "Saved. Paste a new one to replace it."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:593
+#: src/Admin/ProtectionTabs.php:609
 msgid "Checked with Cloudflare when you save; never shown again, and never sent anywhere else."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:595
+#: src/Admin/ProtectionTabs.php:611
 msgid "Remove the saved secret key (turns Turnstile off)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:600
+#: src/Admin/ProtectionTabs.php:616
 msgid "Show it on"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:602
+#: src/Admin/ProtectionTabs.php:618
 msgid "Login is included: Turnstile lets logins through while Cloudflare cannot be reached or refuses the secret key, and if you are ever locked out, add define( 'CLASSIFENCE_TURNSTILE_OFF', true ); to wp-config.php. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:604
+#: src/Admin/ProtectionTabs.php:620
 msgid "Look"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:609
+#: src/Admin/ProtectionTabs.php:625
 msgid "Match the visitor's light or dark mode"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:610
+#: src/Admin/ProtectionTabs.php:626
 msgid "Light"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:611
+#: src/Admin/ProtectionTabs.php:627
 msgid "Dark"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:618
+#: src/Admin/ProtectionTabs.php:634
 msgid "Full width of the form"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:619
+#: src/Admin/ProtectionTabs.php:635
 msgid "Normal (300 px)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:620
+#: src/Admin/ProtectionTabs.php:636
 msgid "Compact (150 px)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:627
+#: src/Admin/ProtectionTabs.php:643
 msgid "Test the keys"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:629
+#: src/Admin/ProtectionTabs.php:645
 msgid "Save both keys first."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:641
+#: src/Admin/ProtectionTabs.php:657
 msgid "Test"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:730
+#: src/Admin/ProtectionTabs.php:746
 msgid "Cloudflare no longer accepts the saved Turnstile secret key, so visitors are let through without its check. It was probably replaced in Cloudflare, or the widget was deleted. Copy the secret key from the widget again and save it."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:953
+#: src/Admin/ProtectionTabs.php:969
 msgid "Always on while this is on"
 msgstr ""
 
@@ -1692,90 +1703,43 @@ msgid "team@example.com"
 msgstr ""
 
 #. translators: %s: a profile's name.
-#: src/Admin/RoutingSettings.php:238
+#: src/Admin/RoutingSettings.php:236
 #, php-format
 msgid "Your key's profile (%s)"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:241
+#: src/Admin/RoutingSettings.php:240
 msgid "As every other form"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:244
+#: src/Admin/RoutingSettings.php:243
 msgid "Comments and registration use the profile for disposable email and spam detection only; smart routing is for contact forms."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:255
-msgid "Sales"
+#: src/Admin/RoutingSettings.php:245
+msgid "Your own profiles, with your teams and questions, are made in your Classifence account on a paid plan and then appear in this list."
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:255
-msgid "Partners"
+#: src/Admin/RoutingSettings.php:245
+msgid "About Custom profiles"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:267
-msgid "Quote request"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:271
-msgid "Help desk"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:277
-msgid "Route each form with its own profile"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:277
-msgid "Paid plans"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:278
-msgid "A Custom profile describes your business, your own teams and the questions that matter to you. Give each form its own, so quote requests reach sales and help requests reach support, each tagged the way your teams work."
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:279
-msgid "Example"
-msgstr ""
-
-#. translators: %s: an example profile name, such as Sales.
-#: src/Admin/RoutingSettings.php:287
-#, php-format
-msgid "%s profile"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:292
-msgid "Until then every form uses the Default profile, with the teams above."
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:294
-msgid "Upgrade to use Custom profiles"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:294
-#: src/Admin/Upgrade.php:148
-msgid "Compare plans"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:295
-msgid "See plans"
-msgstr ""
-
-#: src/Admin/RoutingSettings.php:325
+#: src/Admin/RoutingSettings.php:274
 msgid "Any form not listed here"
 msgstr ""
 
-#: src/Admin/RoutingSettings.php:331
+#: src/Admin/RoutingSettings.php:280
 msgid "(not in your plan)"
 msgstr ""
 
 #. translators: %s: a profile's name.
-#: src/Admin/RoutingSettings.php:336
+#: src/Admin/RoutingSettings.php:285
 #, php-format
 msgid "%s (deleted: using Default)"
 msgstr ""
 
 #. translators: %s: team names, such as "Billing, Technical, Sales".
-#: src/Admin/RoutingSettings.php:344
+#: src/Admin/RoutingSettings.php:293
 #, php-format
 msgid "Teams: %s"
 msgstr ""
@@ -1829,7 +1793,7 @@ msgid "Classifence API key"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:224
-#: src/Admin/Setup.php:511
+#: src/Admin/Setup.php:509
 msgid "Create a free account"
 msgstr ""
 
@@ -1903,7 +1867,7 @@ msgid "Tested %s ago."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:326
-#: src/Admin/Setup.php:763
+#: src/Admin/Setup.php:752
 msgid "Connected."
 msgstr ""
 
@@ -1971,7 +1935,7 @@ msgid "No API key is set."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:433
-msgid "This month's quota is used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks."
+msgid "This month's checks are used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:435
@@ -2010,7 +1974,7 @@ msgid "Rate limits, login lockout, country rules, lead locations and the activit
 msgstr ""
 
 #: src/Admin/SettingsPage.php:482
-#: src/Admin/Setup.php:570
+#: src/Admin/Setup.php:568
 msgid "Detected: your own request came through Cloudflare."
 msgstr ""
 
@@ -2019,17 +1983,17 @@ msgid "Detected: your own request came through a proxy (it carries a forwarded-a
 msgstr ""
 
 #: src/Admin/SettingsPage.php:486
-#: src/Admin/Setup.php:573
+#: src/Admin/Setup.php:571
 msgid "Visitors reach this server directly"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:486
-#: src/Admin/Setup.php:573
+#: src/Admin/Setup.php:571
 msgid "The usual case without a CDN or proxy in front of the site."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:487
-#: src/Admin/Setup.php:574
+#: src/Admin/Setup.php:572
 msgid "Behind Cloudflare"
 msgstr ""
 
@@ -2038,7 +2002,7 @@ msgid "The visitor's address comes from Cloudflare, and only when the request re
 msgstr ""
 
 #: src/Admin/SettingsPage.php:488
-#: src/Admin/Setup.php:575
+#: src/Admin/Setup.php:573
 msgid "Behind another proxy or load balancer"
 msgstr ""
 
@@ -2115,7 +2079,7 @@ msgid "Critical notification emails"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:566
-msgid "These are how you hear that something needs you: an attack under way, checks paused because the month's quota ran out, or a week that looked different. Keep them on unless someone else watches this site."
+msgid "These are how you hear that something needs you: an attack under way, the month's Classifence checks running out, or a week that looked different. Keep them on unless someone else watches this site."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:571
@@ -2123,7 +2087,7 @@ msgid "Weekly report: what was stopped, by reason, and this month's use of your 
 msgstr ""
 
 #: src/Admin/SettingsPage.php:577
-msgid "Quota used up: email me when a check is paused because this month's quota ran out, with how to get more"
+msgid "Checks used up: email me when this month's Classifence checks run out, with how to get more"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:583
@@ -2139,12 +2103,12 @@ msgid "submissions are stopped in an hour"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:590
-#: src/Admin/Setup.php:652
+#: src/Admin/Setup.php:650
 msgid "Send them to"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:596
-msgid "Attack alerts come at most once every 6 hours, and a quota email at most once a month for each check. None holds a visitor's email, address or message."
+msgid "Attack alerts come at most once every 6 hours, and an email about used-up checks at most once a month for each kind. None holds a visitor's email, address or message."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:600
@@ -2156,7 +2120,7 @@ msgid "Also delete its settings, API key and log"
 msgstr ""
 
 #: src/Admin/Setup.php:107
-msgid "Add your free Classifence key"
+msgid "Add your free Classifence key (optional)"
 msgstr ""
 
 #: src/Admin/Setup.php:108
@@ -2288,249 +2252,245 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/Admin/Setup.php:454
+#: src/Admin/Setup.php:453
+msgid "Continue without a key"
+msgstr ""
+
+#: src/Admin/Setup.php:453
 msgid "Skip"
 msgstr ""
 
-#: src/Admin/Setup.php:457
+#: src/Admin/Setup.php:455
 msgid "Finish"
 msgstr ""
 
-#: src/Admin/Setup.php:457
+#: src/Admin/Setup.php:455
 msgid "Save and continue"
 msgstr ""
 
-#: src/Admin/Setup.php:459
+#: src/Admin/Setup.php:457
 msgid "Save and test the key"
 msgstr ""
 
-#: src/Admin/Setup.php:461
+#: src/Admin/Setup.php:459
 msgid "Save the keys"
 msgstr ""
 
-#: src/Admin/Setup.php:473
-msgid "Classifence's strongest checks run on its service: they read each message the way a person would and know thousands of throwaway email domains. A free key turns them on; nothing about your visitors is sent until you add one."
+#: src/Admin/Setup.php:471
+msgid "Classifence's strongest checks run on its service: they read each message the way a person would and know thousands of throwaway email domains. A free key turns them on; nothing about your visitors is sent until you add one. You can also continue without it and add it any time."
 msgstr ""
 
-#: src/Admin/Setup.php:475
+#: src/Admin/Setup.php:473
 msgid "Without a key"
 msgstr ""
 
-#: src/Admin/Setup.php:477
+#: src/Admin/Setup.php:475
 msgid "Bot traps, rate limits and login lockout"
 msgstr ""
 
-#: src/Admin/Setup.php:478
+#: src/Admin/Setup.php:476
 msgid "Your own block lists"
 msgstr ""
 
-#: src/Admin/Setup.php:479
+#: src/Admin/Setup.php:477
 msgid "Spam written by people gets through"
 msgstr ""
 
-#: src/Admin/Setup.php:480
+#: src/Admin/Setup.php:478
 msgid "Temporary email addresses get through"
 msgstr ""
 
-#: src/Admin/Setup.php:481
-msgid "No country rules or lead locations"
+#: src/Admin/Setup.php:479
+msgid "No lead locations or smart routing"
 msgstr ""
 
-#: src/Admin/Setup.php:486
+#: src/Admin/Setup.php:484
 msgid "With a free key"
 msgstr ""
 
-#: src/Admin/Setup.php:488
+#: src/Admin/Setup.php:486
 msgid "AI spam detection on comments and contact forms"
 msgstr ""
 
-#: src/Admin/Setup.php:489
+#: src/Admin/Setup.php:487
 msgid "Disposable and fake email addresses refused"
 msgstr ""
 
-#: src/Admin/Setup.php:490
+#: src/Admin/Setup.php:488
 msgid "Country rules, from a database kept on your site"
 msgstr ""
 
-#: src/Admin/Setup.php:491
+#: src/Admin/Setup.php:489
 msgid "Lead locations: where your leads come from"
 msgstr ""
 
-#: src/Admin/Setup.php:492
+#: src/Admin/Setup.php:490
 msgid "Smart routing: each message to the right team"
 msgstr ""
 
-#: src/Admin/Setup.php:501
+#: src/Admin/Setup.php:499
 msgid "Your key is set in wp-config.php. Press the button to test it."
 msgstr ""
 
-#: src/Admin/Setup.php:505
+#: src/Admin/Setup.php:503
 msgid "A key is saved and working. Paste another only to replace it."
 msgstr ""
 
-#: src/Admin/Setup.php:507
+#: src/Admin/Setup.php:505
 msgid "Your Classifence API key"
 msgstr ""
 
-#: src/Admin/Setup.php:512
+#: src/Admin/Setup.php:510
 msgid "Already have one? Find your key"
 msgstr ""
 
-#: src/Admin/Setup.php:523
+#: src/Admin/Setup.php:521
 msgid "Recommended: keep every form on. Bots try them all, and Classifence adds hidden traps and its checks to each without changing how they look."
 msgstr ""
 
-#: src/Admin/Setup.php:544
+#: src/Admin/Setup.php:542
 msgid "Spam does not wait, so Classifence protects from the first submission. Monitor mode only logs what would be stopped, for when you want to see first."
 msgstr ""
 
-#: src/Admin/Setup.php:548
+#: src/Admin/Setup.php:546
 msgid "Protect from now on (recommended)"
 msgstr ""
 
-#: src/Admin/Setup.php:549
+#: src/Admin/Setup.php:547
 msgid "Stop spam and bots straight away. Every stop is in the activity log, with one-click fixes if one was a mistake."
 msgstr ""
 
-#: src/Admin/Setup.php:554
+#: src/Admin/Setup.php:552
 msgid "Watch first"
 msgstr ""
 
-#: src/Admin/Setup.php:555
+#: src/Admin/Setup.php:553
 msgid "Log what would be stopped, but let everything through, until you turn monitor mode off in Settings, General."
 msgstr ""
 
-#: src/Admin/Setup.php:568
+#: src/Admin/Setup.php:566
 msgid "Rate limits, login lockout, country rules and lead locations go by each visitor's own address. If a CDN or proxy sits in front of your site and Classifence does not know, every visitor looks like the proxy, and one spammer can get everyone paused."
 msgstr ""
 
-#: src/Admin/Setup.php:570
+#: src/Admin/Setup.php:568
 msgid "Detected: your own request came through a proxy."
 msgstr ""
 
-#: src/Admin/Setup.php:574
+#: src/Admin/Setup.php:572
 msgid "The address comes from Cloudflare, only for requests that really came through it."
 msgstr ""
 
-#: src/Admin/Setup.php:575
+#: src/Admin/Setup.php:573
 msgid "Add your proxies' addresses afterwards in Settings, General; until then, the address the server sees is used."
 msgstr ""
 
-#: src/Admin/Setup.php:594
+#: src/Admin/Setup.php:592
 msgid "A free Cloudflare check that tells people from bots before anything else runs, usually without a puzzle. Create a widget for this site's domain in Cloudflare (no Cloudflare hosting needed) and paste its two keys."
 msgstr ""
 
-#: src/Admin/Setup.php:595
+#: src/Admin/Setup.php:593
 msgid "Highly recommended, to get the most out of Classifence."
 msgstr ""
 
-#: src/Admin/Setup.php:596
+#: src/Admin/Setup.php:594
 msgid "Without it, more bots get past the traps and reach the AI checks."
 msgstr ""
 
-#: src/Admin/Setup.php:599
+#: src/Admin/Setup.php:597
 msgid "On the free plan, they use up your monthly AI checks much sooner."
 msgstr ""
 
-#: src/Admin/Setup.php:607
+#: src/Admin/Setup.php:605
 msgid "Site key: set in wp-config.php."
 msgstr ""
 
-#: src/Admin/Setup.php:612
+#: src/Admin/Setup.php:610
 msgid "Secret key: set in wp-config.php."
 msgstr ""
 
-#: src/Admin/Setup.php:621
+#: src/Admin/Setup.php:619
 msgid "Last step: complete the check below. Once Cloudflare accepts it, Turnstile is switched on for every form, login included."
 msgstr ""
 
-#: src/Admin/Setup.php:622
+#: src/Admin/Setup.php:620
 msgid "Skip Turnstile? Bots that pass the traps will reach the AI checks. You can add it any time in Protection, Turnstile."
 msgstr ""
 
-#: src/Admin/Setup.php:633
+#: src/Admin/Setup.php:631
 msgid "How you hear that something needs you. None holds a visitor's email, address or message."
 msgstr ""
 
-#: src/Admin/Setup.php:635
+#: src/Admin/Setup.php:633
 msgid "Attack alert"
 msgstr ""
 
-#: src/Admin/Setup.php:635
+#: src/Admin/Setup.php:633
 msgid "When more submissions than you choose are stopped in an hour, so you can act while it is happening. At most one every 6 hours."
 msgstr ""
 
-#: src/Admin/Setup.php:636
-msgid "Quota used up"
+#: src/Admin/Setup.php:634
+msgid "Checks used up"
 msgstr ""
 
-#: src/Admin/Setup.php:636
-msgid "When a check pauses because this month's quota ran out, so spam does not slip through unnoticed."
+#: src/Admin/Setup.php:634
+msgid "When this month's Classifence checks run out, so spam does not slip through unnoticed."
 msgstr ""
 
-#: src/Admin/Setup.php:637
+#: src/Admin/Setup.php:635
 msgid "Weekly report"
 msgstr ""
 
-#: src/Admin/Setup.php:637
+#: src/Admin/Setup.php:635
 msgid "What was stopped and why, and this month's use of your plan."
 msgstr ""
 
-#: src/Admin/Setup.php:650
+#: src/Admin/Setup.php:648
 msgid "Alert after this many stops in an hour"
 msgstr ""
 
-#: src/Admin/Setup.php:674
+#: src/Admin/Setup.php:672
 msgid "That step does not exist."
 msgstr ""
 
-#: src/Admin/Setup.php:678
-msgid "Add and test your Classifence key first."
-msgstr ""
-
-#: src/Admin/Setup.php:684
-msgid "This step cannot be skipped: Classifence's main checks need the key."
-msgstr ""
-
-#: src/Admin/Setup.php:748
+#: src/Admin/Setup.php:737
 msgid "That does not look like a Classifence key. Copy it whole from your account: it starts with clf_live_."
 msgstr ""
 
-#: src/Admin/Setup.php:752
-msgid "Paste your key first. No key yet? Create a free account: it takes a minute."
+#: src/Admin/Setup.php:741
+msgid "Paste your key first. No key yet? Create a free account, or continue without a key."
 msgstr ""
 
 #. translators: %s: plan name, such as Free.
-#: src/Admin/Setup.php:766
+#: src/Admin/Setup.php:755
 #, php-format
 msgid "Connected: %s plan."
 msgstr ""
 
-#: src/Admin/Setup.php:835
+#: src/Admin/Setup.php:824
 msgid "Turnstile works, and it is on for every form, login included."
 msgstr ""
 
-#: src/Admin/Setup.php:839
+#: src/Admin/Setup.php:828
 msgid "Cloudflare could not be reached to confirm the check, so Turnstile is on for every form except login. Test it later in Protection, Turnstile."
 msgstr ""
 
-#: src/Admin/Setup.php:842
+#: src/Admin/Setup.php:831
 msgid "Cloudflare refused the check: make sure both keys belong to the same widget and this site's domain is in its hostnames."
 msgstr ""
 
-#: src/Admin/Setup.php:850
+#: src/Admin/Setup.php:839
 msgid "Paste the widget's site key (it starts with 0x), or skip this step."
 msgstr ""
 
-#: src/Admin/Setup.php:864
+#: src/Admin/Setup.php:853
 msgid "Paste the widget's secret key too, or skip this step."
 msgstr ""
 
-#: src/Admin/Setup.php:871
+#: src/Admin/Setup.php:860
 msgid "Keys saved. Complete the check below to finish."
 msgstr ""
 
-#: src/Admin/Setup.php:910
+#: src/Admin/Setup.php:899
 msgid "Turnstile's keys are saved and it is on for every form except login. Test the keys in Protection, Turnstile to add login."
 msgstr ""
 
@@ -2706,7 +2666,7 @@ msgid "Classifence: disposable email and AI spam"
 msgstr ""
 
 #: src/Admin/Tester.php:170
-msgid "Not reached: the checks on your site decided first, so no quota would be used."
+msgid "Not reached: the checks on your site decided first, so nothing would be sent to Classifence."
 msgstr ""
 
 #: src/Admin/Tester.php:172
@@ -2875,33 +2835,37 @@ msgid_plural "%d settings imported."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Upgrade.php:122
-#: src/Admin/Upgrade.php:148
+#: src/Admin/Upgrade.php:127
+#: src/Admin/Upgrade.php:153
 msgid "Upgrade"
 msgstr ""
 
-#: src/Admin/Upgrade.php:135
+#: src/Admin/Upgrade.php:140
 msgid "More checks every month: AI spam analyses, disposable email checks and IP lookups."
 msgstr ""
 
-#: src/Admin/Upgrade.php:136
+#: src/Admin/Upgrade.php:141
 msgid "Longer messages, analysed in full."
 msgstr ""
 
-#: src/Admin/Upgrade.php:137
+#: src/Admin/Upgrade.php:142
 msgid "Custom profiles: your business context and your own teams and questions, so smart routing fits how you work."
 msgstr ""
 
-#: src/Admin/Upgrade.php:138
+#: src/Admin/Upgrade.php:143
 msgid "Higher rate limits for busy forms."
 msgstr ""
 
-#: src/Admin/Upgrade.php:141
+#: src/Admin/Upgrade.php:146
 msgid "Need more?"
 msgstr ""
 
-#: src/Admin/Upgrade.php:142
+#: src/Admin/Upgrade.php:147
 msgid "The free plan covers most small sites, and everything that runs on your site stays free. When your forms get busier, a paid plan adds:"
+msgstr ""
+
+#: src/Admin/Upgrade.php:153
+msgid "Compare plans"
 msgstr ""
 
 #: src/Log/Reasons.php:25
@@ -3359,7 +3323,7 @@ msgstr ""
 #. translators: %s: the site's address.
 #: src/Reports/QuotaEmail.php:193
 #, php-format
-msgid "Classifence on %s has used this month's quota for:"
+msgid "Classifence on %s has used up this month's:"
 msgstr ""
 
 #. translators: 1: a product, 2: checks used, 3: the monthly quota.
@@ -3371,11 +3335,11 @@ msgstr ""
 #. translators: %s: a date.
 #: src/Reports/QuotaEmail.php:212
 #, php-format
-msgid "Until the quota renews on %s, the site's own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules."
+msgid "Until they renew on %s, the site's own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules."
 msgstr ""
 
 #: src/Reports/QuotaEmail.php:214
-msgid "Until the quota renews, the site's own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules."
+msgid "Until they renew, the site's own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules."
 msgstr ""
 
 #. translators: %s: an address.

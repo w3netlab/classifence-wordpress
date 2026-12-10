@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  *   (Custom profiles, city counts after the IP lookups run out) is named.
  *
  * Nothing in the plugin is locked: a plan only changes what the Classifence
- * service does for the key. No prices or quotas are written here, so an old
+ * service does for the key. No prices or amounts are written here, so an old
  * copy of the plugin never shows stale ones; the pricing page has them.
  */
 class Upgrade {
@@ -33,6 +33,11 @@ class Upgrade {
 	 * The plans and their prices.
 	 */
 	const PRICING_URL = 'https://classifence.com/pricing';
+
+	/**
+	 * What Custom profiles are.
+	 */
+	const PROFILES_URL = 'https://classifence.com/messages#custom-profiles';
 
 	/**
 	 * Where a signed-in customer changes their plan.

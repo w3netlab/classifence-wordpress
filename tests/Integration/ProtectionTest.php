@@ -76,6 +76,46 @@ class ProtectionTest extends TestCase {
 		);
 	}
 
+	public function test_country_rules_work_without_an_account_with_ip2locations_own_file() {
+		delete_option( Options::KEY_OPTION );
+		delete_option( CountryDb::META_OPTION );
+		\Classifence\Tests\Fixtures\Db1Bin::install( CountryDb::default_dir() );
+		$this->settings(
+			array(
+				'country_mode'  => 'allow',
+				'countries'     => array( 'IN' ),
+				'country_areas' => array( 'form' ),
+			)
+		);
+		$send = static function ( $ip ) {
+			return Plugin::instance()->pipeline()->run(
+				new \Classifence\Pipeline\Submission(
+					array(
+						'area'        => 'form',
+						'integration' => 'custom',
+						'ip'          => $ip,
+						'message'     => 'Hello',
+					)
+				)
+			);
+		};
+		$this->assertSame( 'country', $send( '8.8.8.8' )->reason );
+		$this->assertFalse( $send( '49.36.1.1' )->stops(), 'The chosen country is accepted.' );
+		Plugin::instance()->daily();
+		$this->assertTrue( ( new CountryDb( CountryDb::default_dir() ) )->available(), 'The daily job leaves the file alone.' );
+		$this->assertSame( array(), $this->requests, 'Nothing is asked of the API.' );
+
+		$this->as_admin();
+		ob_start();
+		( new ProtectionTabs( Plugin::instance()->options() ) )->render_countries();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'is in place, so country rules work', $html );
+		( new Updater() )->remove();
+		ob_start();
+		( new ProtectionTabs( Plugin::instance()->options() ) )->render_countries();
+		$this->assertStringContainsString( 'put IP2LOCATION-LITE-DB1.IPV6.BIN in wp-content/uploads/classifence', (string) ob_get_clean() );
+	}
+
 	public function test_failed_logins_lock_the_address_out_even_with_the_right_password() {
 		$this->settings( array( 'login_max_failures' => 3 ) );
 		self::factory()->user->create(

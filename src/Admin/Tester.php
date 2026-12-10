@@ -167,7 +167,7 @@ class Tester {
 
 		$name = __( 'Classifence: disposable email and AI spam', 'classifence' );
 		if ( $decided ) {
-			$result['steps'][] = self::step( $name, 'skip', __( 'Not reached: the checks on your site decided first, so no quota would be used.', 'classifence' ) );
+			$result['steps'][] = self::step( $name, 'skip', __( 'Not reached: the checks on your site decided first, so nothing would be sent to Classifence.', 'classifence' ) );
 		} elseif ( ! $ask ) {
 			$result['steps'][] = self::step( $name, 'skip', null === $this->client ? __( 'Off: no Classifence key.', 'classifence' ) : __( 'Not asked: tick "Also ask Classifence" to include it.', 'classifence' ) );
 		} else {

@@ -465,7 +465,7 @@ class DashboardPage {
 			sprintf( __( '%s%% of submissions', 'classifence' ), number_format_i18n( $data['rate'], 1 ) ) . ' · ' . self::change( $data['stopped'], $data['previous_stopped'], $range ),
 			'accent'
 		);
-		self::tile( __( 'Caught on your site', 'classifence' ), number_format_i18n( $data['local'] ), __( 'traps, limits, rules: no quota used', 'classifence' ) );
+		self::tile( __( 'Caught on your site', 'classifence' ), number_format_i18n( $data['local'] ), __( 'by traps, limits and your rules', 'classifence' ) );
 		if ( $data['monitored'] > 0 || $this->options->monitor_mode() ) {
 			self::tile( __( 'Monitor mode', 'classifence' ), number_format_i18n( $data['monitored'] ), __( 'would have been stopped', 'classifence' ), 'warn' );
 		} else {
@@ -926,7 +926,7 @@ class DashboardPage {
 			return '';
 		}
 		if ( $used >= $quota ) {
-			return __( 'This month\'s quota is used up: checks are skipped and visitors are let through until it renews.', 'classifence' );
+			return __( 'This month\'s checks are used up: visitors are let through without them until they renew.', 'classifence' );
 		}
 		$day      = (int) gmdate( 'j', $now );
 		$days     = (int) gmdate( 't', $now );
@@ -936,7 +936,7 @@ class DashboardPage {
 			return '';
 		}
 		/* translators: %s: a date. */
-		return sprintf( __( 'At this pace the quota runs out around %s.', 'classifence' ), date_i18n( 'F j', (int) strtotime( '+' . $days_out . ' days', $now ) ) );
+		return sprintf( __( 'At this pace the month\'s checks run out around %s.', 'classifence' ), date_i18n( 'F j', (int) strtotime( '+' . $days_out . ' days', $now ) ) );
 	}
 
 	/**

@@ -187,15 +187,17 @@ PHPCS's PHPCompatibilityWP checks this.
   `attack_alert`, `attack_alert_threshold`) looks at the log's last hour at
   most every 5 minutes on `classifence_stopped` and sends from a single cron
   event, at most every 6 hours. `Reports\QuotaEmail` (0.16.0, option
-  `quota_email`): one plain email per product per month once its quota is
-  used up, from the daily refresh or a single cron event that
+  `quota_email`): one plain email per product per month once its checks are
+  used up (screens, emails and the readme say "checks", never "quota"), from the daily refresh or a single cron event that
   `Connection::record_issue` schedules on `quota_exceeded`. `Admin\Setup` (0.17.0) is the setup guide: six steps (`steps()`: key, forms,
   protect, visitors, turnstile, emails), each a plain admin-post form that
   `assets/setup.js` sends through admin-ajax inside a `<dialog>` printed at
   the foot of Classifence's screens; without JavaScript,
   `?page=classifence-dashboard&setup=1&step=` shows one step a page.
-  `save_step()` serves both. The key step cannot be skipped and every other
-  step waits for it; Turnstile's step saves the keys without login, loads
+  `save_step()` serves both. Every step can be skipped, the key's with "Continue
+  without a key" (required until 1.0.1: WordPress.org's guideline 5 allows no
+  licence gate, so never make a step wait for the key again, and never show an
+  upgrade box in place of a setting); Turnstile's step saves the keys without login, loads
   Cloudflare's script only then, and adds login once a check passes.
   Progress in `classifence_setup_progress`, `classifence_setup` = done when
   all six are. Until then: a notice on other admin screens (administrators,

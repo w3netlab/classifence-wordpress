@@ -408,7 +408,6 @@ class RoutingTest extends TestCase {
 		foreach ( array( 'Fetch profiles', 'sales-inbox', 'Your key&#039;s profile', 'version 4', '[routing_addresses][' . self::SALES . '][quotes]', 'value="quotes@example.com"', '[routing_addresses][default][_none]', '[routing_addresses][default][_urgent]', 'Every other form', '[form_profile_map][area:comment]', 'support-desk (deleted: using Default)', 'is no longer in your account or plan', 'cf-form-row is-default', 'cf-form-row is-missing', 'Any form not listed here' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $html, $needle );
 		}
-		$this->assertStringNotContainsString( 'Route each form with its own profile', $html, 'A plan with Custom profiles gets the list, not the preview.' );
 	}
 
 	/**
@@ -436,7 +435,7 @@ class RoutingTest extends TestCase {
 		$this->assertStringNotContainsString( 'Teams: Billing', $html, 'Comments and registration are not routed, so they show no teams.' );
 	}
 
-	public function test_without_custom_profiles_the_forms_get_a_preview() {
+	public function test_every_plan_gets_the_same_list_of_forms() {
 		$this->as_admin();
 		$this->allowed = false;
 		$this->listed  = array( self::profile( 'default', 'default', 0, true, array( 'billing', 'technical', 'sales', 'account' ) ) );
@@ -457,12 +456,20 @@ class RoutingTest extends TestCase {
 		);
 		$html = $this->cloud_tab();
 		delete_option( \Classifence\Connection::OPTION );
-		$this->assertStringContainsString( 'Route each form with its own profile', $html );
-		$this->assertStringContainsString( 'Upgrade to use Custom profiles', $html );
-		$this->assertStringContainsString( \Classifence\Admin\Upgrade::BILLING_URL, $html );
-		$this->assertStringContainsString( 'Until then every form uses the Default profile', $html );
-		$this->assertStringNotContainsString( '[form_profile_map]', $html, 'No pickers without Custom profiles.' );
-		$this->assertStringNotContainsString( '<span class="cf-preview-form">Comments', $html, 'The example uses contact forms only.' );
+		foreach ( array( '[form_profile_map][default]', '[form_profile_map][area:comment]', 'Your key&#039;s profile (Default)', 'Teams: Billing, Technical, Sales, Account', 'are made in your Classifence account' ) as $needle ) {
+			$this->assertStringContainsString( $needle, $html, $needle );
+		}
+		$list = substr( $html, (int) strpos( $html, 'cf-form-list' ), 4000 );
+		$this->assertStringNotContainsString( 'Upgrade', $list, 'No upgrade button in place of a setting.' );
+		$this->assertStringNotContainsString( 'disabled', $list );
+
+		// The same without a key.
+		delete_option( Options::KEY_OPTION );
+		Profiles::forget();
+		Plugin::instance()->options()->flush();
+		$html = $this->cloud_tab();
+		$this->assertStringContainsString( '[form_profile_map][default]', $html );
+		$this->assertStringContainsString( '<option value="">Default</option>', $html );
 	}
 
 	public function test_saving_the_tab_keeps_only_what_is_valid() {

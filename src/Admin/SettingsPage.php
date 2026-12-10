@@ -430,7 +430,7 @@ class SettingsPage {
 			case 'no_api_key':
 				return __( 'No API key is set.', 'classifence' );
 			case 'quota_exceeded':
-				return __( 'This month\'s quota is used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks.', 'classifence' );
+				return __( 'This month\'s checks are used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks.', 'classifence' );
 			case 'feature_not_in_plan':
 				return __( 'A check switched on here is not in your plan (or the chosen Custom profile needs a paid Messages plan). Switch it off on the AI and email tab, or upgrade.', 'classifence' );
 			case 'profile_not_found':
@@ -563,7 +563,7 @@ class SettingsPage {
 
 		// The emails: weekly report and attack alert.
 		echo '<tr id="cf-emails"><th scope="row">' . esc_html__( 'Critical notification emails', 'classifence' ) . '</th><td>';
-		echo '<p class="cf-setting-why">' . esc_html__( 'These are how you hear that something needs you: an attack under way, checks paused because the month\'s quota ran out, or a week that looked different. Keep them on unless someone else watches this site.', 'classifence' ) . '</p>';
+		echo '<p class="cf-setting-why">' . esc_html__( 'These are how you hear that something needs you: an attack under way, the month\'s Classifence checks running out, or a week that looked different. Keep them on unless someone else watches this site.', 'classifence' ) . '</p>';
 		printf(
 			'<p class="cf-switch-row"><label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[weekly_report]" value="1"%2$s> <span>%3$s</span></label></p>',
 			esc_attr( $name ),
@@ -574,7 +574,7 @@ class SettingsPage {
 			'<p class="cf-switch-row"><label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[quota_email]" value="1"%2$s> <span>%3$s</span></label></p>',
 			esc_attr( $name ),
 			checked( ! empty( $values['quota_email'] ), true, false ),
-			esc_html__( 'Quota used up: email me when a check is paused because this month\'s quota ran out, with how to get more', 'classifence' )
+			esc_html__( 'Checks used up: email me when this month\'s Classifence checks run out, with how to get more', 'classifence' )
 		);
 		printf(
 			'<p class="cf-switch-row"><label class="cf-switch-label"><input type="checkbox" class="cf-switch" role="switch" name="%1$s[attack_alert]" value="1"%2$s> <span>%3$s</span></label> <input type="number" class="small-text" min="10" max="10000" name="%1$s[attack_alert_threshold]" value="%4$d" aria-label="%5$s"> %6$s</p>',
@@ -593,7 +593,7 @@ class SettingsPage {
 			esc_attr( '' !== (string) $values['report_email'] ? (string) $values['report_email'] : (string) get_option( 'admin_email' ) ),
 			esc_attr( (string) get_option( 'admin_email' ) )
 		);
-		echo '<p class="description">' . esc_html__( 'Attack alerts come at most once every 6 hours, and a quota email at most once a month for each check. None holds a visitor\'s email, address or message.', 'classifence' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Attack alerts come at most once every 6 hours, and an email about used-up checks at most once a month for each kind. None holds a visitor\'s email, address or message.', 'classifence' ) . '</p>';
 		echo '</td></tr>';
 
 		// Uninstall.
