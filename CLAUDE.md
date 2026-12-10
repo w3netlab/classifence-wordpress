@@ -281,9 +281,13 @@ node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the lo
   version, then run `make-pot.ps1` (the template names it). WordPress.org takes
   the slug from `Plugin Name` (see the guide). `.wordpress-org/` is SVN's
   `assets/`, never in the zip; screenshot N matches readme line N under
-  `== Screenshots ==`. `screenshots.mjs` empties the local site's log and
-  fills it with example entries (`scripts/screenshots/seed.php`), and signs in
-  with a cookie wp-cli makes, so no password is typed. The operator submits
+  `== Screenshots ==`. `screenshots.mjs` shows an example shop on a
+  paid plan: while it runs, `scripts/screenshots/stand-in.php` sits in the local
+  site's mu-plugins (settings from filters, log and counts in `cfshots_` tables
+  that `seed.php` fills, every outgoing request answered there or refused; it
+  proves that before anything else runs), and all of it is removed afterwards.
+  It signs in with a cookie wp-cli makes, so no password is typed. Versions
+  before 1.0.0 are in `docs/changelog-before-1.0.md`. The operator submits
   and commits to SVN; never do either.
 
 - Integration tests run in wp-env's cli container with WordPress's own test

@@ -3,7 +3,7 @@
  * Plugin Name:       Classifence – AI-Powered Spam Protection & Lead Intelligence
  * Plugin URI:        https://classifence.com/wordpress
  * Description:       Stops spam, fake sign-ups and disposable email addresses on comments, logins, registrations and contact forms, shows where your real visitors are, and routes each inquiry to the right team with AI.
- * Version:           0.18.0
+ * Version:           1.0.0
  * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            W3netLab Innovations
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSIFENCE_VERSION', '0.18.0' );
+define( 'CLASSIFENCE_VERSION', '1.0.0' );
 define( 'CLASSIFENCE_FILE', __FILE__ );
 define( 'CLASSIFENCE_DIR', plugin_dir_path( __FILE__ ) );
 

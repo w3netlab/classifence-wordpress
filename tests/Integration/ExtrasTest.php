@@ -278,6 +278,7 @@ class ExtrasTest extends TestCase {
 		$this->assertSame( 'skip', $states['Rate limit'] );
 		$this->assertSame( 'stop', $states['Your block lists and email rules'] );
 		$this->assertSame( 'skip', $states['Links and blocked words'], 'Not reached.' );
+		$this->assertArrayNotHasKey( 'direct_post', $states, 'A check only real comments meet is not a step.' );
 
 		$this->settings(
 			array(

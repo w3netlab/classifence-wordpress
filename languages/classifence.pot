@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T03:52:48+00:00\n"
-"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 0.18.0\n"
+"POT-Creation-Date: 2026-12-10T15:13:32+00:00\n"
+"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -322,7 +322,7 @@ msgstr[1] ""
 #: src/Admin/SettingsPage.php:139
 #: src/Admin/SettingsPage.php:703
 #: src/Admin/Setup.php:898
-#: src/Admin/Tester.php:429
+#: src/Admin/Tester.php:430
 #: src/Admin/ToolsTab.php:183
 msgid "Sorry, you are not allowed to manage Classifence."
 msgstr ""
@@ -423,7 +423,7 @@ msgstr ""
 
 #: src/Admin/DashboardPage.php:516
 #: src/Admin/DashboardPage.php:522
-#: src/Admin/Tester.php:380
+#: src/Admin/Tester.php:381
 #: src/Reports/Email.php:111
 msgid "Let through"
 msgstr ""
@@ -667,13 +667,13 @@ msgstr ""
 
 #: src/Admin/DashboardPage.php:955
 #: src/Admin/RoutingSettings.php:202
-#: src/Admin/Tester.php:299
+#: src/Admin/Tester.php:300
 msgid "No team"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:957
 #: src/Admin/ProtectionTabs.php:253
-#: src/Admin/Tester.php:401
+#: src/Admin/Tester.php:402
 msgid "Smart routing"
 msgstr ""
 
@@ -794,19 +794,19 @@ msgstr ""
 
 #: src/Admin/LogPage.php:202
 #: src/Admin/LogTable.php:175
-#: src/Admin/Tester.php:381
+#: src/Admin/Tester.php:382
 msgid "Refused"
 msgstr ""
 
 #: src/Admin/LogPage.php:203
 #: src/Admin/LogTable.php:176
-#: src/Admin/Tester.php:382
+#: src/Admin/Tester.php:383
 msgid "Marked as spam"
 msgstr ""
 
 #: src/Admin/LogPage.php:204
 #: src/Admin/LogTable.php:177
-#: src/Admin/Tester.php:383
+#: src/Admin/Tester.php:384
 msgid "Held for review"
 msgstr ""
 
@@ -823,7 +823,7 @@ msgstr ""
 
 #: src/Admin/LogPage.php:228
 #: src/Admin/LogTable.php:60
-#: src/Admin/Tester.php:353
+#: src/Admin/Tester.php:354
 msgid "Email"
 msgstr ""
 
@@ -842,8 +842,8 @@ msgid "AI signals"
 msgstr ""
 
 #: src/Admin/LogPage.php:243
-#: src/Admin/Tester.php:356
-#: src/Admin/Tester.php:407
+#: src/Admin/Tester.php:357
+#: src/Admin/Tester.php:408
 #: src/Privacy.php:120
 msgid "Subject"
 msgstr ""
@@ -854,7 +854,7 @@ msgstr ""
 
 #: src/Admin/LogPage.php:256
 #: src/Admin/LogTable.php:62
-#: src/Admin/Tester.php:357
+#: src/Admin/Tester.php:358
 msgid "Message"
 msgstr ""
 
@@ -941,7 +941,7 @@ msgid "Decision"
 msgstr ""
 
 #: src/Admin/LogTable.php:59
-#: src/Admin/Tester.php:347
+#: src/Admin/Tester.php:348
 #: src/Privacy.php:104
 msgid "Where"
 msgstr ""
@@ -1226,7 +1226,7 @@ msgid "Addresses and emails on the Rules tab's allowlists always skip the checks
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:292
-#: src/Admin/Tester.php:135
+#: src/Admin/Tester.php:136
 msgid "Rate limit"
 msgstr ""
 
@@ -1273,7 +1273,7 @@ msgid "Counted per address, never per user name, so nobody can lock a real user 
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:316
-#: src/Admin/Tester.php:136
+#: src/Admin/Tester.php:137
 msgid "Bot traps"
 msgstr ""
 
@@ -1294,7 +1294,7 @@ msgid "People never see the hidden field; bots fill it in. No puzzles, nothing f
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:335
-#: src/Admin/Tester.php:137
+#: src/Admin/Tester.php:138
 #: src/Log/Reasons.php:31
 #: src/Log/Reasons.php:58
 msgid "Country rule"
@@ -1511,7 +1511,7 @@ msgstr ""
 
 #: src/Admin/ProtectionTabs.php:569
 #: src/Admin/Setup.php:111
-#: src/Admin/Tester.php:140
+#: src/Admin/Tester.php:141
 msgid "Cloudflare Turnstile"
 msgstr ""
 
@@ -1682,7 +1682,7 @@ msgid "Also receives every urgent message, whatever its team."
 msgstr ""
 
 #: src/Admin/RoutingSettings.php:202
-#: src/Admin/Tester.php:404
+#: src/Admin/Tester.php:405
 #: src/Routing/Router.php:179
 msgid "Urgent"
 msgstr ""
@@ -2673,168 +2673,168 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: src/Admin/Tester.php:126
+#: src/Admin/Tester.php:127
 msgid "This place is not protected (Protection, Forms): real submissions from it are not checked at all."
 msgstr ""
 
-#: src/Admin/Tester.php:129
+#: src/Admin/Tester.php:130
 msgid "Monitor mode is on: a real visitor would be let through, and the activity log would show what was decided."
 msgstr ""
 
-#: src/Admin/Tester.php:132
+#: src/Admin/Tester.php:133
 msgid "Left out of a test: it needs a real visitor."
 msgstr ""
 
-#: src/Admin/Tester.php:134
+#: src/Admin/Tester.php:135
 msgid "Your allowlists"
 msgstr ""
 
-#: src/Admin/Tester.php:138
+#: src/Admin/Tester.php:139
 msgid "Your block lists and email rules"
 msgstr ""
 
-#: src/Admin/Tester.php:139
+#: src/Admin/Tester.php:140
 msgid "Links and blocked words"
 msgstr ""
 
-#: src/Admin/Tester.php:152
+#: src/Admin/Tester.php:153
 msgid "Not reached."
 msgstr ""
 
-#: src/Admin/Tester.php:167
+#: src/Admin/Tester.php:168
 msgid "Classifence: disposable email and AI spam"
 msgstr ""
 
-#: src/Admin/Tester.php:169
+#: src/Admin/Tester.php:170
 msgid "Not reached: the checks on your site decided first, so no quota would be used."
 msgstr ""
 
-#: src/Admin/Tester.php:171
-#: src/Admin/Tester.php:256
+#: src/Admin/Tester.php:172
+#: src/Admin/Tester.php:257
 msgid "Off: no Classifence key."
 msgstr ""
 
-#: src/Admin/Tester.php:171
+#: src/Admin/Tester.php:172
 msgid "Not asked: tick \"Also ask Classifence\" to include it."
 msgstr ""
 
-#: src/Admin/Tester.php:201
+#: src/Admin/Tester.php:202
 msgid "Passed."
 msgstr ""
 
-#: src/Admin/Tester.php:209
+#: src/Admin/Tester.php:210
 msgid "Allowed: later checks are skipped."
 msgstr ""
 
-#: src/Admin/Tester.php:228
+#: src/Admin/Tester.php:229
 msgid "Off."
 msgstr ""
 
-#: src/Admin/Tester.php:231
+#: src/Admin/Tester.php:232
 msgid "Passed: no address given."
 msgstr ""
 
-#: src/Admin/Tester.php:235
+#: src/Admin/Tester.php:236
 msgid "Passed: the country database is not downloaded yet, and unknown countries are accepted."
 msgstr ""
 
-#: src/Admin/Tester.php:240
+#: src/Admin/Tester.php:241
 msgid "Passed: the address's country is unknown, and unknown countries are accepted."
 msgstr ""
 
 #. translators: %s: a country.
-#: src/Admin/Tester.php:243
+#: src/Admin/Tester.php:244
 #, php-format
 msgid "Passed: %s is accepted."
 msgstr ""
 
-#: src/Admin/Tester.php:262
+#: src/Admin/Tester.php:263
 msgid "Nothing to ask: no check is switched on for this place (AI and email), or the email and message are empty."
 msgstr ""
 
 #. translators: 1: a profile's name, 2: Default.
-#: src/Admin/Tester.php:270
+#: src/Admin/Tester.php:271
 #, php-format
 msgid "%2$s (the form's profile, %1$s, is no longer in your account or plan)"
 msgstr ""
 
 #. translators: %s: what went wrong.
-#: src/Admin/Tester.php:274
+#: src/Admin/Tester.php:275
 #, php-format
 msgid "Could not ask: %s A real visitor would be let through."
 msgstr ""
 
-#: src/Admin/Tester.php:286
+#: src/Admin/Tester.php:287
 msgid "the email is not disposable"
 msgstr ""
 
-#: src/Admin/Tester.php:289
+#: src/Admin/Tester.php:290
 msgid "the message is not spam"
 msgstr ""
 
 #. translators: %s: what Classifence found, such as "the email is not disposable".
-#: src/Admin/Tester.php:292
+#: src/Admin/Tester.php:293
 #, php-format
 msgid "Passed: %s."
 msgstr ""
 
-#: src/Admin/Tester.php:300
+#: src/Admin/Tester.php:301
 msgid "Yes"
 msgstr ""
 
-#: src/Admin/Tester.php:300
+#: src/Admin/Tester.php:301
 msgid "No"
 msgstr ""
 
-#: src/Admin/Tester.php:303
+#: src/Admin/Tester.php:304
 msgid "New message"
 msgstr ""
 
-#: src/Admin/Tester.php:341
+#: src/Admin/Tester.php:342
 msgid "Test a submission"
 msgstr ""
 
-#: src/Admin/Tester.php:342
+#: src/Admin/Tester.php:343
 msgid "Type what a visitor might send and see what each check decides and what they would be told. Nothing is logged or counted. Rate limit, bot traps and Turnstile need a real visitor and are left out."
 msgstr ""
 
-#: src/Admin/Tester.php:352
+#: src/Admin/Tester.php:353
 msgid "IP address (optional)"
 msgstr ""
 
-#: src/Admin/Tester.php:354
+#: src/Admin/Tester.php:355
 msgid "Name"
 msgstr ""
 
-#: src/Admin/Tester.php:362
+#: src/Admin/Tester.php:363
 msgid "Also ask Classifence: disposable email and AI spam (uses one check of your plan)"
 msgstr ""
 
-#: src/Admin/Tester.php:364
+#: src/Admin/Tester.php:365
 msgid "Run the test"
 msgstr ""
 
-#: src/Admin/Tester.php:389
+#: src/Admin/Tester.php:390
 msgid "The visitor would see:"
 msgstr ""
 
-#: src/Admin/Tester.php:392
+#: src/Admin/Tester.php:393
 msgid "Profile used:"
 msgstr ""
 
-#: src/Admin/Tester.php:403
+#: src/Admin/Tester.php:404
 msgid "Team"
 msgstr ""
 
-#: src/Admin/Tester.php:405
+#: src/Admin/Tester.php:406
 msgid "Language"
 msgstr ""
 
-#: src/Admin/Tester.php:406
+#: src/Admin/Tester.php:407
 msgid "Sent to"
 msgstr ""
 
-#: src/Admin/Tester.php:406
+#: src/Admin/Tester.php:407
 msgid "the form's own recipients (no rule for this team)"
 msgstr ""
 
