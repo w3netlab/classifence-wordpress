@@ -20,8 +20,8 @@ use Classifence\Stats\Visitors;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Three tests in Tools → Site Health (the connection, the profiles forms
- * use, and how visitors' addresses are found) and a Classifence section in its Info tab, for
+ * Tests in Tools → Site Health (the connection, the profiles forms use, how
+ * visitors' addresses are found and, once it is set up, Turnstile) and a Classifence section in its Info tab, for
  * support. Neither shows the key.
  */
 class SiteHealth {
@@ -71,7 +71,36 @@ class SiteHealth {
 			'label' => __( 'Classifence visitor addresses', 'classifence' ),
 			'test'  => array( $this, 'test_proxy' ),
 		);
+		// Optional, so only judged once it is set up.
+		if ( ( new Turnstile( $this->options ) )->configured() ) {
+			$tests['direct']['classifence_turnstile'] = array(
+				'label' => __( 'Classifence Turnstile', 'classifence' ),
+				'test'  => array( $this, 'test_turnstile' ),
+			);
+		}
 		return $tests;
+	}
+
+	/**
+	 * Does Cloudflare still accept the saved Turnstile secret key?
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function test_turnstile() {
+		if ( Turnstile::problem_since() > 0 ) {
+			return $this->result(
+				'classifence_turnstile',
+				'critical',
+				__( 'Turnstile is not checking visitors', 'classifence' ),
+				ProtectionTabs::secret_refused_text()
+			);
+		}
+		return $this->result(
+			'classifence_turnstile',
+			'good',
+			__( 'Turnstile is set up', 'classifence' ),
+			__( 'Cloudflare has not reported a problem with the Turnstile keys.', 'classifence' )
+		);
 	}
 
 	/**
@@ -263,6 +292,11 @@ class SiteHealth {
 	 * @return array<string, mixed>
 	 */
 	private function result( $test, $status, $label, $description ) {
+		$tabs = array(
+			'classifence_proxy'     => 'general',
+			'classifence_profiles'  => 'cloud',
+			'classifence_turnstile' => 'turnstile',
+		);
 		return array(
 			'label'       => $label,
 			'status'      => $status,
@@ -273,7 +307,7 @@ class SiteHealth {
 			'description' => '<p>' . esc_html( $description ) . '</p>',
 			'actions'     => sprintf(
 				'<p><a href="%1$s">%2$s</a></p>',
-				esc_url( SettingsPage::url( 'classifence_proxy' === $test ? 'general' : ( 'classifence_profiles' === $test ? 'cloud' : 'connection' ) ) ),
+				esc_url( SettingsPage::url( isset( $tabs[ $test ] ) ? $tabs[ $test ] : 'connection' ) ),
 				esc_html__( 'Classifence settings', 'classifence' )
 			),
 			'test'        => $test,

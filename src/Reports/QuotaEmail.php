@@ -207,10 +207,12 @@ class QuotaEmail {
 		}
 		$renews  = isset( $status['period_end'] ) ? strtotime( (string) $status['period_end'] ) : false;
 		$lines[] = '';
-		$lines[] = false !== $renews
+		if ( false !== $renews ) {
 			/* translators: %s: a date. */
-			? sprintf( __( 'Until the quota renews on %s, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' ), date_i18n( (string) get_option( 'date_format' ), (int) $renews ) )
-			: __( 'Until the quota renews, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' );
+			$lines[] = sprintf( __( 'Until the quota renews on %s, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' ), date_i18n( (string) get_option( 'date_format' ), (int) $renews ) );
+		} else {
+			$lines[] = __( 'Until the quota renews, the site\'s own checks keep working: bot traps, rate limits, login protection, Turnstile and your rules.', 'classifence' );
+		}
 		$lines[] = '';
 		/* translators: %s: an address. */
 		$lines[] = sprintf( __( 'To keep every check running now, upgrade your plan: %s', 'classifence' ), Upgrade::BILLING_URL );

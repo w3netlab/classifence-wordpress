@@ -377,6 +377,8 @@ class ChecksTest extends TestCase {
 		$this->assertSame( 'turnstile_missing', $this->turnstile_check( '{"success":true}' )->inspect( $this->submission() )->reason );
 		$this->assertNull( $this->turnstile_check( '' )->inspect( $this->submission( $token ) ), 'Cloudflare unreachable: let through.' );
 		$this->assertNull( $this->turnstile_check( 'not json' )->inspect( $this->submission( $token ) ) );
+		$this->assertNull( $this->turnstile_check( '{"success":false,"error-codes":["internal-error"]}' )->inspect( $this->submission( $token ) ), 'Cloudflare\'s own failure: let through.' );
+		$this->assertSame( 'turnstile_failed', $this->turnstile_check( '{"success":false,"error-codes":["timeout-or-duplicate"]}' )->inspect( $this->submission( $token ) )->reason, 'A token works once.' );
 		$this->assertSame( 'turnstile_missing', $this->turnstile_check( '{"success":false}' )->inspect( $this->submission( array( 'area' => 'login' ) ) )->reason, 'Login is in the default areas.' );
 	}
 

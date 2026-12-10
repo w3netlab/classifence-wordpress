@@ -51,7 +51,9 @@ PHPCS's PHPCompatibilityWP checks this.
   bump `DB_VERSION` when the table changes (`maybe_upgrade` reruns dbDelta).
 - `src/Checks/`: the built-in checks, registered by `Plugin::default_checks()`
   in this order (cheapest first): allowlist, rate_limit, traps, country, lists,
-  content, turnstile (it calls Cloudflare, so it runs last). Integrations print
+  content, turnstile (it calls Cloudflare, so after the local ones), classifence, then
+  direct_post (holds comments that came without the trap fields, only when WordPress
+  would publish them; never refuses: cached pages and themes' own forms lack them too). Integrations print
   `Plugin::form_fields( $area )` (trap fields + Turnstile widget) in each form
   and pass `Plugin::request_tokens( $_POST )` as the Submission's tokens.
 - `src/Protection/`: `Counter` (attempts and blocks in transients, hashed
@@ -59,8 +61,11 @@ PHPCS's PHPCompatibilityWP checks this.
   own keys; secret in `classifence_turnstile_secret` or the
   `CLASSIFENCE_TURNSTILE_SECRET_KEY` constant, checked with Cloudflare before
   saving (`check_secret()`, a dummy token); `CLASSIFENCE_TURNSTILE_OFF` turns
-  it off everywhere, the way back in if login is blocked; Cloudflare unreachable lets
-  visitors through), `LoginLockout` (per address only, on `authenticate`).
+  it off everywhere, the way back in if login is blocked; Cloudflare unreachable, or
+  refusing the secret key (`misconfigured`, remembered in `PROBLEM_OPTION` for Site
+  Health, the checklist and the tab), lets visitors through; a token works once, so
+  `assets/turnstile.js` renews the widget after each AJAX answer that carried its
+  token: jQuery's `ajaxComplete`, CF7's `wpcf7submit`, `classifenceRenewTurnstile()`), `LoginLockout` (per address only, on `authenticate`).
 - `src/Country/` (W2, 0.13.0): IP2Location LITE DB1 (`IP2LOCATION-LITE-DB1.IPV6.BIN`,
   about 12 MB, with its CC BY-SA licence) in uploads/classifence. The plugin
   never contacts IP2Location (the download token is ours): `Updater` asks
@@ -124,7 +129,7 @@ PHPCS's PHPCompatibilityWP checks this.
   `cloud_areas` sanitizer). A form with its plugin's own CAPTCHA passes
   `skip => turnstile` and draws no Classifence widget (tokens verify once).
   `Custom` backs `classifence_form_fields()` / `classifence_check()` (src/functions.php).
-- `src/Checks/ClassifenceCheck.php` (id classifence, always last): one
+- `src/Checks/ClassifenceCheck.php` (id classifence, after every local check): one
   /v1/analyze per submission with only the parts on for the area
   (disposable_email [+ check_dns], spam_detection, and for routing
   ticket_classification + language_detection, with the form's profile from

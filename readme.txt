@@ -4,7 +4,7 @@ Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.17.0
+Stable tag: 0.18.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,7 +74,7 @@ This plugin can connect to two services. Each is used only for the feature you t
 This plugin connects to the Classifence API (https://api.classifence.com), run by W3NetLab Innovations, only when you have entered a Classifence API key.
 
 * When you save a key or press "Test connection" on the settings page, the plugin sends the key to the API to read your plan and this month's usage. Nothing about your visitors is sent.
-* When a visitor submits a protected form (registration, a comment or a contact form) and a check is switched on for it in Classifence → AI & email: for disposable email detection, the email address; for AI spam detection and smart routing, the message and its subject. This happens only after the site's own checks have passed, in one request per submission. The visitor's IP address is not sent for these checks.
+* When a visitor submits a protected form (registration, a comment or a contact form) and a check is switched on for it in Classifence → AI and email: for disposable email detection, the email address; for AI spam detection and smart routing, the message and its subject. This happens only after the site's own checks have passed, in one request per submission. The visitor's IP address is not sent for these checks.
 * When you press "Fetch profiles" in Classifence → AI and email, save a key, and once a day, the plugin sends the key to read the names and teams of your Classifence profiles. Nothing about your visitors is sent.
 * Nothing is sent from login or lost password forms.
 * When you choose "Report: not disposable" on an entry in the activity log, the email's domain (not the address) is sent, so Classifence can review it.
@@ -136,7 +136,7 @@ Yes, with a Classifence API key (a free one is enough: the country database come
 
 = Where do lead locations come from, and what do they cost? =
 
-For each comment, registration or contact form that the checks let through, Classifence looks up the visitor's IP address once a day (one IP lookup from your plan; the free plan has 500 a month) and the Dashboard counts only the country, region and city. Logins, allowlisted people and stopped submissions are not counted. When the month's lookups run out, visitors are counted by country only, from the country database on your site, until the 1st. Turn insights off in Classifence → General.
+For each comment, registration or contact form that the checks let through, Classifence looks up the visitor's IP address once a day (one IP lookup from your plan; the free plan has 500 a month) and the Dashboard counts only the country, region and city. Logins, allowlisted people and stopped submissions are not counted. When the month's lookups run out, visitors are counted by country only, from the country database on your site, until the 1st. Turn lead locations off in Classifence → General.
 
 = What happens if Classifence cannot be reached? =
 
@@ -172,7 +172,7 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 
 = Turnstile is on my login form. What if it ever locks me out? =
 
-Turnstile lets logins through while Cloudflare cannot be reached, and Classifence checks the secret key with Cloudflare before saving it. If a wrong site key or a changed domain still blocks the login form, add this line to wp-config.php, log in, fix the keys in Classifence → Protection → Turnstile, then remove the line:
+Turnstile lets logins through while Cloudflare cannot be reached, Classifence checks the secret key with Cloudflare before saving it, and if Cloudflare stops accepting that key later, visitors are let through and Site Health tells you. If a wrong site key or a changed domain still blocks the login form, add this line to wp-config.php, log in, fix the keys in Classifence → Protection → Turnstile, then remove the line:
 
 `define( 'CLASSIFENCE_TURNSTILE_OFF', true );`
 
@@ -185,10 +185,16 @@ Turnstile lets logins through while Cloudflare cannot be reached, and Classifenc
 5. Test a submission: what each check decides and what the visitor would be told.
 6. Country rules: accept only your own countries, or refuse some, for the forms you choose.
 7. Protection: rate limits, login lockout and hidden bot traps.
-8. AI & email: disposable email detection, AI spam detection and smart routing with a Classifence key.
+8. AI and email: disposable email detection, AI spam detection and smart routing with a Classifence key.
 9. Rules: your own block lists and allowlists, email rules and the messages visitors see.
 
 == Changelog ==
+
+= 0.18.0 =
+* Fixed: with Turnstile on, a visitor who was refused (for example for a temporary email address), corrected the form and sent it again without reloading the page was refused a second time, in Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator. The check is now renewed after each answer. Forms that send with their own code can call `classifenceRenewTurnstile( form )`.
+* Fixed: if Cloudflare stops accepting the saved Turnstile secret key (it was replaced, or the widget deleted), visitors and your own login are let through instead of refused, and Site Health, the Dashboard's checklist and the Turnstile tab say what to do. A failure on Cloudflare's side lets visitors through too.
+* Comments posted straight to WordPress without opening the page, as many bots do, wait for moderation instead of being published.
+* The setup guide reads only the fields its steps use.
 
 = 0.17.0 =
 * A new setup guide in a window, one step at a time, each saved as you go: add your free Classifence key (the first step, and the one that cannot be skipped, since the main checks need it), the forms to protect (all on, recommended), "Protect from now, or watch first?" (protect is recommended), how visitors reach your site (what your own request shows is chosen for you), Turnstile (strongly recommended; login is added once a check with your keys passes) and the critical notification emails (all on, to the admin email).

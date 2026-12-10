@@ -30,6 +30,7 @@ use Classifence\Checks\AllowlistCheck;
 use Classifence\Checks\ClassifenceCheck;
 use Classifence\Checks\ContentCheck;
 use Classifence\Checks\CountryCheck;
+use Classifence\Checks\DirectPostCheck;
 use Classifence\Checks\ListCheck;
 use Classifence\Checks\RateLimitCheck;
 use Classifence\Checks\TrapCheck;
@@ -243,6 +244,7 @@ class Plugin {
 			new ContentCheck( $this->options ),
 			new TurnstileCheck( $this->options, $this->turnstile() ),
 			new ClassifenceCheck( $this->options, $client ),
+			new DirectPostCheck( $this->options ),
 		);
 		return array_merge( $own, is_array( $checks ) ? $checks : array() );
 	}

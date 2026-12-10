@@ -150,9 +150,9 @@ class CloudTest extends TestCase {
 		);
 	}
 
-	public function test_classifence_runs_last() {
+	public function test_classifence_runs_after_every_check_on_the_site() {
 		$ids = Plugin::instance()->pipeline()->check_ids();
-		$this->assertSame( 'classifence', end( $ids ) );
+		$this->assertSame( array( 'classifence', 'direct_post' ), array_slice( $ids, -2 ), 'Only the hold for comments sent without the form comes later.' );
 	}
 
 	public function test_an_ai_spam_comment_goes_to_spam_with_one_request() {

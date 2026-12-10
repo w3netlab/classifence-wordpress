@@ -26,7 +26,7 @@ const shots = [
   { path: '/wp-admin/admin.php?page=classifence&tab=tools', caption: 'Test a submission', scroll: '#cf-test' },
   { path: '/wp-admin/admin.php?page=classifence&tab=countries', caption: 'Countries' },
   { path: '/wp-admin/admin.php?page=classifence&tab=protection', caption: 'Protection' },
-  { path: '/wp-admin/admin.php?page=classifence&tab=cloud', caption: 'AI & email' },
+  { path: '/wp-admin/admin.php?page=classifence&tab=cloud', caption: 'AI and email' },
   { path: '/wp-admin/admin.php?page=classifence&tab=rules', caption: 'Rules' },
 ];
 const width = 1280;

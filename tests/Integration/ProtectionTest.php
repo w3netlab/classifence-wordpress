@@ -71,7 +71,7 @@ class ProtectionTest extends TestCase {
 
 	public function test_the_checks_run_cheapest_first() {
 		$this->assertSame(
-			array( 'allowlist', 'rate_limit', 'traps', 'country', 'lists', 'content', 'turnstile', 'classifence' ),
+			array( 'allowlist', 'rate_limit', 'traps', 'country', 'lists', 'content', 'turnstile', 'classifence', 'direct_post' ),
 			Plugin::instance()->pipeline()->check_ids()
 		);
 	}
@@ -314,8 +314,55 @@ class ProtectionTest extends TestCase {
 		$this->assertSame( '0x4AAAAAAAsecret-fixture', end( $this->requests )['args']['body']['secret'] );
 
 		$this->answer = array( 200, '{"success":false,"error-codes":["invalid-input-secret"]}' );
-		$this->assertSame( 'turnstile_failed', $tabs->test_turnstile( 'token-fixture' ) );
+		$this->assertSame( 'turnstile_secret', $tabs->test_turnstile( 'token-fixture' ), 'A refused secret key is named.' );
 		$this->assertSame( 'turnstile_missing', $tabs->test_turnstile( '' ) );
+	}
+
+	public function test_a_secret_cloudflare_no_longer_knows_lets_visitors_through_and_tells_the_owner() {
+		$this->as_admin();
+		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAArotated-secret-fixture', false );
+		$this->settings( array( 'turnstile_site_key' => '0x4AAAAAAAsite-fixture' ) );
+		$options = Plugin::instance()->options();
+		$check   = new \Classifence\Checks\TurnstileCheck( $options, new Turnstile( $options ) );
+		$login   = new \Classifence\Pipeline\Submission(
+			array(
+				'area'   => 'login',
+				'ip'     => '203.0.113.5',
+				'tokens' => array( Turnstile::TOKEN => 'token-fixture' ),
+			)
+		);
+		$health  = new \Classifence\Admin\SiteHealth( $options );
+		$warned  = static function () use ( $options ) {
+			return false !== strpos( (string) wp_json_encode( ( new \Classifence\Admin\DashboardPage( $options ) )->checklist() ), 'Cloudflare refuses the secret key' );
+		};
+		$this->assertArrayHasKey( 'classifence_turnstile', $health->add_tests( array( 'direct' => array() ) )['direct'] );
+		$this->assertSame( 'good', $health->test_turnstile()['status'] );
+		$this->assertFalse( $warned() );
+
+		$this->answer = array( 200, '{"success":false,"error-codes":["invalid-input-secret"]}' );
+		$this->assertNull( $check->inspect( $login ), 'The owner can still log in.' );
+		$since = Turnstile::problem_since();
+		$this->assertGreaterThan( 0, $since );
+		Turnstile::record_problem( $since + 100 );
+		$this->assertSame( $since, Turnstile::problem_since(), 'Written once.' );
+		$this->assertSame( 'critical', $health->test_turnstile()['status'] );
+		$this->assertStringContainsString( 'tab=turnstile', $health->test_turnstile()['actions'] );
+		$this->assertTrue( $warned() );
+
+		// A bot without any check is still refused.
+		$bare = new \Classifence\Pipeline\Submission( array( 'area' => 'login' ) );
+		$this->assertSame( 'turnstile_missing', $check->inspect( $bare )->reason );
+
+		// The next check that passes clears it, and so does a new secret key.
+		$this->answer = array( 200, '{"success":true}' );
+		$this->assertNull( $check->inspect( $login ) );
+		$this->assertSame( 0, Turnstile::problem_since() );
+		Turnstile::record_problem( time() );
+		$this->assertSame( 'secret_saved', ( new ProtectionTabs( $options ) )->save_secret( '0x4AAAAAAAnew-secret-fixture' ) );
+		$this->assertSame( 0, Turnstile::problem_since() );
+
+		delete_option( Options::TURNSTILE_SECRET_OPTION );
+		$this->assertArrayNotHasKey( 'classifence_turnstile', $health->add_tests( array( 'direct' => array() ) )['direct'], 'Optional: not judged until it is set up.' );
 	}
 
 	public function test_form_fields_hold_the_traps_and_the_widget_where_it_is_on() {

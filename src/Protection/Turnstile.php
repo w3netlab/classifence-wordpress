@@ -62,6 +62,51 @@ class Turnstile {
 	}
 
 	/**
+	 * Where a refused secret key is remembered: the time it was first noticed.
+	 */
+	const PROBLEM_OPTION = 'classifence_turnstile_problem';
+
+	/**
+	 * Cloudflare's answers that mean the secret key is wrong, not the visitor:
+	 * it was rotated or its widget deleted after it was saved.
+	 */
+	const SECRET_ERRORS = array( 'invalid-input-secret', 'missing-input-secret' );
+
+	/**
+	 * Remember that Cloudflare refused the saved secret key, for Site Health,
+	 * the Dashboard's checklist and the Turnstile tab. Written once, so a
+	 * flood of submissions costs no database writes.
+	 *
+	 * @param int $now A Unix time.
+	 * @return void
+	 */
+	public static function record_problem( $now ) {
+		if ( 0 === self::problem_since() ) {
+			update_option( self::PROBLEM_OPTION, (int) $now );
+		}
+	}
+
+	/**
+	 * When Cloudflare was first seen refusing the saved secret key.
+	 *
+	 * @return int A Unix time, or 0 when there is no problem.
+	 */
+	public static function problem_since() {
+		return (int) get_option( self::PROBLEM_OPTION, 0 );
+	}
+
+	/**
+	 * Forget the problem: a check passed, or the secret key changed.
+	 *
+	 * @return void
+	 */
+	public static function clear_problem() {
+		if ( 0 !== self::problem_since() ) {
+			delete_option( self::PROBLEM_OPTION );
+		}
+	}
+
+	/**
 	 * Whether Cloudflare knows a secret key: a check with a dummy token is
 	 * refused either way, but names a bad secret (invalid-input-secret)
 	 * apart from a bad token.
@@ -74,7 +119,7 @@ class Turnstile {
 		if ( 'unreachable' === $result['status'] ) {
 			return 'unreachable';
 		}
-		return in_array( 'invalid-input-secret', $result['codes'], true ) || in_array( 'missing-input-secret', $result['codes'], true ) ? 'invalid' : 'valid';
+		return 'misconfigured' === $result['status'] ? 'invalid' : 'valid';
 	}
 
 	/**
@@ -152,7 +197,7 @@ class Turnstile {
 	 * @param string $token  The posted token.
 	 * @param string $ip     The visitor's address.
 	 * @param string $secret The secret key; the site's by default.
-	 * @return array{status: string, codes: string[]} status: passed, failed, missing or unreachable.
+	 * @return array{status: string, codes: string[]} status: passed, failed, missing, unreachable or misconfigured (Cloudflare refuses the secret key).
 	 */
 	public function verify( $token, $ip, $secret = '' ) {
 		$secret = '' === $secret ? $this->options->turnstile_secret() : $secret;
@@ -191,9 +236,18 @@ class Turnstile {
 				'codes'  => array(),
 			);
 		}
-		$codes = isset( $data['error-codes'] ) && is_array( $data['error-codes'] ) ? array_values( array_filter( $data['error-codes'], 'is_string' ) ) : array();
+		$codes  = isset( $data['error-codes'] ) && is_array( $data['error-codes'] ) ? array_values( array_filter( $data['error-codes'], 'is_string' ) ) : array();
+		$status = 'failed';
+		if ( ! empty( $data['success'] ) ) {
+			$status = 'passed';
+		} elseif ( array() !== array_intersect( self::SECRET_ERRORS, $codes ) ) {
+			$status = 'misconfigured';
+		} elseif ( in_array( 'internal-error', $codes, true ) ) {
+			// Cloudflare's own failure: the same as no answer.
+			$status = 'unreachable';
+		}
 		return array(
-			'status' => ! empty( $data['success'] ) ? 'passed' : 'failed',
+			'status' => $status,
 			'codes'  => $codes,
 		);
 	}
