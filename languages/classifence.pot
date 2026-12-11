@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T16:19:45+00:00\n"
-"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.1\n"
+"POT-Creation-Date: 2026-12-11T16:42:26+00:00\n"
+"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -114,12 +114,12 @@ msgid "Local protection · no key"
 msgstr ""
 
 #: src/Admin/Chrome.php:206
-#: src/Admin/SettingsPage.php:301
+#: src/Admin/SettingsPage.php:294
 msgid "Key not working"
 msgstr ""
 
 #: src/Admin/Chrome.php:211
-#: src/Admin/SettingsPage.php:305
+#: src/Admin/SettingsPage.php:298
 msgid "Connected"
 msgstr ""
 
@@ -171,7 +171,7 @@ msgstr ""
 #: src/Admin/DashboardPage.php:470
 #: src/Admin/DashboardPage.php:516
 #: src/Admin/DashboardPage.php:522
-#: src/Admin/SettingsPage.php:467
+#: src/Admin/SettingsPage.php:460
 #: src/Admin/SiteHealth.php:222
 msgid "Monitor mode"
 msgstr ""
@@ -198,7 +198,7 @@ msgstr ""
 #. translators: 1: checks used this month, 2: the monthly quota.
 #: src/Admin/Dashboard.php:106
 #: src/Admin/DashboardPage.php:889
-#: src/Admin/SettingsPage.php:395
+#: src/Admin/SettingsPage.php:388
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
@@ -319,7 +319,7 @@ msgstr[1] ""
 #: src/Admin/ProtectionTabs.php:792
 #: src/Admin/RoutingSettings.php:73
 #: src/Admin/SettingsPage.php:139
-#: src/Admin/SettingsPage.php:703
+#: src/Admin/SettingsPage.php:696
 #: src/Admin/Setup.php:887
 #: src/Admin/Tester.php:430
 #: src/Admin/ToolsTab.php:183
@@ -703,7 +703,7 @@ msgid "%1$s / %2$s"
 msgstr ""
 
 #: src/Admin/DashboardPage.php:1007
-#: src/Admin/SettingsPage.php:377
+#: src/Admin/SettingsPage.php:370
 #: src/Reports/QuotaEmail.php:155
 #: src/Reports/Summary.php:80
 msgid "AI analyses"
@@ -1045,7 +1045,7 @@ msgid "The Turnstile secret key is removed; Turnstile is off."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:102
-msgid "The secret key is set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY); change it there."
+msgid "The secret key is set in your site's configuration, so it cannot be changed here."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:103
@@ -1517,7 +1517,7 @@ msgid "Leave a message empty to use the one shown. Messages never say which rule
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:579
-msgid "Turnstile is switched off in wp-config.php (CLASSIFENCE_TURNSTILE_OFF), so no form shows it. Remove that line to turn it back on."
+msgid "Turnstile is switched off in your site's configuration, so no form shows it."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:585
@@ -1541,16 +1541,13 @@ msgid "Site key"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:594
-msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SITE_KEY)."
+#: src/Admin/ProtectionTabs.php:602
+msgid "Set in your site's configuration."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:600
 #: src/Admin/Setup.php:614
 msgid "Secret key"
-msgstr ""
-
-#: src/Admin/ProtectionTabs.php:602
-msgid "Set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY)."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:607
@@ -1571,7 +1568,7 @@ msgid "Show it on"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:618
-msgid "Login is included: Turnstile lets logins through while Cloudflare cannot be reached or refuses the secret key, and if you are ever locked out, add define( 'CLASSIFENCE_TURNSTILE_OFF', true ); to wp-config.php. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused."
+msgid "Login is included: Turnstile lets logins through while Cloudflare cannot be reached or refuses the secret key. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:620
@@ -1781,7 +1778,7 @@ msgid "The key is removed. Local protection keeps working; disposable email and 
 msgstr ""
 
 #: src/Admin/SettingsPage.php:194
-msgid "The key is set in wp-config.php (CLASSIFENCE_API_KEY); change it there."
+msgid "The key is set in your site's configuration, so it cannot be changed here."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:195
@@ -1808,7 +1805,7 @@ msgstr ""
 #. translators: %s: the masked API key.
 #: src/Admin/SettingsPage.php:232
 #, php-format
-msgid "The key is set in wp-config.php: %s"
+msgid "The key is set in your site's configuration: %s"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:239
@@ -1832,290 +1829,280 @@ msgstr ""
 msgid "Remove the key"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:269
-msgid "Keep the key out of the database"
-msgstr ""
-
-#. translators: %s: a line of PHP to add to wp-config.php.
-#: src/Admin/SettingsPage.php:271
-#, php-format
-msgid "To keep the key out of the database, add it to wp-config.php instead: %s"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:295
+#: src/Admin/SettingsPage.php:288
 msgid "No key"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:298
+#: src/Admin/SettingsPage.php:291
 msgid "Not tested yet"
 msgstr ""
 
 #. translators: %s: plan name, such as Free or Pro.
-#: src/Admin/SettingsPage.php:308
+#: src/Admin/SettingsPage.php:301
 #, php-format
 msgid "Connected · %s plan"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:322
+#: src/Admin/SettingsPage.php:315
 msgid "Not tested yet."
 msgstr ""
 
 #. translators: %s: how long ago, such as "5 minutes".
-#: src/Admin/SettingsPage.php:325
+#: src/Admin/SettingsPage.php:318
 #, php-format
 msgid "Tested %s ago."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:326
+#: src/Admin/SettingsPage.php:319
 #: src/Admin/Setup.php:752
 msgid "Connected."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:340
+#: src/Admin/SettingsPage.php:333
 msgid "A problem while checking visitors:"
 msgstr ""
 
 #. translators: %s: how long ago, such as "5 minutes".
-#: src/Admin/SettingsPage.php:345
+#: src/Admin/SettingsPage.php:338
 #, php-format
 msgid "(%s ago; visitors were let through.)"
 msgstr ""
 
 #. translators: %s: the API's request ID.
-#: src/Admin/SettingsPage.php:359
+#: src/Admin/SettingsPage.php:352
 #, php-format
 msgid "Request ID for support: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:375
+#: src/Admin/SettingsPage.php:368
 #: src/Reports/QuotaEmail.php:156
 #: src/Reports/Summary.php:80
 msgid "Disposable email checks"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:376
+#: src/Admin/SettingsPage.php:369
 #: src/Reports/QuotaEmail.php:157
 msgid "IP lookups"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:379
+#: src/Admin/SettingsPage.php:372
 msgid "This month"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:382
+#: src/Admin/SettingsPage.php:375
 msgid "Change your plan"
 msgstr ""
 
 #. translators: %s: checks used this month.
-#: src/Admin/SettingsPage.php:392
+#: src/Admin/SettingsPage.php:385
 #, php-format
 msgid "%s used, no cap"
 msgstr ""
 
 #. translators: %s: a date.
-#: src/Admin/SettingsPage.php:409
+#: src/Admin/SettingsPage.php:402
 #, php-format
 msgid "Counts start again on %s."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:425
+#: src/Admin/SettingsPage.php:418
 msgid "The key was refused. Check that it is copied whole and not revoked, in your Classifence account."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:427
+#: src/Admin/SettingsPage.php:420
 msgid "Classifence could not be reached from this site. Your site stays protected by its local rules; try again in a few minutes, and check that the server may make outgoing HTTPS requests."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:429
+#: src/Admin/SettingsPage.php:422
 msgid "Too many requests for a moment. Try again in a minute."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:431
+#: src/Admin/SettingsPage.php:424
 msgid "No API key is set."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:433
+#: src/Admin/SettingsPage.php:426
 msgid "This month's checks are used up, so disposable email and AI spam detection are paused until next month. Upgrade your plan for more checks."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:435
+#: src/Admin/SettingsPage.php:428
 msgid "A check switched on here is not in your plan (or the chosen Custom profile needs a paid Messages plan). Switch it off on the AI and email tab, or upgrade."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:437
+#: src/Admin/SettingsPage.php:430
 msgid "A Custom profile named on the AI and email tab does not exist in your Classifence account. Check its spelling."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:439
+#: src/Admin/SettingsPage.php:432
 msgid "The chosen Custom profile needs a paid Messages plan, so the Default profile was used."
 msgstr ""
 
 #. translators: 1: error code, 2: the API's message.
-#: src/Admin/SettingsPage.php:443
+#: src/Admin/SettingsPage.php:436
 #, php-format
 msgid "Classifence answered with an error (%1$s). %2$s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:472
+#: src/Admin/SettingsPage.php:465
 msgid "Log what would be stopped, but stop nothing"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:474
+#: src/Admin/SettingsPage.php:467
 msgid "Try new rules safely: for a week, see in the log what they would have blocked, then turn this off."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:478
+#: src/Admin/SettingsPage.php:471
 #: src/Admin/Setup.php:110
 msgid "How visitors reach your site"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:479
+#: src/Admin/SettingsPage.php:472
 msgid "Rate limits, login lockout, country rules, lead locations and the activity log all go by each visitor's own address. Choose how requests reach this server: if a CDN or proxy sits in front and this says \"directly\", every visitor looks like the proxy, so one spammer can get everyone paused; the wrong proxy setting lets attackers fake their address."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:482
+#: src/Admin/SettingsPage.php:475
 #: src/Admin/Setup.php:568
 msgid "Detected: your own request came through Cloudflare."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:482
+#: src/Admin/SettingsPage.php:475
 msgid "Detected: your own request came through a proxy (it carries a forwarded-address header)."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:486
+#: src/Admin/SettingsPage.php:479
 #: src/Admin/Setup.php:571
 msgid "Visitors reach this server directly"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:486
+#: src/Admin/SettingsPage.php:479
 #: src/Admin/Setup.php:571
 msgid "The usual case without a CDN or proxy in front of the site."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:487
+#: src/Admin/SettingsPage.php:480
 #: src/Admin/Setup.php:572
 msgid "Behind Cloudflare"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:487
+#: src/Admin/SettingsPage.php:480
 msgid "The visitor's address comes from Cloudflare, and only when the request really came through Cloudflare."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:488
+#: src/Admin/SettingsPage.php:481
 #: src/Admin/Setup.php:573
 msgid "Behind another proxy or load balancer"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:488
+#: src/Admin/SettingsPage.php:481
 msgid "The visitor's address comes from a header, and only when the request came from one of your proxies."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:503
+#: src/Admin/SettingsPage.php:496
 msgid "Header with the visitor's address (for another proxy)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:509
+#: src/Admin/SettingsPage.php:502
 msgid "Your proxies' addresses or networks, one per line (for another proxy)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:515
+#: src/Admin/SettingsPage.php:508
 msgid "This request came with a Cloudflare header: if the site is behind Cloudflare, choose \"Behind Cloudflare\", or every visitor will seem to share a few Cloudflare addresses."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:517
+#: src/Admin/SettingsPage.php:510
 msgid "This request came with a proxy header: if the site is behind a proxy or load balancer, set it up above."
 msgstr ""
 
 #. translators: %s: an IP address.
-#: src/Admin/SettingsPage.php:524
+#: src/Admin/SettingsPage.php:517
 #, php-format
 msgid "Your address, as Classifence sees it now: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:525
+#: src/Admin/SettingsPage.php:518
 msgid "unknown"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:532
+#: src/Admin/SettingsPage.php:525
 msgid "Keep the log for"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:539
+#: src/Admin/SettingsPage.php:532
 msgid "days"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:541
+#: src/Admin/SettingsPage.php:534
 msgid "The log holds email addresses, IP addresses and message excerpts: keep it only as long as you need it."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:544
+#: src/Admin/SettingsPage.php:537
 msgid "Keep statistics for"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:549
+#: src/Admin/SettingsPage.php:542
 msgid "months"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:551
+#: src/Admin/SettingsPage.php:544
 msgid "Daily counts for the Dashboard: how many submissions each form had and what happened to them. No email addresses, IP addresses or messages."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:554
+#: src/Admin/SettingsPage.php:547
 #: src/Admin/SiteHealth.php:242
 msgid "Lead locations"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:559
+#: src/Admin/SettingsPage.php:552
 msgid "Count where your leads come from, by country, region and city"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:561
+#: src/Admin/SettingsPage.php:554
 msgid "For each contact form, registration or comment that the checks let through, the sender's IP address is looked up once a day with Classifence (one IP lookup from your plan) and only the place is counted, for the Dashboard's \"Where your leads come from\". Needs an API key. When the month's IP lookups run out, leads are counted by country only, from the country database."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:565
+#: src/Admin/SettingsPage.php:558
 #: src/Admin/Setup.php:112
 msgid "Critical notification emails"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:566
+#: src/Admin/SettingsPage.php:559
 msgid "These are how you hear that something needs you: an attack under way, the month's Classifence checks running out, or a week that looked different. Keep them on unless someone else watches this site."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:571
+#: src/Admin/SettingsPage.php:564
 msgid "Weekly report: what was stopped, by reason, and this month's use of your plan"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:577
+#: src/Admin/SettingsPage.php:570
 msgid "Checks used up: email me when this month's Classifence checks run out, with how to get more"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:583
+#: src/Admin/SettingsPage.php:576
 msgid "Attack alert: email me when more than"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:585
+#: src/Admin/SettingsPage.php:578
 msgid "Submissions stopped in an hour"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:586
+#: src/Admin/SettingsPage.php:579
 msgid "submissions are stopped in an hour"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:590
+#: src/Admin/SettingsPage.php:583
 #: src/Admin/Setup.php:650
 msgid "Send them to"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:596
+#: src/Admin/SettingsPage.php:589
 msgid "Attack alerts come at most once every 6 hours, and an email about used-up checks at most once a month for each kind. None holds a visitor's email, address or message."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:600
+#: src/Admin/SettingsPage.php:593
 msgid "When the plugin is deleted"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:605
+#: src/Admin/SettingsPage.php:598
 msgid "Also delete its settings, API key and log"
 msgstr ""
 
@@ -2329,7 +2316,7 @@ msgid "Smart routing: each message to the right team"
 msgstr ""
 
 #: src/Admin/Setup.php:499
-msgid "Your key is set in wp-config.php. Press the button to test it."
+msgid "The key is set in your site's configuration. Press the button to test it."
 msgstr ""
 
 #: src/Admin/Setup.php:503
@@ -2401,11 +2388,11 @@ msgid "On the free plan, they use up your monthly AI checks much sooner."
 msgstr ""
 
 #: src/Admin/Setup.php:605
-msgid "Site key: set in wp-config.php."
+msgid "Site key: set in your site's configuration."
 msgstr ""
 
 #: src/Admin/Setup.php:610
-msgid "Secret key: set in wp-config.php."
+msgid "Secret key: set in your site's configuration."
 msgstr ""
 
 #: src/Admin/Setup.php:619

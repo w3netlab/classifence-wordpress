@@ -26,7 +26,7 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
    - use the one-time "change it" link on the add page, if it is offered, to set `classifence`; or
    - reply to the review email asking for the slug `classifence`, before the plugin is approved.
    If `classifence` is taken, choose the fallback before submitting (for example `classifence-anti-spam`).
-3. **The first version, 1.0.1.** (1.0.0 was tagged but never submitted.) For the record, it must:
+3. **The first version, 1.0.1.** (1.0.0 was tagged but never submitted. 1.0.1 was reviewed on 2026-12-11; 1.0.2 answers that review and is the first one to be published.) For the record, it must:
    - set `1.0.1` in `classifence.php` (the `Version:` header and `CLASSIFENCE_VERSION`), `tests/phpstan-bootstrap.php` and `readme.txt` (`Stable tag:`);
    - add `= 1.0.1 =` to the changelog and remove "This is an early development version." from the description;
    - set `Tested up to:` to the newest WordPress release;
@@ -92,11 +92,11 @@ Set-Location C:\svn\classifence; svn add --force trunk assets; svn propset svn:m
 Read the `svn status` list: only plugin files under `trunk/` and images under `assets/`, no zip, no `.wordpress-org/source`, no `vendor`. Then commit and tag:
 
 ```powershell
-svn commit -m "Classifence 1.0.1" --username YOUR_WPORG_USERNAME
+svn commit -m "Classifence 1.0.2" --username YOUR_WPORG_USERNAME
 ```
 
 ```powershell
-svn copy trunk tags/1.0.1; svn commit -m "Tag 1.0.1" --username YOUR_WPORG_USERNAME
+svn copy trunk tags/1.0.2; svn commit -m "Tag 1.0.2" --username YOUR_WPORG_USERNAME
 ```
 
 The main plugin file must be directly in `trunk/` (`trunk/classifence.php`), never in a subfolder. The page and its images can take minutes, sometimes hours, to update.

@@ -245,22 +245,6 @@ body.classifence-screen #wpbody-content {
 	font-size: 12.5px;
 }
 
-.cf-key-tip {
-	margin: 14px 0 4px;
-	color: var(--cf-muted);
-	font-size: 12.5px;
-}
-
-.cf-key-tip summary {
-	cursor: pointer;
-	color: var(--cf-accent-ink);
-	font-weight: 600;
-}
-
-.cf-key-tip p {
-	margin: 6px 0 0;
-}
-
 .cf-usage-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

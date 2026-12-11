@@ -203,7 +203,7 @@ class UpgradeTest extends TestCase {
 		$html = $this->settings_tab( 'connection' );
 		$this->assertStringContainsString( '<span class="cf-badge cf-badge-muted">No key</span>', $html );
 		$this->assertStringContainsString( 'Save and test', $html );
-		$this->assertStringContainsString( 'Keep the key out of the database', $html );
+		$this->assertStringNotContainsString( 'wp-config', $html, 'File edits are explained on classifence.com only.' );
 		$this->assertStringNotContainsString( 'This month', $html, 'No usage without a key.' );
 
 		$this->on_plan( 'free', 85 );

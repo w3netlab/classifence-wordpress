@@ -1,5 +1,5 @@
 // Takes the WordPress.org screenshots (.wordpress-org/screenshot-N.png) from
-// the local wp-env site with headless Microsoft Edge (or Chrome), driven over
+// the local wp-env site with headless Chrome (or Microsoft Edge), driven over
 // the DevTools protocol. Node 22+ (built-in WebSocket), no packages.
 //
 //   node scripts/screenshots.mjs        all of them
@@ -51,10 +51,11 @@ function wp(...args) {
   }).trim();
 }
 
+// Chrome first: headless Edge 158 starts itself again and drops the connection.
 const browser = [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome', '/usr/bin/chromium',
 ].find((p) => existsSync(p));
 if (!browser) throw new Error('Neither Edge nor Chrome was found.');

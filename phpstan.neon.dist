@@ -12,3 +12,10 @@ parameters:
     bootstrapFiles:
         - tests/phpstan-bootstrap.php
     treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # PclZip reads its options with func_get_args(), which the WordPress
+        # stubs (no method bodies) cannot show. WordPress calls it the same way.
+        -
+            identifier: arguments.count
+            message: '#^Method PclZip\:\:extract\(\) invoked with 3 parameters, 0 required\.$#'
+            path: src/Country/Updater.php

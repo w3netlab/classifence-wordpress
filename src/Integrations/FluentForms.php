@@ -126,15 +126,20 @@ class FluentForms extends Integration {
 	 * Smart routing: a notification goes to the team's address; one sent to
 	 * the visitor is left alone.
 	 *
-	 * @param mixed $addresses    The recipients (a list).
+	 * @param mixed $addresses    The recipients: one comma-separated text from Fluent Forms
+	 *                            itself, or a list when another plugin made it one.
 	 * @param mixed $notification The notification's settings.
 	 * @return mixed
 	 */
 	public function route_to( $addresses, $notification = array() ) {
-		if ( ! is_array( $addresses ) || self::to_a_field( $notification ) ) {
+		if ( self::to_visitor( $notification ) ) {
 			return $addresses;
 		}
-		return ( new Router( $this->options ) )->route( $addresses );
+		$router = new Router( $this->options );
+		if ( is_string( $addresses ) ) {
+			return $router->route_string( $addresses );
+		}
+		return is_array( $addresses ) ? $router->route( $addresses ) : $addresses;
 	}
 
 	/**
@@ -145,20 +150,27 @@ class FluentForms extends Integration {
 	 * @return mixed
 	 */
 	public function tag_subject( $subject, $notification = array() ) {
-		if ( ! is_string( $subject ) || self::to_a_field( $notification ) ) {
+		if ( ! is_string( $subject ) || self::to_visitor( $notification ) ) {
 			return $subject;
 		}
 		return ( new Router( $this->options ) )->tag( $subject );
 	}
 
 	/**
-	 * Whether a notification is sent to an address typed into the form (the visitor).
+	 * Whether a notification goes to the visitor: to a field of the form, or
+	 * to an address that is the visitor's ({inputs.email}, which Fluent Forms
+	 * has replaced by then).
 	 *
 	 * @param mixed $notification The notification's settings.
 	 * @return bool
 	 */
-	private static function to_a_field( $notification ) {
-		return is_array( $notification ) && isset( $notification['sendTo']['type'] ) && 'field' === $notification['sendTo']['type'];
+	private static function to_visitor( $notification ) {
+		$to   = is_array( $notification ) && isset( $notification['sendTo'] ) && is_array( $notification['sendTo'] ) ? $notification['sendTo'] : array();
+		$type = isset( $to['type'] ) ? $to['type'] : '';
+		if ( 'field' === $type ) {
+			return true;
+		}
+		return 'email' === $type && isset( $to['email'] ) && is_string( $to['email'] ) && Router::is_to_visitor( explode( ',', $to['email'] ) );
 	}
 
 	/**

@@ -99,7 +99,7 @@ class ProtectionTabs {
 				'secret_wrong'      => array( 'error', __( 'Cloudflare does not know that secret key, so it was not saved. Copy it again from the widget in Cloudflare.', 'classifence' ) ),
 				'secret_invalid'    => array( 'error', __( 'That does not look like a Turnstile secret key. Copy it again from Cloudflare.', 'classifence' ) ),
 				'secret_removed'    => array( 'success', __( 'The Turnstile secret key is removed; Turnstile is off.', 'classifence' ) ),
-				'secret_locked'     => array( 'error', __( 'The secret key is set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY); change it there.', 'classifence' ) ),
+				'secret_locked'     => array( 'error', __( 'The secret key is set in your site\'s configuration, so it cannot be changed here.', 'classifence' ) ),
 				'turnstile_passed'  => array( 'success', __( 'Turnstile works: Cloudflare accepted the check with these keys.', 'classifence' ) ),
 				'turnstile_failed'  => array( 'error', __( 'Cloudflare refused the check. Make sure the site key and the secret key belong to the same widget, and that this site\'s domain is in the widget\'s hostnames.', 'classifence' ) ),
 				'turnstile_secret'  => array( 'error', self::secret_refused_text() ),
@@ -576,7 +576,7 @@ class ProtectionTabs {
 	public function render_turnstile() {
 		$turnstile = new Turnstile( $this->options );
 		if ( Turnstile::switched_off() ) {
-			echo '<div class="cf-alert"><p>' . esc_html__( 'Turnstile is switched off in wp-config.php (CLASSIFENCE_TURNSTILE_OFF), so no form shows it. Remove that line to turn it back on.', 'classifence' ) . '</p></div>';
+			echo '<div class="cf-alert"><p>' . esc_html__( 'Turnstile is switched off in your site\'s configuration, so no form shows it.', 'classifence' ) . '</p></div>';
 		} elseif ( $turnstile->configured() && Turnstile::problem_since() > 0 ) {
 			echo '<div class="cf-alert"><p>' . esc_html( self::secret_refused_text() ) . '</p></div>';
 		}
@@ -591,7 +591,7 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'Site key', 'classifence' ) );
 		if ( defined( 'CLASSIFENCE_TURNSTILE_SITE_KEY' ) ) {
-			echo '<p>' . esc_html__( 'Set in wp-config.php (CLASSIFENCE_TURNSTILE_SITE_KEY).', 'classifence' ) . '</p>';
+			echo '<p>' . esc_html__( 'Set in your site\'s configuration.', 'classifence' ) . '</p>';
 		} else {
 			printf( '<input type="text" class="regular-text code" name="%1$s[turnstile_site_key]" value="%2$s" autocomplete="off" spellcheck="false" placeholder="0x…">', esc_attr( Options::OPTION ), esc_attr( (string) $this->options->get( 'turnstile_site_key' ) ) );
 		}
@@ -599,7 +599,7 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'Secret key', 'classifence' ) );
 		if ( defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' ) ) {
-			echo '<p>' . esc_html__( 'Set in wp-config.php (CLASSIFENCE_TURNSTILE_SECRET_KEY).', 'classifence' ) . '</p>';
+			echo '<p>' . esc_html__( 'Set in your site\'s configuration.', 'classifence' ) . '</p>';
 		} else {
 			$saved = '' !== $this->options->turnstile_secret();
 			printf(
@@ -615,7 +615,7 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'Show it on', 'classifence' ) );
 		$this->areas( 'turnstile_areas' );
-		$this->description( __( 'Login is included: Turnstile lets logins through while Cloudflare cannot be reached or refuses the secret key, and if you are ever locked out, add define( \'CLASSIFENCE_TURNSTILE_OFF\', true ); to wp-config.php. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused.', 'classifence' ) );
+		$this->description( __( 'Login is included: Turnstile lets logins through while Cloudflare cannot be reached or refuses the secret key. Using a page cache? Clear it after changing where Turnstile shows: a cached page without the widget would have every visitor refused.', 'classifence' ) );
 		$this->row_end();
 		$this->row_start( __( 'Look', 'classifence' ) );
 		echo '<p>';

@@ -191,7 +191,7 @@ class SettingsPage {
 			'key_saved'   => array( 'success', __( 'The key is saved. The result of the connection test is below.', 'classifence' ) ),
 			'key_invalid' => array( 'error', __( 'That does not look like an API key. Copy it again from your Classifence account.', 'classifence' ) ),
 			'key_removed' => array( 'success', __( 'The key is removed. Local protection keeps working; disposable email and AI spam detection are off.', 'classifence' ) ),
-			'key_locked'  => array( 'error', __( 'The key is set in wp-config.php (CLASSIFENCE_API_KEY); change it there.', 'classifence' ) ),
+			'key_locked'  => array( 'error', __( 'The key is set in your site\'s configuration, so it cannot be changed here.', 'classifence' ) ),
 			'tested'      => array( 'info', __( 'Connection tested. The result is below.', 'classifence' ) ),
 		);
 		/**
@@ -229,7 +229,7 @@ class SettingsPage {
 		if ( 'constant' === $source ) {
 			echo '<p class="cf-key-constant">' . sprintf(
 				/* translators: %s: the masked API key. */
-				esc_html__( 'The key is set in wp-config.php: %s', 'classifence' ),
+				esc_html__( 'The key is set in your site\'s configuration: %s', 'classifence' ),
 				'<code>' . esc_html( Options::mask_key( $key ) ) . '</code>'
 			) . '</p>';
 		} else {
@@ -265,13 +265,6 @@ class SettingsPage {
 			$this->render_problems( $status );
 		}
 
-		if ( 'settings' === $source || 'none' === $source ) {
-			echo '<details class="cf-key-tip"><summary>' . esc_html__( 'Keep the key out of the database', 'classifence' ) . '</summary><p>' . sprintf(
-				/* translators: %s: a line of PHP to add to wp-config.php. */
-				esc_html__( 'To keep the key out of the database, add it to wp-config.php instead: %s', 'classifence' ),
-				'<code>define( \'CLASSIFENCE_API_KEY\', \'clf_live_…\' );</code>'
-			) . '</p></details>';
-		}
 		echo '</div>';
 
 		if ( ! empty( $status['ok'] ) ) {

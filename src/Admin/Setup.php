@@ -496,7 +496,7 @@ class Setup {
 		$source = $this->options->api_key_source();
 		$status = Connection::status();
 		if ( 'constant' === $source ) {
-			echo '<p class="cf-wizard-ok">' . esc_html__( 'Your key is set in wp-config.php. Press the button to test it.', 'classifence' ) . '</p>';
+			echo '<p class="cf-wizard-ok">' . esc_html__( 'The key is set in your site\'s configuration. Press the button to test it.', 'classifence' ) . '</p>';
 			return;
 		}
 		if ( 'settings' === $source && ! empty( $status['ok'] ) ) {
@@ -602,12 +602,12 @@ class Setup {
 		$secret_locked = defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' );
 		echo '<div class="cf-wizard-pair">';
 		if ( $site_locked ) {
-			echo '<p>' . esc_html__( 'Site key: set in wp-config.php.', 'classifence' ) . '</p>';
+			echo '<p>' . esc_html__( 'Site key: set in your site\'s configuration.', 'classifence' ) . '</p>';
 		} else {
 			printf( '<label class="cf-wizard-label">%1$s<input type="text" class="regular-text code" name="turnstile_site_key" value="%2$s" autocomplete="off" spellcheck="false" placeholder="0x…"></label>', esc_html__( 'Site key', 'classifence' ), esc_attr( (string) $this->options->get( 'turnstile_site_key' ) ) );
 		}
 		if ( $secret_locked ) {
-			echo '<p>' . esc_html__( 'Secret key: set in wp-config.php.', 'classifence' ) . '</p>';
+			echo '<p>' . esc_html__( 'Secret key: set in your site\'s configuration.', 'classifence' ) . '</p>';
 		} else {
 			printf(
 				'<label class="cf-wizard-label">%1$s<input type="password" class="regular-text code" name="turnstile_secret" autocomplete="off" spellcheck="false" placeholder="%2$s"></label>',
