@@ -4,7 +4,7 @@ Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,7 +118,7 @@ No. Local protection works without one. A free account adds country rules, dispo
 
 = Where do I put the API key? =
 
-In Classifence → Connection, or in wp-config.php: `define( 'CLASSIFENCE_API_KEY', 'your key' );`, which keeps it out of the database.
+In Classifence → Connection. Paste the key and press "Save and test"; the page then shows whether it works.
 
 = How do I protect another form? =
 
@@ -182,9 +182,7 @@ After turning Turnstile on or off for a form, clear your page cache, so no cache
 
 = Turnstile is on my login form. What if it ever locks me out? =
 
-Turnstile lets logins through while Cloudflare cannot be reached, Classifence checks the secret key with Cloudflare before saving it, and if Cloudflare stops accepting that key later, visitors are let through and Site Health tells you. If a wrong site key or a changed domain still blocks the login form, add this line to wp-config.php, log in, fix the keys in Classifence → Protection → Turnstile, then remove the line:
-
-`define( 'CLASSIFENCE_TURNSTILE_OFF', true );`
+Turnstile lets logins through while Cloudflare cannot be reached, Classifence checks the secret key with Cloudflare before saving it, and if Cloudflare stops accepting that key later, visitors are let through and Site Health tells you. If a wrong site key or a changed domain still blocks the login form, https://classifence.com/wordpress explains how to get back in.
 
 == Screenshots ==
 
@@ -202,5 +200,5 @@ Turnstile lets logins through while Cloudflare cannot be reached, Classifence ch
 
 == Changelog ==
 
-= 1.0.1 =
+= 1.0.2 =
 * First release on WordPress.org.

@@ -566,6 +566,66 @@ class RoutingTest extends TestCase {
 		$this->assertSame( $copy, $elementor->route_mail( $copy ), 'The copy to the visitor is left alone.' );
 	}
 
+	public function test_fluent_forms_notifications_are_routed() {
+		$this->settings(
+			array(
+				'routing_enabled'   => true,
+				'subject_tags'      => true,
+				'routing_addresses' => array(
+					'default' => array(
+						'billing' => 'billing@example.com',
+						'_urgent' => 'urgent@example.com',
+					),
+				),
+			)
+		);
+		$fluent = new \Classifence\Integrations\FluentForms( Plugin::instance() );
+		$fluent->register();
+		$this->assertSame( 20, has_filter( 'fluentform/email_to', array( $fluent, 'route_to' ) ) );
+		$this->assertSame( 20, has_filter( 'fluentform/email_subject', array( $fluent, 'tag_subject' ) ) );
+		$admin = array(
+			'sendTo' => array(
+				'type'  => 'email',
+				'email' => 'owner@example.com',
+			),
+		);
+		// As Fluent Forms 6.2 calls it: the recipients are one comma-separated text.
+		$this->assertSame( 'owner@example.com', $fluent->route_to( 'owner@example.com', $admin ), 'Nothing analysed: unchanged.' );
+
+		Router::remember( 'billing', true, 'en', 'asha@example.org' );
+		$this->assertSame( 'owner@example.com, billing@example.com, urgent@example.com', $fluent->route_to( 'owner@example.com', $admin ) );
+		$this->assertSame( 'owner@example.com, desk@example.com, billing@example.com, urgent@example.com', $fluent->route_to( 'owner@example.com,desk@example.com', $admin ) );
+		$this->assertSame( array( 'owner@example.com', 'billing@example.com', 'urgent@example.com' ), $fluent->route_to( array( 'owner@example.com' ), $admin ), 'Another plugin made it a list: it stays one.' );
+		$this->assertSame( '[Billing · Urgent · EN] New entry', $fluent->tag_subject( 'New entry', $admin ) );
+
+		Router::remember( 'billing', false, 'en', 'asha@example.org' );
+		$this->assertSame( 'owner@example.com, billing@example.com', $fluent->route_to( 'owner@example.com', $admin ), 'Not urgent.' );
+
+		$copy = array(
+			'sendTo' => array(
+				'type'  => 'field',
+				'field' => 'email',
+			),
+		);
+		$this->assertSame( 'asha@example.org', $fluent->route_to( 'asha@example.org', $copy ), 'The copy to the visitor is left alone.' );
+		$this->assertSame( 'Thanks', $fluent->tag_subject( 'Thanks', $copy ) );
+
+		// A copy sent to {inputs.email}: by now Fluent Forms has put the visitor's address there.
+		$typed = array(
+			'sendTo' => array(
+				'type'  => 'email',
+				'email' => 'Asha@example.org',
+			),
+		);
+		$this->assertSame( 'Asha@example.org', $fluent->route_to( 'Asha@example.org', $typed ) );
+		$this->assertSame( 'Thanks', $fluent->tag_subject( 'Thanks', $typed ), 'The visitor never sees the tags.' );
+
+		// Recipients chosen by conditions: an address left in the unused email box says nothing.
+		$typed['sendTo']['type'] = 'routing';
+		$this->assertSame( 'owner@example.com, billing@example.com', $fluent->route_to( 'owner@example.com', $typed ) );
+		$this->assertSame( '[Billing · EN] New entry', $fluent->tag_subject( 'New entry', $typed ) );
+	}
+
 	public function test_a_test_submission_shows_the_profile_used() {
 		Profiles::fetch( new \Classifence\Api\Client( 'clf_live_fixture_key' ) );
 		$this->settings(

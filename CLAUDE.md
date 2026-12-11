@@ -75,7 +75,8 @@ PHPCS's PHPCompatibilityWP checks this.
   front of the API drops If-None-Match and turns a HEAD into a full GET that
   counts against the 3-a-day download limit (it used up 0.13.0's first live
   download, 2026-12-08). It checks the hash against the download's ETag,
-  unzips (ZipArchive, else WordPress's `unzip_file`), stages in `.new`,
+  unzips (ZipArchive, else WordPress's PclZip; only the `KEPT` files, into
+  memory: the WordPress.org review refused `unzip_file`), stages in `.new`,
   checks known answers, then swaps the files in. Fetched when a key is saved,
   on activation/upgrade (which also deletes 0.12's DB-IP files,
   `remove_legacy()`) and by the daily job; nothing without a key, so country

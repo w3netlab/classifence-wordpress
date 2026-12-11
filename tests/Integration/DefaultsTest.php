@@ -147,7 +147,8 @@ class DefaultsTest extends TestCase {
 		$form = substr( $form, 0, (int) strpos( $form, '</form>' ) );
 		$this->assertStringContainsString( '[turnstile_site_key]', $form );
 		$this->assertStringContainsString( 'name="classifence_turnstile_secret"', $form, 'Both keys are in the one form.' );
-		$this->assertStringContainsString( 'CLASSIFENCE_TURNSTILE_OFF', $html, 'The way back in is explained.' );
+		$this->assertStringContainsString( 'Login is included', $html );
+		$this->assertStringNotContainsString( 'wp-config', $html, 'File edits are explained on classifence.com only.' );
 		$this->assertFalse( Turnstile::switched_off() );
 
 		$tabs = new ProtectionTabs( Plugin::instance()->options() );

@@ -219,26 +219,41 @@ class Updater {
 			$archive->close();
 			return $out;
 		}
-		// Hosts without the zip extension: WordPress's own unzip_file (PclZip),
-		// into a temporary folder.
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		global $wp_filesystem;
-		if ( ! WP_Filesystem() || ! $wp_filesystem instanceof \WP_Filesystem_Base ) {
+		return self::unzip_without_extension( $zip );
+	}
+
+	/**
+	 * The same for hosts without PHP's zip extension, with the zip library that
+	 * comes with WordPress. Only the files in KEPT are read, into memory: nothing
+	 * from the zip is written to disk here, whatever else it holds.
+	 *
+	 * @param string $zip The zip's path.
+	 * @return array<string, string>
+	 */
+	public static function unzip_without_extension( $zip ) {
+		$out = array();
+		// Without zlib, PclZip would end the whole request.
+		if ( ! function_exists( 'gzopen' ) ) {
 			return $out;
 		}
-		$tmp = trailingslashit( get_temp_dir() ) . 'classifence-db1-' . wp_generate_password( 12, false );
-		if ( true === unzip_file( $zip, $tmp ) ) {
-			foreach ( self::KEPT as $name ) {
-				$path = $tmp . '/' . $name;
-				if ( is_readable( $path ) && filesize( $path ) <= self::MAX_FILE_BYTES ) {
-					$data = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file we just unzipped.
-					if ( is_string( $data ) ) {
-						$out[ $name ] = $data;
-					}
-				}
+		require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
+		$archive = new \PclZip( $zip );
+		$entries = $archive->listContent();
+		$names   = array();
+		foreach ( is_array( $entries ) ? $entries : array() as $entry ) {
+			if ( in_array( $entry['stored_filename'], self::KEPT, true ) && $entry['size'] <= self::MAX_FILE_BYTES ) {
+				$names[] = $entry['stored_filename'];
 			}
 		}
-		$wp_filesystem->delete( $tmp, true );
+		if ( array() === $names ) {
+			return $out;
+		}
+		$files = $archive->extract( PCLZIP_OPT_BY_NAME, $names, PCLZIP_OPT_EXTRACT_AS_STRING );
+		foreach ( is_array( $files ) ? $files : array() as $file ) {
+			if ( 'ok' === $file['status'] && in_array( $file['stored_filename'], $names, true ) && is_string( $file['content'] ) ) {
+				$out[ $file['stored_filename'] ] = $file['content'];
+			}
+		}
 		return $out;
 	}
 

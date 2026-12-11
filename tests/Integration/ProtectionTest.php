@@ -432,6 +432,32 @@ class ProtectionTest extends TestCase {
 		$this->assertFalse( ( new CountryDb( CountryDb::default_dir() ) )->available() );
 	}
 
+	public function test_without_the_zip_extension_only_the_expected_files_are_read() {
+		$path = wp_tempnam( 'db1-test.zip' );
+		file_put_contents( $path, Db1Bin::zip() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$expected = Updater::unzip( $path );
+		$this->assertCount( 3, $expected );
+
+		$zip = new \ZipArchive();
+		$zip->open( $path );
+		foreach ( array( 'evil.php', 'sub/evil.php', '../evil.php', 'sub/README_LITE.TXT' ) as $name ) {
+			$zip->addFromString( $name, '<?php echo 1;' );
+		}
+		$zip->close();
+
+		$dirs   = array( get_temp_dir(), dirname( rtrim( get_temp_dir(), '/' ) ), getcwd(), wp_upload_dir()['basedir'] );
+		$before = array_map( 'scandir', $dirs );
+		$files  = Updater::unzip_without_extension( $path );
+		$this->assertSame( $before, array_map( 'scandir', $dirs ), 'Nothing is written to disk.' );
+		ksort( $files );
+		ksort( $expected );
+		$this->assertSame( $expected, $files );
+
+		file_put_contents( $path, 'not a zip' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$this->assertSame( array(), Updater::unzip_without_extension( $path ) );
+		wp_delete_file( $path );
+	}
+
 	public function test_the_db_ip_files_of_0_12_are_removed_on_upgrade() {
 		$dir = CountryDb::default_dir();
 		wp_mkdir_p( $dir );
