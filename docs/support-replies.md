@@ -1,8 +1,8 @@
 # WordPress.org support forum: standard replies
 
 The plugin's forum is `https://wordpress.org/support/plugin/classifence/` (once the
-slug is confirmed). It is answered from the plugin owner's account,
-admin@w3netlab.com, which shows the "Plugin Author" badge. Subscribe to the forum
+slug is confirmed). It is answered from the plugin owner's WordPress.org
+account, which shows the "Plugin Author" badge. Subscribe to the forum
 from that account on the day the plugin is approved, so each new thread arrives
 by email.
 
