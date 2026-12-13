@@ -46,15 +46,17 @@ class Log {
 	}
 
 	/**
-	 * Create or update the table.
+	 * Create or update the table. Its version is remembered only when the
+	 * table is really there; otherwise the next page load tries again.
 	 *
-	 * @return void
+	 * @return bool Whether the table is ready.
 	 */
 	public static function install() {
 		global $wpdb;
 		$table   = self::table();
 		$charset = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$suppress = $wpdb->suppress_errors( true );
 		dbDelta(
 			"CREATE TABLE {$table} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -77,7 +79,14 @@ class Log {
 				KEY reason (reason)
 			) {$charset};"
 		);
+		$wpdb->suppress_errors( $suppress );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, read on install.
+		$primary = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i WHERE Key_name = %s', $table, 'PRIMARY' ) );
+		if ( ! is_array( $primary ) || array() === $primary ) {
+			return false;
+		}
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+		return true;
 	}
 
 	/**

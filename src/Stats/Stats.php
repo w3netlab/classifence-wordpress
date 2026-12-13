@@ -36,7 +36,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Stats {
 
-	const DB_VERSION        = '2';
+	const DB_VERSION        = '3';
 	const DB_VERSION_OPTION = 'classifence_stats_db_version';
 
 	/**
@@ -89,7 +89,13 @@ class Stats {
 	/**
 	 * Create or update both tables.
 	 *
-	 * @return void
+	 * A row is found by `entry_key`, the MD5 of the columns that make it
+	 * (`key()`), not by an index over those columns: in utf8mb4 such an index
+	 * would pass 767 bytes, the limit of older MySQL and MariaDB set-ups. Every
+	 * index here stays under 200 bytes. The database version is remembered only
+	 * when both tables are really there; otherwise the next page load tries again.
+	 *
+	 * @return bool Whether both tables are ready.
 	 */
 	public static function install() {
 		global $wpdb;
@@ -97,9 +103,12 @@ class Stats {
 		$dims    = self::dims_table();
 		$charset = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$suppress = $wpdb->suppress_errors( true );
+		self::migrate();
 		dbDelta(
 			"CREATE TABLE {$table} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				entry_key char(32) NOT NULL DEFAULT '',
 				day date NOT NULL,
 				area varchar(32) NOT NULL DEFAULT '',
 				integration varchar(32) NOT NULL DEFAULT '',
@@ -108,26 +117,103 @@ class Stats {
 				reason varchar(48) NOT NULL DEFAULT '',
 				hits int(10) unsigned NOT NULL DEFAULT 0,
 				PRIMARY KEY  (id),
-				UNIQUE KEY entry (day,area,integration,form_id,outcome,reason),
+				UNIQUE KEY entry_key (entry_key),
+				KEY day (day),
 				KEY outcome_day (outcome,day)
 			) {$charset};"
 		);
 		dbDelta(
 			"CREATE TABLE {$dims} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				entry_key char(32) NOT NULL DEFAULT '',
 				day date NOT NULL,
 				dimension varchar(16) NOT NULL DEFAULT '',
 				value varchar(191) NOT NULL DEFAULT '',
 				hits int(10) unsigned NOT NULL DEFAULT 0,
 				PRIMARY KEY  (id),
-				UNIQUE KEY entry (day,dimension,value),
+				UNIQUE KEY entry_key (entry_key),
+				KEY day (day),
 				KEY dimension_day (dimension,day)
 			) {$charset};"
 		);
+		$wpdb->suppress_errors( $suppress );
+		if ( ! self::has_index( $table, 'entry_key' ) || ! self::has_index( $dims, 'entry_key' ) ) {
+			return false;
+		}
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
 		if ( false === get_option( self::SINCE_OPTION ) ) {
 			add_option( self::SINCE_OPTION, self::today(), '', false );
 		}
+		return true;
+	}
+
+	/**
+	 * Bring tables made before version 3 to the `entry_key` layout: add the
+	 * column, fill it for the rows already there (the same MD5 `key()` makes),
+	 * and swap the old wide index for the new one. Rows stay as they are.
+	 *
+	 * @return void
+	 */
+	private static function migrate() {
+		global $wpdb;
+		$table = self::table();
+		$dims  = self::dims_table();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables, once, on upgrade.
+		if ( self::has_index( $table, 'entry' ) ) {
+			if ( ! self::has_column( $table, 'entry_key' ) ) {
+				$wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD COLUMN entry_key char(32) NOT NULL DEFAULT '' AFTER id", $table ) );
+			}
+			$wpdb->query( $wpdb->prepare( 'UPDATE %i SET entry_key = MD5(CONCAT_WS(CHAR(31), day, area, integration, form_id, outcome, reason))', $table ) );
+			// One statement: if it fails, the old index still keeps rows unique.
+			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX entry, ADD UNIQUE KEY entry_key (entry_key)', $table ) );
+		}
+		if ( self::has_index( $dims, 'entry' ) ) {
+			if ( ! self::has_column( $dims, 'entry_key' ) ) {
+				$wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD COLUMN entry_key char(32) NOT NULL DEFAULT '' AFTER id", $dims ) );
+			}
+			$wpdb->query( $wpdb->prepare( 'UPDATE %i SET entry_key = MD5(CONCAT_WS(CHAR(31), day, dimension, value))', $dims ) );
+			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX entry, ADD UNIQUE KEY entry_key (entry_key)', $dims ) );
+		}
+		// phpcs:enable
+	}
+
+	/**
+	 * Whether a table has an index (false when the table is missing).
+	 *
+	 * @param string $table The table.
+	 * @param string $index The index's name.
+	 * @return bool
+	 */
+	private static function has_index( $table, $index ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, read on install.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i WHERE Key_name = %s', $table, $index ) );
+		return is_array( $rows ) && array() !== $rows;
+	}
+
+	/**
+	 * Whether a table has a column (false when the table is missing).
+	 *
+	 * @param string $table  The table.
+	 * @param string $column The column.
+	 * @return bool
+	 */
+	private static function has_column( $table, $column ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, read on install.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table, $column ) );
+		return is_array( $rows ) && array() !== $rows;
+	}
+
+	/**
+	 * The `entry_key` of a row: the MD5 of the columns that make it, joined by
+	 * the unit separator (the same as MD5(CONCAT_WS(CHAR(31), ...)) in SQL).
+	 *
+	 * @param array<int, string> $parts The columns, in table order.
+	 * @return string
+	 */
+	public static function key( array $parts ) {
+		return md5( implode( "\x1f", $parts ) );
 	}
 
 	/**
@@ -234,8 +320,9 @@ class Stats {
 		}
 		global $wpdb;
 		$suppress = $wpdb->suppress_errors( true );
+		$day      = self::today( $time );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table; one row per day and value.
-		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (day, dimension, value, hits) VALUES (%s, %s, %s, 1) ON DUPLICATE KEY UPDATE hits = hits + 1', self::dims_table(), self::today( $time ), $dimension, $value ) );
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (entry_key, day, dimension, value, hits) VALUES (%s, %s, %s, %s, 1) ON DUPLICATE KEY UPDATE hits = hits + 1', self::dims_table(), self::key( array( $day, $dimension, $value ) ), $day, $dimension, $value ) );
 		$wpdb->suppress_errors( $suppress );
 	}
 
@@ -265,7 +352,7 @@ class Stats {
 		global $wpdb;
 		$suppress = $wpdb->suppress_errors( true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table; one row per day, form, outcome and reason.
-		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (day, area, integration, form_id, outcome, reason, hits) VALUES (%s, %s, %s, %s, %s, %s, 1) ON DUPLICATE KEY UPDATE hits = hits + 1', self::table(), $day, $area, $integration, $form_id, $outcome, $reason ) );
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (entry_key, day, area, integration, form_id, outcome, reason, hits) VALUES (%s, %s, %s, %s, %s, %s, %s, 1) ON DUPLICATE KEY UPDATE hits = hits + 1', self::table(), self::key( array( $day, $area, $integration, $form_id, $outcome, $reason ) ), $day, $area, $integration, $form_id, $outcome, $reason ) );
 		$wpdb->suppress_errors( $suppress );
 	}
 
@@ -359,7 +446,7 @@ class Stats {
 	public static function by_reason( $from, $to ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT reason, SUM(hits) AS n FROM %i WHERE day BETWEEN %s AND %s AND outcome <> %s GROUP BY reason ORDER BY n DESC', self::table(), $from, $to, self::ALLOWED ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT reason, SUM(hits) AS n FROM %i WHERE day BETWEEN %s AND %s AND outcome <> %s GROUP BY reason ORDER BY n DESC, reason', self::table(), $from, $to, self::ALLOWED ), ARRAY_A );
 		$out  = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$out[ (string) $row['reason'] ] = (int) $row['n'];
@@ -377,7 +464,7 @@ class Stats {
 	public static function by_form( $from, $to ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT area, integration, form_id, SUM(hits) AS checked, SUM(CASE WHEN outcome IN (%s, %s, %s) THEN hits ELSE 0 END) AS stopped FROM %i WHERE day BETWEEN %s AND %s GROUP BY area, integration, form_id ORDER BY checked DESC', self::BLOCKED, self::SPAM, self::HELD, self::table(), $from, $to ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT area, integration, form_id, SUM(hits) AS checked, SUM(CASE WHEN outcome IN (%s, %s, %s) THEN hits ELSE 0 END) AS stopped FROM %i WHERE day BETWEEN %s AND %s GROUP BY area, integration, form_id ORDER BY checked DESC, area, integration, form_id', self::BLOCKED, self::SPAM, self::HELD, self::table(), $from, $to ), ARRAY_A );
 		$out  = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$out[] = array(
@@ -403,7 +490,7 @@ class Stats {
 	public static function top( $dimension, $from, $to, $limit = 10 ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT value, SUM(hits) AS n FROM %i WHERE dimension = %s AND day BETWEEN %s AND %s GROUP BY value ORDER BY n DESC LIMIT %d', self::dims_table(), (string) $dimension, $from, $to, max( 1, (int) $limit ) ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT value, SUM(hits) AS n FROM %i WHERE dimension = %s AND day BETWEEN %s AND %s GROUP BY value ORDER BY n DESC, value LIMIT %d', self::dims_table(), (string) $dimension, $from, $to, max( 1, (int) $limit ) ), ARRAY_A );
 		$out  = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$out[ (string) $row['value'] ] = (int) $row['n'];
