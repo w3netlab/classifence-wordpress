@@ -68,6 +68,12 @@ class Plugin {
 	const CRON_DAILY = 'classifence_daily';
 
 	/**
+	 * Set for an hour when a table could not be made, so a database that
+	 * refuses it is not asked again on every page load.
+	 */
+	const DB_RETRY = 'classifence_db_retry';
+
+	/**
 	 * The one instance.
 	 *
 	 * @var self|null
@@ -299,8 +305,14 @@ class Plugin {
 	 * @return void
 	 */
 	public static function activate() {
-		Log::install();
-		Stats::install();
+		$log   = Log::install();
+		$stats = Stats::install();
+		if ( $log && $stats ) {
+			delete_transient( self::DB_RETRY );
+		} else {
+			// A table could not be made: maybe_upgrade tries again in an hour.
+			set_transient( self::DB_RETRY, 1, HOUR_IN_SECONDS );
+		}
 		if ( ! wp_next_scheduled( self::CRON_DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_DAILY );
 		}
@@ -331,7 +343,7 @@ class Plugin {
 	 * @return void
 	 */
 	public function maybe_upgrade() {
-		if ( get_option( Log::DB_VERSION_OPTION ) !== Log::DB_VERSION || get_option( Stats::DB_VERSION_OPTION ) !== Stats::DB_VERSION ) {
+		if ( ( get_option( Log::DB_VERSION_OPTION ) !== Log::DB_VERSION || get_option( Stats::DB_VERSION_OPTION ) !== Stats::DB_VERSION ) && ! get_transient( self::DB_RETRY ) ) {
 			self::activate();
 		}
 	}

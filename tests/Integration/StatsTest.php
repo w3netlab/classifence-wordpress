@@ -7,6 +7,7 @@
 
 namespace Classifence\Tests\Integration;
 
+use Classifence\Log\Log;
 use Classifence\Options;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
@@ -59,6 +60,113 @@ class StatsTest extends TestCase {
 		$this->assertSame( Stats::dims_table(), $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Stats::dims_table() ) ) );
 		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2}$/', Stats::since() );
 		$this->assertSame( Stats::DB_VERSION, get_option( Stats::DB_VERSION_OPTION ) );
+	}
+
+	public function test_every_index_fits_767_bytes_in_utf8mb4() {
+		global $wpdb;
+		Log::install();
+		foreach ( array( Log::table(), Stats::table(), Stats::dims_table() ) as $table ) {
+			$bytes = array();
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- reading the plugin's own tables' layout.
+			foreach ( $wpdb->get_results( $wpdb->prepare( 'SHOW FULL COLUMNS FROM %i', $table ), ARRAY_A ) as $column ) {
+				$type = strtolower( (string) $column['Type'] );
+				if ( preg_match( '/^(?:var)?char\((\d+)\)/', $type, $m ) ) {
+					$bytes[ $column['Field'] ] = 4 * (int) $m[1];
+				} elseif ( 0 === strpos( $type, 'bigint' ) || 0 === strpos( $type, 'datetime' ) ) {
+					$bytes[ $column['Field'] ] = 8;
+				} elseif ( 0 === strpos( $type, 'int' ) ) {
+					$bytes[ $column['Field'] ] = 4;
+				} elseif ( 0 === strpos( $type, 'date' ) ) {
+					$bytes[ $column['Field'] ] = 3;
+				} else {
+					$bytes[ $column['Field'] ] = 1;
+				}
+			}
+			$indexes = array();
+			foreach ( $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $table ), ARRAY_A ) as $part ) {
+				$size = null === $part['Sub_part'] ? $bytes[ $part['Column_name'] ] : 4 * (int) $part['Sub_part'];
+				$name = (string) $part['Key_name'];
+
+				$indexes[ $name ] = ( isset( $indexes[ $name ] ) ? $indexes[ $name ] : 0 ) + $size;
+			}
+			// phpcs:enable
+			$this->assertNotEmpty( $indexes, $table );
+			foreach ( $indexes as $name => $size ) {
+				$this->assertLessThanOrEqual( 767, $size, "{$table} index {$name}" );
+			}
+		}
+	}
+
+	/**
+	 * Put the tables back in their version 2 layout (a wide unique index,
+	 * no entry_key), with a row in each.
+	 *
+	 * @return void
+	 */
+	private function make_version_2_tables() {
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange -- test fixtures in the plugin's own tables.
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX entry_key, DROP INDEX day, DROP COLUMN entry_key, ADD UNIQUE KEY entry (day,area,integration,form_id,outcome,reason)', Stats::table() ) );
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX entry_key, DROP INDEX day, DROP COLUMN entry_key, ADD UNIQUE KEY entry (day,dimension,value)', Stats::dims_table() ) );
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (day, area, integration, form_id, outcome, reason, hits) VALUES (%s, %s, %s, %s, %s, %s, 5)', Stats::table(), Stats::today(), 'form', 'cf7', '12', Stats::BLOCKED, 'honeypot' ) );
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (day, dimension, value, hits) VALUES (%s, %s, %s, 3)', Stats::dims_table(), Stats::today(), 'visitor_city', 'CH|Zürich|Zürich' ) );
+		// phpcs:enable
+		update_option( Stats::DB_VERSION_OPTION, '2' );
+		delete_transient( Plugin::DB_RETRY );
+	}
+
+	/**
+	 * Hits in a table's rows, and how many rows.
+	 *
+	 * @param string $table The table.
+	 * @return array{0: int, 1: int}
+	 */
+	private function hits_and_rows( $table ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- reading the plugin's own table.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT COALESCE(SUM(hits), 0) AS hits, COUNT(*) AS n FROM %i', $table ), ARRAY_A );
+		return array( (int) $row['hits'], (int) $row['n'] );
+	}
+
+	public function test_an_update_from_version_2_keeps_the_counts() {
+		$this->make_version_2_tables();
+		ob_start();
+		Plugin::instance()->maybe_upgrade();
+		$this->assertSame( '', ob_get_clean(), 'The upgrade prints nothing.' );
+		$this->assertSame( Stats::DB_VERSION, get_option( Stats::DB_VERSION_OPTION ) );
+
+		// The same entries count on in the rows already there: the SQL and PHP keys match.
+		Stats::record( $this->submission(), Verdict::block( 'honeypot', 'No.' ) );
+		Stats::dimension( 'visitor_city', 'CH|Zürich|Zürich' );
+		$this->assertSame( array( 6, 1 ), $this->hits_and_rows( Stats::table() ) );
+		$this->assertSame( array( 'CH|Zürich|Zürich' => 4 ), Stats::top( 'visitor_city', Stats::today(), Stats::today() ) );
+	}
+
+	public function test_a_table_that_cannot_be_made_is_not_marked_current() {
+		$this->make_version_2_tables();
+		$refuse = static function ( $query ) {
+			return preg_match( '/ADD UNIQUE KEY `?entry_key`?/i', (string) $query ) ? 'SELECT * FROM classifence_refused_for_the_test' : $query;
+		};
+		add_filter( 'query', $refuse );
+		ob_start();
+		Plugin::activate();
+		$printed = ob_get_clean();
+		remove_filter( 'query', $refuse );
+
+		$this->assertSame( '', $printed, 'Activation prints nothing, even when the database refuses.' );
+		$this->assertSame( '2', get_option( Stats::DB_VERSION_OPTION ), 'The version stays old, so it is tried again.' );
+		$this->assertNotFalse( get_transient( Plugin::DB_RETRY ), 'Not on every page load: in an hour.' );
+		Stats::record( $this->submission(), Verdict::block( 'honeypot', 'No.' ) );
+		$this->assertSame( array( 6, 1 ), $this->hits_and_rows( Stats::table() ), 'Meanwhile the old index still keeps counting right.' );
+
+		Plugin::instance()->maybe_upgrade();
+		$this->assertSame( '2', get_option( Stats::DB_VERSION_OPTION ), 'Waits for the hour.' );
+		delete_transient( Plugin::DB_RETRY );
+		Plugin::instance()->maybe_upgrade();
+		$this->assertSame( Stats::DB_VERSION, get_option( Stats::DB_VERSION_OPTION ) );
+		$this->assertFalse( get_transient( Plugin::DB_RETRY ) );
+		Stats::record( $this->submission(), Verdict::block( 'honeypot', 'No.' ) );
+		$this->assertSame( array( 7, 1 ), $this->hits_and_rows( Stats::table() ) );
 	}
 
 	public function test_outcomes_are_counted_per_day_and_form() {

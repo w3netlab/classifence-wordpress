@@ -15,6 +15,7 @@ use Classifence\Net\ClientIp;
 use Classifence\Options;
 use Classifence\Reports\ProfileNotice;
 use Classifence\Routing\Profiles;
+use Classifence\Stats\Stats;
 use Classifence\Stats\Visitors;
 
 defined( 'ABSPATH' ) || exit;
@@ -232,7 +233,8 @@ class SiteHealth {
 				),
 				'db'         => array(
 					'label' => __( 'Database version', 'classifence' ),
-					'value' => (string) get_option( Log::DB_VERSION_OPTION, '' ),
+					// Empty when a table could not be made (the plugin tries again hourly).
+					'value' => 'log ' . (string) get_option( Log::DB_VERSION_OPTION, '' ) . ', stats ' . (string) get_option( Stats::DB_VERSION_OPTION, '' ),
 				),
 				'countries'  => array(
 					'label' => __( 'Country rule and database', 'classifence' ),

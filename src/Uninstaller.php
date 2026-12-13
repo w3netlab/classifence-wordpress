@@ -49,6 +49,7 @@ class Uninstaller {
 		delete_option( Routing\Profiles::OPTION );
 		delete_option( Routing\Profiles::NOTIFIED_OPTION );
 		delete_transient( Routing\Profiles::SOON_TRANSIENT );
+		delete_transient( Plugin::DB_RETRY );
 		( new Updater() )->remove();
 		delete_option( Stats\Visitors::PAUSE_OPTION );
 		// Remembered places and countries: transients under salted hashes.

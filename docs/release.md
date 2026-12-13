@@ -26,7 +26,7 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
    - use the one-time "change it" link on the add page, if it is offered, to set `classifence`; or
    - reply to the review email asking for the slug `classifence`, before the plugin is approved.
    If `classifence` is taken, choose the fallback before submitting (for example `classifence-anti-spam`).
-3. **The first version, 1.0.1.** (1.0.0 was tagged but never submitted. 1.0.1 was reviewed on 2026-12-11; 1.0.2 answers that review and is the first one to be published.) For the record, it must:
+3. **The first version, 1.0.1.** (1.0.0 was tagged but never submitted. 1.0.1 was reviewed on 2026-12-11; 1.0.2 answers that review; 1.0.3 answers the second, of 2026-12-13, and is the first one to be published.) For the record, it must:
    - set `1.0.1` in `classifence.php` (the `Version:` header and `CLASSIFENCE_VERSION`), `tests/phpstan-bootstrap.php` and `readme.txt` (`Stable tag:`);
    - add `= 1.0.1 =` to the changelog and remove "This is an early development version." from the description;
    - set `Tested up to:` to the newest WordPress release;
@@ -59,9 +59,11 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
 > - It does not use a shared IP blacklist, because addresses are reused and such lists block real people.
 > - If our service cannot be reached, visitors are let through.
 >
-> External services (documented in the readme): the Classifence API is used only after the owner enters a key, and Cloudflare Turnstile only with the owner's own keys. Nothing typed in login or lost password forms is sent to Classifence. Plans are for that service, which does its work on our servers (guideline 6): a paid plan includes more checks a month and Custom profiles. The site's own checks listed above are free and work without a key, no plugin code is locked, and if the service does not answer a check, the visitor is let through.
+> Free and paid (guideline 6): the plugin is complete and has no locked code or licence check. AI spam detection, disposable email checks, lead locations and smart routing run on our servers, and all of them work with our free API plan, which has no end date and needs no card. Paid plans are for the service only: more checks a month, longer messages and Custom profiles, which are made in the Classifence account. If a month's checks run out, the site's own protection keeps working and visitors are let through.
 >
-> To try the service, a free key takes a minute at https://app.classifence.com/signup (no card).
+> External services (documented in the readme): the Classifence API is used only after the owner enters a key, and Cloudflare Turnstile only with the owner's own keys. Nothing typed in login or lost password forms is sent to Classifence.
+>
+> For the reviewer: the plugin can be reviewed without a key. To review the online checks as well, a free API key is available at https://app.classifence.com/signup.
 >
 > We would like the slug "classifence", which is our own brand (classifence.com).
 
@@ -92,11 +94,11 @@ Set-Location C:\svn\classifence; svn add --force trunk assets; svn propset svn:m
 Read the `svn status` list: only plugin files under `trunk/` and images under `assets/`, no zip, no `.wordpress-org/source`, no `vendor`. Then commit and tag:
 
 ```powershell
-svn commit -m "Classifence 1.0.2" --username YOUR_WPORG_USERNAME
+svn commit -m "Classifence 1.0.3" --username YOUR_WPORG_USERNAME
 ```
 
 ```powershell
-svn copy trunk tags/1.0.2; svn commit -m "Tag 1.0.2" --username YOUR_WPORG_USERNAME
+svn copy trunk tags/1.0.3; svn commit -m "Tag 1.0.3" --username YOUR_WPORG_USERNAME
 ```
 
 The main plugin file must be directly in `trunk/` (`trunk/classifence.php`), never in a subfolder. The page and its images can take minutes, sometimes hours, to update.

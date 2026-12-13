@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-11T16:42:26+00:00\n"
-"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.2\n"
+"POT-Creation-Date: 2026-12-13T17:44:30+00:00\n"
+"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -133,7 +133,7 @@ msgstr ""
 #: src/Admin/Dashboard.php:58
 #: src/Admin/Menu.php:66
 #: src/Admin/Menu.php:67
-#: src/Admin/SiteHealth.php:203
+#: src/Admin/SiteHealth.php:204
 msgid "Classifence"
 msgstr ""
 
@@ -172,7 +172,7 @@ msgstr ""
 #: src/Admin/DashboardPage.php:516
 #: src/Admin/DashboardPage.php:522
 #: src/Admin/SettingsPage.php:460
-#: src/Admin/SiteHealth.php:222
+#: src/Admin/SiteHealth.php:223
 msgid "Monitor mode"
 msgstr ""
 
@@ -1002,7 +1002,7 @@ msgid "Classifence activity log"
 msgstr ""
 
 #: src/Admin/Menu.php:77
-#: src/Admin/SiteHealth.php:311
+#: src/Admin/SiteHealth.php:313
 msgid "Classifence settings"
 msgstr ""
 
@@ -1011,7 +1011,7 @@ msgid "Traps and limits"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:80
-#: src/Admin/SiteHealth.php:246
+#: src/Admin/SiteHealth.php:248
 #: src/Log/Reasons.php:59
 msgid "Turnstile"
 msgstr ""
@@ -1809,7 +1809,7 @@ msgid "The key is set in your site's configuration: %s"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:239
-#: src/Admin/SiteHealth.php:210
+#: src/Admin/SiteHealth.php:211
 msgid "API key"
 msgstr ""
 
@@ -2048,7 +2048,7 @@ msgid "Daily counts for the Dashboard: how many submissions each form had and wh
 msgstr ""
 
 #: src/Admin/SettingsPage.php:547
-#: src/Admin/SiteHealth.php:242
+#: src/Admin/SiteHealth.php:244
 msgid "Lead locations"
 msgstr ""
 
@@ -2481,142 +2481,142 @@ msgstr ""
 msgid "Turnstile's keys are saved and it is on for every form except login. Test the keys in Protection, Turnstile to add login."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:63
+#: src/Admin/SiteHealth.php:64
 msgid "Classifence connection"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:67
+#: src/Admin/SiteHealth.php:68
 msgid "Classifence profiles"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:71
+#: src/Admin/SiteHealth.php:72
 msgid "Classifence visitor addresses"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:77
+#: src/Admin/SiteHealth.php:78
 msgid "Classifence Turnstile"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:94
+#: src/Admin/SiteHealth.php:95
 msgid "Turnstile is not checking visitors"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:101
+#: src/Admin/SiteHealth.php:102
 msgid "Turnstile is set up"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:102
+#: src/Admin/SiteHealth.php:103
 msgid "Cloudflare has not reported a problem with the Turnstile keys."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:118
+#: src/Admin/SiteHealth.php:119
 msgid "Classifence protects this site with local rules only"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:119
+#: src/Admin/SiteHealth.php:120
 msgid "Without an API key, country rules, disposable email detection and AI spam detection are off. A free key turns them on."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:128
+#: src/Admin/SiteHealth.php:129
 msgid "Classifence reported a problem while checking visitors"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:136
+#: src/Admin/SiteHealth.php:137
 msgid "The Classifence API key has not been tested"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:137
+#: src/Admin/SiteHealth.php:138
 msgid "Test the connection on the Classifence settings page."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:144
+#: src/Admin/SiteHealth.php:145
 msgid "Classifence is connected"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:145
+#: src/Admin/SiteHealth.php:146
 msgid "The API key worked at the last connection test."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:152
+#: src/Admin/SiteHealth.php:153
 msgid "Classifence refused the API key"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:152
+#: src/Admin/SiteHealth.php:153
 msgid "Classifence could not be reached at the last test"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:169
+#: src/Admin/SiteHealth.php:170
 msgid "This site seems to be behind Cloudflare"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:170
+#: src/Admin/SiteHealth.php:171
 msgid "Requests arrive with a Cloudflare header, but Classifence is set for visitors who reach the server directly, so every visitor seems to come from a few Cloudflare addresses. Choose \"Behind Cloudflare\" in Classifence → General."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:177
+#: src/Admin/SiteHealth.php:178
 msgid "This site may be behind a proxy"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:178
+#: src/Admin/SiteHealth.php:179
 msgid "Requests arrive with a proxy header. If a proxy or load balancer is in front of the site, set it up in Classifence → General, so visitors are told apart by their own addresses."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:184
+#: src/Admin/SiteHealth.php:185
 msgid "Classifence finds visitors' addresses correctly"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:185
+#: src/Admin/SiteHealth.php:186
 msgid "The visitor address setting matches how requests reach this site."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:206
+#: src/Admin/SiteHealth.php:207
 msgid "Version"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:214
+#: src/Admin/SiteHealth.php:215
 msgid "Last connection test"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:218
+#: src/Admin/SiteHealth.php:219
 msgid "Plans"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:226
+#: src/Admin/SiteHealth.php:227
 msgid "Visitor addresses"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:230
+#: src/Admin/SiteHealth.php:231
 msgid "Log entries"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:234
+#: src/Admin/SiteHealth.php:235
 msgid "Database version"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:238
+#: src/Admin/SiteHealth.php:240
 msgid "Country rule and database"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:265
+#: src/Admin/SiteHealth.php:267
 msgid "Every profile your forms use is available"
 msgstr ""
 
-#: src/Admin/SiteHealth.php:266
+#: src/Admin/SiteHealth.php:268
 msgid "Each form is analysed with the Classifence profile chosen for it on the AI and email tab."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:276
+#: src/Admin/SiteHealth.php:278
 #: src/Reports/ProfileNotice.php:131
 msgid "A profile your forms use is no longer available"
 msgstr ""
 
 #. translators: %s: profile names.
-#: src/Admin/SiteHealth.php:279
+#: src/Admin/SiteHealth.php:281
 #, php-format
 msgid "These profiles were deleted or renamed in your Classifence account, or are no longer in your plan: %s. Their forms use the Default profile until you choose another on the AI and email tab."
 msgstr ""
 
-#: src/Admin/SiteHealth.php:304
+#: src/Admin/SiteHealth.php:306
 msgid "Security"
 msgstr ""
 
