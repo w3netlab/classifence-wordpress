@@ -18,6 +18,7 @@
 AGENTS.md
 CLAUDE.md
 README.md
+SECURITY.md
 composer.json
 composer.lock
 package.json

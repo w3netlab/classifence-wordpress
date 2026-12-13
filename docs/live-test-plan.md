@@ -1,6 +1,6 @@
 # Live test plan: before the WordPress.org submission
 
-Site: https://w3netlabtestsite.cu.ma/wp/ (WordPress 7.1.5, Hello Elementor;
+Site: the operator's test site on shared hosting (WordPress 7.1.5, Hello Elementor;
 Contact Form 7, WPForms, Forminator, Elementor and Elementor Pro). Plugin:
 `build/classifence-0.7.1.zip` from `main` (8a65ea6). API: production
 (api.classifence.com) with a test account's key.
