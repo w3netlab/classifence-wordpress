@@ -338,6 +338,11 @@ node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the lo
   submission, and merges PRs; work on a branch.
 - Everything a visitor sends is untrusted: sanitize on input, escape on output,
   nonce plus `current_user_can( 'manage_options' )` on every admin action.
+- Escape late (WordPress.org): HTML that a helper builds (charts, upgrade
+  links, buttons, the consent box, the form fields) is printed through
+  `wp_kses( $html, Html::allowed() )`, never `phpcs:ignore` EscapeOutput.
+  Add a new tag or attribute to `src/Html.php`; `tests/Integration/EscapingTest.php`
+  fails when the list would strip something.
 - A failure of Classifence (timeout, 5xx, quota, rate limit, no key) never
   blocks a visitor: comments go to moderation, forms go through, the log says why.
 - Every external service is listed in readme.txt's "External services" section

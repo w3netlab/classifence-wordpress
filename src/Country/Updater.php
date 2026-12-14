@@ -152,8 +152,10 @@ class Updater {
 			return $meta;
 		}
 		// A monthly download and unpack, not a page: give a slow host time.
+		// Only this request, which is the daily job or the owner's own
+		// "Download now"; no visitor's page and no other setting changes.
 		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
+			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- this one background download only, see above.
 		}
 		if ( ! function_exists( 'wp_tempnam' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';

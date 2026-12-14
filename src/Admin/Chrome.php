@@ -8,6 +8,7 @@
 namespace Classifence\Admin;
 
 use Classifence\Connection;
+use Classifence\Html;
 use Classifence\Plugin;
 
 defined( 'ABSPATH' ) || exit;
@@ -203,7 +204,7 @@ class Chrome {
 		$link = Upgrade::header_link( $status, $has_key );
 		if ( array() === $status ) {
 			printf( '<a class="cf-badge cf-badge-muted" href="%1$s">%2$s</a>', esc_url( SettingsPage::url( 'connection' ) ), esc_html__( 'Local protection · no key', 'classifence' ) );
-			echo $link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+			echo wp_kses( $link, Html::allowed() );
 			return;
 		}
 		if ( empty( $status['ok'] ) ) {
@@ -218,7 +219,7 @@ class Chrome {
 			$label = sprintf( __( '%s plan · connected', 'classifence' ), ucfirst( $tier ) );
 		}
 		printf( '<a class="cf-badge" href="%1$s">%2$s</a>', esc_url( SettingsPage::url( 'connection' ) ), esc_html( $label ) );
-		echo $link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+		echo wp_kses( $link, Html::allowed() );
 	}
 
 	/**

@@ -11,6 +11,7 @@ use Classifence\Api\Client;
 use Classifence\Connection;
 use Classifence\Consent;
 use Classifence\Country\Updater;
+use Classifence\Html;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
 use Classifence\Reports\ProfileNotice;
@@ -228,8 +229,8 @@ class SettingsPage {
 		echo '<div class="cf-card-head"><h2>' . esc_html__( 'Classifence API key', 'classifence' ) . '</h2>';
 		self::status_pill( $source, $status, $waiting );
 		echo '<span class="cf-card-links">';
-		echo Upgrade::link( self::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'cf-link cf-icon-external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
-		echo Upgrade::link( self::KEYS_URL, __( 'Your API keys', 'classifence' ), 'cf-link cf-icon-external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+		echo wp_kses( Upgrade::link( self::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'cf-link cf-icon-external' ), Html::allowed() );
+		echo wp_kses( Upgrade::link( self::KEYS_URL, __( 'Your API keys', 'classifence' ), 'cf-link cf-icon-external' ), Html::allowed() );
 		echo '</span></div>';
 		echo '<p class="cf-card-note">' . esc_html__( 'Turnstile, bot traps, rate limits, login protection and your own block lists work without a key. A free Classifence key adds country rules (the country database comes through it), disposable email detection, AI spam detection and lead locations; paid plans add more checks a month and Custom profiles.', 'classifence' ) . '</p>';
 
@@ -252,7 +253,7 @@ class SettingsPage {
 			submit_button( 'none' === $source ? __( 'Save and test', 'classifence' ) : __( 'Replace the key', 'classifence' ), 'primary', 'submit', false );
 			echo '</div>';
 			if ( ! Consent::given() ) {
-				echo Consent::checkbox( 'classifence-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Consent::checkbox().
+				echo wp_kses( Consent::checkbox( 'classifence-consent' ), Html::allowed() );
 			}
 			echo '</form>';
 		}//end if
@@ -263,7 +264,7 @@ class SettingsPage {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'classifence_agree' );
 			echo '<input type="hidden" name="action" value="classifence_agree">';
-			echo Consent::checkbox( 'classifence-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Consent::checkbox().
+			echo wp_kses( Consent::checkbox( 'classifence-consent' ), Html::allowed() );
 			submit_button( __( 'Agree and test', 'classifence' ), 'primary', 'submit', false );
 			echo '</form>';
 			if ( 'settings' === $source ) {
@@ -302,7 +303,7 @@ class SettingsPage {
 			$this->render_usage( $status );
 		}
 		if ( 'none' !== $source && Upgrade::is_free( $status ) ) {
-			echo Upgrade::panel(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::panel().
+			echo wp_kses( Upgrade::panel(), Html::allowed() );
 		}
 	}
 
@@ -420,7 +421,7 @@ class SettingsPage {
 		echo '<div class="classifence-card cf-usage-card"><div class="cf-card-head"><h2>' . esc_html__( 'This month', 'classifence' ) . '</h2>';
 		// The free plan gets the "Need more?" panel below instead.
 		if ( ! Upgrade::is_free( $status ) ) {
-			echo '<span class="cf-card-links">' . Upgrade::link( Upgrade::BILLING_URL, __( 'Change your plan', 'classifence' ), 'cf-link cf-icon-external' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+			echo wp_kses( '<span class="cf-card-links">' . Upgrade::link( Upgrade::BILLING_URL, __( 'Change your plan', 'classifence' ), 'cf-link cf-icon-external' ) . '</span>', Html::allowed() );
 		}
 		echo '</div><div class="cf-usage-grid">';
 		foreach ( $names as $product => $label ) {

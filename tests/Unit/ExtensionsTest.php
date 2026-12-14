@@ -33,6 +33,9 @@ class ExtensionsTest extends TestCase {
 		$latin1 = "Cheap CASINO \xE9t\xE9";
 		$this->assertTrue( Text::contains( $latin1, 'casino' ) );
 		$this->assertFalse( Text::contains( $latin1, 'poker' ) );
+		// A word that is not valid UTF-8: no warning (PHPUnit would fail on one), compared byte by byte.
+		$this->assertTrue( Text::contains( $latin1, "\xE9t\xE9" ) );
+		$this->assertFalse( Text::contains( 'plain text', "\xE9t\xE9" ) );
 	}
 
 	public function test_digits() {

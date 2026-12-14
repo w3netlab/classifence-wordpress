@@ -7,6 +7,7 @@
 
 namespace Classifence\Integrations;
 
+use Classifence\Html;
 use Classifence\Options;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
@@ -90,7 +91,7 @@ abstract class Integration {
 	 * @return void
 	 */
 	protected function print_fields( $area, $action, $turnstile = true ) {
-		echo $this->plugin->form_fields( $area, $action, $turnstile ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts (Traps::fields(), Turnstile::widget()); wp_kses would strip the trap's hiding styles.
+		echo wp_kses( $this->plugin->form_fields( $area, $action, $turnstile ), Html::allowed() );
 	}
 
 	/**
