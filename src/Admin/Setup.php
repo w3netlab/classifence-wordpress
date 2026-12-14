@@ -205,7 +205,35 @@ class Setup {
 				return $step;
 			}
 		}
-		return 'emails';
+		// Every step reached: the first one skipped.
+		$skipped = self::skipped();
+		return array() === $skipped ? 'emails' : $skipped[0];
+	}
+
+	/**
+	 * The steps skipped and not set up since, in order.
+	 *
+	 * @return string[]
+	 */
+	public static function skipped() {
+		$out = array();
+		foreach ( array_keys( self::steps() ) as $step ) {
+			if ( self::SKIPPED === self::status( $step ) ) {
+				$out[] = $step;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether setup is complete: the guide finished and every step done, none
+	 * skipped. Until then the card stays on Classifence's screens and the
+	 * guide can be opened from it.
+	 *
+	 * @return bool
+	 */
+	public static function is_complete() {
+		return self::is_done() && array() === self::skipped();
 	}
 
 	/**
@@ -339,34 +367,48 @@ class Setup {
 	}
 
 	/**
-	 * The card on Classifence's screens until setup is done; it cannot be
-	 * dismissed.
+	 * The card on Classifence's screens until setup is complete, with the
+	 * guide's progress bar (each dot opens its step). While the guide is not
+	 * finished it invites to start or continue; afterwards, while a step is
+	 * skipped, it says how many and opens the first. It is not a notice and
+	 * only Classifence's own screens show it, so it has no dismiss: it goes
+	 * when every step is done.
 	 *
 	 * @return void
 	 */
 	public static function card() {
-		$steps = self::steps();
-		$done  = count( self::completed() );
-		echo '<section class="classifence-card cf-card cf-setup-card">';
-		echo '<div><h2 class="cf-card-title">' . esc_html( 0 === $done ? __( 'Set up Classifence', 'classifence' ) : __( 'Finish setting up Classifence', 'classifence' ) ) . '</h2>';
-		echo '<p>' . esc_html__( 'Your forms are already protected with safe defaults. The guide adds your free key, which forms to guard, Turnstile and the alerts that matter, in about two minutes.', 'classifence' ) . '</p>';
-		printf(
-			'<div class="cf-setup-progress" role="img" aria-label="%1$s">',
-			/* translators: 1: steps done, 2: all steps. */
-			esc_attr( sprintf( __( '%1$d of %2$d steps done', 'classifence' ), $done, count( $steps ) ) )
-		);
-		$i = 0;
-		foreach ( array_keys( $steps ) as $step ) {
-			printf( '<span class="cf-setup-dot%s"></span>', $i < $done ? ' is-done' : '' );
-			++$i;
+		$finished = self::is_done();
+		$skipped  = self::skipped();
+		$reached  = count( self::completed() );
+		echo '<section class="classifence-card cf-card cf-setup-card' . ( $finished ? ' is-remaining' : '' ) . '">';
+		echo '<div class="cf-setup-card-head"><div class="cf-setup-card-text">';
+		if ( $finished ) {
+			$count = count( $skipped );
+			/* translators: %d: how many setup steps were skipped. */
+			echo '<h2 class="cf-card-title">' . esc_html( sprintf( _n( '%d setup step skipped', '%d setup steps skipped', $count, 'classifence' ), $count ) ) . '</h2>';
+			$text = __( 'Your forms are protected with safe defaults. Finish the skipped steps to get the most out of Classifence.', 'classifence' );
+			if ( in_array( 'key', $skipped, true ) ) {
+				$text .= ' ' . __( 'Your free key turns on AI spam detection and fake email checks.', 'classifence' );
+			}
+			if ( in_array( 'turnstile', $skipped, true ) ) {
+				$text .= ' ' . __( 'Turnstile stops bots before they reach any check.', 'classifence' );
+			}
+			echo '<p>' . esc_html( $text ) . '</p>';
+			/* translators: %d: how many setup steps are left. */
+			$button = sprintf( _n( 'Finish %d step', 'Finish %d steps', $count, 'classifence' ), $count );
+		} else {
+			echo '<h2 class="cf-card-title">' . esc_html( 0 === $reached ? __( 'Set up Classifence', 'classifence' ) : __( 'Finish setting up Classifence', 'classifence' ) ) . '</h2>';
+			echo '<p>' . esc_html__( 'Your forms are already protected with safe defaults. The guide adds your free key, which forms to guard, Turnstile and the alerts that matter, in about two minutes.', 'classifence' ) . '</p>';
+			$button = 0 === $reached ? __( 'Start setup', 'classifence' ) : __( 'Continue setup', 'classifence' );
 		}
-		/* translators: 1: steps done, 2: all steps. */
-		echo '<span class="cf-setup-count">' . esc_html( sprintf( __( '%1$d of %2$d done', 'classifence' ), $done, count( $steps ) ) ) . '</span></div></div>';
+		echo '</div>';
 		printf(
 			'<p class="cf-setup-card-actions"><a class="button button-primary" href="%1$s" data-cf-setup-open>%2$s</a></p>',
 			esc_url( self::url() ),
-			esc_html( 0 === $done ? __( 'Start setup', 'classifence' ) : __( 'Continue setup', 'classifence' ) )
+			esc_html( $button )
 		);
+		echo '</div>';
+		self::stepper( $finished ? '' : self::next_step(), __( 'Next', 'classifence' ) );
 		echo '</section>';
 	}
 
@@ -377,7 +419,7 @@ class Setup {
 	 * @return void
 	 */
 	public function enqueue( $hook_suffix ) {
-		if ( self::is_done() || ! current_user_can( 'manage_options' ) ) {
+		if ( self::is_complete() || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 		if ( Menu::is_ours( $hook_suffix ) ) {
@@ -419,7 +461,7 @@ class Setup {
 	 * @return void
 	 */
 	public function dialog() {
-		if ( self::is_done() || ! current_user_can( 'manage_options' ) || ! self::on_our_screen() || self::requested() ) {
+		if ( self::is_complete() || ! current_user_can( 'manage_options' ) || ! self::on_our_screen() || self::requested() ) {
 			return;
 		}
 		$steps = self::steps();
@@ -468,10 +510,11 @@ class Setup {
 	 * words are in the markup, and the classes choose which shows, so the
 	 * script only switches classes.
 	 *
-	 * @param string $current The step shown.
+	 * @param string $current The step shown, or none.
+	 * @param string $now     The word under the current step: Now in the guide, Next on the card.
 	 * @return void
 	 */
-	private static function stepper( $current ) {
+	private static function stepper( $current, $now = '' ) {
 		$steps   = self::steps();
 		$labels  = self::labels();
 		$keys    = array_keys( $steps );
@@ -507,7 +550,7 @@ class Setup {
 				esc_html( $labels[ $step ] ),
 				esc_html__( 'Done', 'classifence' ),
 				esc_html__( 'Skipped', 'classifence' ),
-				esc_html__( 'Now', 'classifence' ),
+				esc_html( '' === $now ? __( 'Now', 'classifence' ) : $now ),
 				/* translators: %s: a setup step's short name, such as Key. */
 				esc_html( sprintf( __( '%s: not done yet', 'classifence' ), $labels[ $step ] ) ),
 				/* translators: %s: a setup step's short name, such as Key. */

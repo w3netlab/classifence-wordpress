@@ -124,7 +124,7 @@ class Chrome {
 		// WordPress moves admin notices to just after this marker.
 		echo '<hr class="wp-header-end">';
 		// Until setup is done, every Classifence screen says so (not dismissible: it is the plugin's own screen).
-		if ( ! Setup::is_done() && ! Setup::requested() && current_user_can( 'manage_options' ) ) {
+		if ( ! Setup::is_complete() && ! Setup::requested() && current_user_can( 'manage_options' ) ) {
 			Setup::card();
 		}
 	}

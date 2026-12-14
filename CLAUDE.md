@@ -221,7 +221,11 @@ PHPCS's PHPCompatibilityWP checks this.
   "Finish this step". Until then: a notice on other admin screens (administrators,
   dismissed for good per user, meta `classifence_setup_notice_dismissed`,
   `assets/setup-notice.js`) and a card under the header on every Classifence
-  screen (`Chrome::open`, not dismissible). Never an activation redirect,
+  screen (`Chrome::open`, not dismissible) with the guide's progress bar
+  (each dot opens its step). The card stays after the guide is finished
+  while a step is skipped (`skipped()`, "Finish N steps" opens the first;
+  `is_complete()` ends it); the notice outside Classifence stops when the
+  guide is finished. Never an activation redirect,
   and the dialog can always be closed: nothing is locked. `Admin\Tester` ("Test a submission" on the Tools tab) runs the
   local checks in order with `Submission::$test` (ClassifenceCheck then
   records no stats), leaves out rate limit, traps and Turnstile, asks the API
