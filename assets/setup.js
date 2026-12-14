@@ -10,6 +10,8 @@
 	var data = window.classifenceSetup || {};
 	var dialog = null;
 	var finished = false;
+	// A step was saved or skipped: the card behind the dialog is out of date.
+	var changed = false;
 
 	function steps() {
 		return dialog.querySelectorAll( '.cf-wizard-step' );
@@ -135,6 +137,7 @@
 	}
 
 	function advance( form, result ) {
+		changed = true;
 		mark( form.getAttribute( 'data-step' ), result.status || 'done' );
 		if ( result.done ) {
 			finished = true;
@@ -235,9 +238,13 @@
 				dialog.close();
 				return;
 			}
+			// A dot, in the guide or on the card: that step, in the dialog.
 			var go = event.target.closest( '[data-cf-setup-go]' );
-			if ( go && dialog.contains( go ) ) {
+			if ( go ) {
 				event.preventDefault();
+				if ( ! dialog.open ) {
+					dialog.showModal();
+				}
 				show( go.getAttribute( 'data-cf-setup-go' ) );
 				return;
 			}
@@ -253,7 +260,7 @@
 		} );
 		dialog.addEventListener( 'submit', submit );
 		dialog.addEventListener( 'close', function () {
-			if ( finished ) {
+			if ( finished || changed ) {
 				window.location.reload();
 			}
 		} );

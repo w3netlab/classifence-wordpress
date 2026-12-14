@@ -249,7 +249,11 @@ class SetupTest extends TestCase {
 		$settings = (string) ob_get_clean();
 		$this->assertStringContainsString( 'cf-setup-card', $settings, 'On every Classifence screen.' );
 		$this->assertStringContainsString( 'data-cf-setup-open', $settings );
-		$this->assertStringNotContainsString( 'skip', strtolower( substr( $settings, (int) strpos( $settings, 'cf-setup-card' ), 1500 ) ), 'The card goes once the guide is done.' );
+		$card = substr( $settings, (int) strpos( $settings, 'cf-setup-card' ), (int) strpos( $settings, '</section>', (int) strpos( $settings, 'cf-setup-card' ) ) - (int) strpos( $settings, 'cf-setup-card' ) );
+		$this->assertStringNotContainsString( 'dismiss', $card, 'The card cannot be dismissed: it goes once every step is done.' );
+		$this->assertStringNotContainsString( 'value="skip"', $card );
+		$this->assertStringContainsString( 'class="cf-stepper"', $card, 'The guide\'s progress bar.' );
+		$this->assertStringContainsString( '<span class="cf-st-now">Next</span>', $card );
 
 		ob_start();
 		$this->setup->dialog();
@@ -342,6 +346,54 @@ class SetupTest extends TestCase {
 		$this->assertSame( 6, substr_count( $dialog, 'class="cf-summary-item' ) );
 		$this->assertStringContainsString( 'Finish this step', $dialog );
 		$this->assertStringContainsString( 'Key: skipped', $dialog, 'Screen readers hear each state.' );
+	}
+
+	public function test_the_card_stays_until_every_skipped_step_is_done() {
+		foreach ( array_keys( Setup::steps() ) as $step ) {
+			$this->setup->save_step( $step, 'forms' === $step || 'emails' === $step ? 'save' : 'skip', array() );
+		}
+		$this->assertTrue( Setup::is_done(), 'The guide is finished.' );
+		$this->assertSame( array( 'key', 'protect', 'visitors', 'turnstile' ), Setup::skipped() );
+		$this->assertFalse( Setup::is_complete() );
+		$this->assertSame( 'key', Setup::next_step(), 'The guide opens at the first skipped step.' );
+
+		$this->on_our_screen();
+		ob_start();
+		( new SettingsPage( Plugin::instance()->options() ) )->render();
+		$settings = (string) ob_get_clean();
+		$this->assertStringContainsString( 'cf-setup-card is-remaining', $settings, 'On every Classifence screen.' );
+		$this->assertStringContainsString( '4 setup steps skipped', $settings );
+		$this->assertStringContainsString( '>Finish 4 steps</a>', $settings );
+		$this->assertStringContainsString( 'Your free key turns on AI spam detection', $settings );
+		$this->assertStringContainsString( 'Turnstile stops bots', $settings );
+		$this->assertStringContainsString( '--cf-progress: 1.0000', $settings, 'Every step reached: the line runs to the end.' );
+		ob_start();
+		$this->setup->dialog();
+		$this->assertStringContainsString( 'data-next="key"', (string) ob_get_clean(), 'The guide is there to finish them.' );
+
+		ob_start();
+		$this->setup->notice();
+		$this->assertSame( '', (string) ob_get_clean(), 'Never a notice outside Classifence once the guide is finished.' );
+
+		$this->setup->save_step( 'protect', 'save', array( 'classifence_monitor' => 'protect' ) );
+		$this->setup->save_step( 'visitors', 'save', array( 'classifence_proxy' => 'direct' ) );
+		$this->assertSame( array( 'key', 'turnstile' ), Setup::skipped() );
+		$this->assertSame( 'key', Setup::next_step() );
+
+		// The key and Turnstile set up in Settings instead.
+		update_option( Options::KEY_OPTION, 'clf_live_fixture_setup_key_000000000000000000000000000000' );
+		$values                       = Options::defaults();
+		$values['turnstile_site_key'] = '0x4AAAAAAAsite-fixture';
+		update_option( Options::OPTION, $values );
+		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAAsecret-fixture_x' );
+		Plugin::instance()->options()->flush();
+		$this->assertTrue( Setup::is_complete() );
+		ob_start();
+		( new SettingsPage( Plugin::instance()->options() ) )->render();
+		$this->assertStringNotContainsString( 'cf-setup-card', (string) ob_get_clean(), 'Every step done: the card goes.' );
+		ob_start();
+		$this->setup->dialog();
+		$this->assertSame( '', (string) ob_get_clean() );
 	}
 
 	public function test_without_javascript_the_guide_is_one_step_a_page() {
