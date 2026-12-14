@@ -9,6 +9,7 @@ namespace Classifence\Admin;
 
 use Classifence\Areas;
 use Classifence\Connection;
+use Classifence\Consent;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
 use Classifence\Plugin;
@@ -43,9 +44,12 @@ class Setup {
 	const OPTION = 'classifence_setup';
 
 	/**
-	 * The steps done so far.
+	 * Each step reached so far: step => done or skipped.
 	 */
 	const PROGRESS_OPTION = 'classifence_setup_progress';
+
+	const DONE    = 'done';
+	const SKIPPED = 'skipped';
 
 	/**
 	 * User meta: the administrator dismissed the notice.
@@ -114,6 +118,22 @@ class Setup {
 	}
 
 	/**
+	 * Each step's short name, under its dot in the progress bar.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function labels() {
+		return array(
+			'key'       => __( 'Key', 'classifence' ),
+			'forms'     => __( 'Forms', 'classifence' ),
+			'protect'   => __( 'Protection', 'classifence' ),
+			'visitors'  => __( 'Your host', 'classifence' ),
+			'turnstile' => __( 'Turnstile', 'classifence' ),
+			'emails'    => __( 'Alerts', 'classifence' ),
+		);
+	}
+
+	/**
 	 * Whether every step is done.
 	 *
 	 * @return bool
@@ -123,13 +143,54 @@ class Setup {
 	}
 
 	/**
-	 * The steps done so far.
+	 * Each step reached so far, in the steps' order: step => done or skipped.
+	 * Before 1.0.3 the option was a list of steps, read here as done.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function progress() {
+		$stored = get_option( self::PROGRESS_OPTION, array() );
+		$out    = array();
+		if ( ! is_array( $stored ) ) {
+			return $out;
+		}
+		foreach ( array_keys( self::steps() ) as $step ) {
+			if ( isset( $stored[ $step ] ) && in_array( $stored[ $step ], array( self::DONE, self::SKIPPED ), true ) ) {
+				$out[ $step ] = (string) $stored[ $step ];
+			} elseif ( in_array( $step, $stored, true ) ) {
+				$out[ $step ] = self::DONE;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The steps reached so far, done or skipped.
 	 *
 	 * @return string[]
 	 */
 	public static function completed() {
-		$done = get_option( self::PROGRESS_OPTION, array() );
-		return is_array( $done ) ? array_values( array_intersect( array_keys( self::steps() ), $done ) ) : array();
+		return array_keys( self::progress() );
+	}
+
+	/**
+	 * A step's state for the progress bar: done, skipped, or empty when not
+	 * reached. A skipped key or Turnstile step counts as done once that is
+	 * set up elsewhere (a key with consent; Turnstile's keys).
+	 *
+	 * @param string $step The step.
+	 * @return string
+	 */
+	public static function status( $step ) {
+		$options = Plugin::instance()->options();
+		if ( 'key' === $step && '' !== $options->api_key() ) {
+			return self::DONE;
+		}
+		if ( 'turnstile' === $step && ( new Turnstile( $options ) )->configured() ) {
+			return self::DONE;
+		}
+		$progress = self::progress();
+		return isset( $progress[ $step ] ) ? $progress[ $step ] : '';
 	}
 
 	/**
@@ -148,17 +209,20 @@ class Setup {
 	}
 
 	/**
-	 * Mark a step done; the guide is done when every step is.
+	 * Mark a step done or skipped (a done step stays done); the guide is
+	 * finished when every step is one or the other.
 	 *
-	 * @param string $step The step.
+	 * @param string $step  The step.
+	 * @param string $state done or skipped.
 	 * @return void
 	 */
-	private static function complete( $step ) {
-		$done   = self::completed();
-		$done[] = $step;
-		$done   = array_values( array_unique( $done ) );
-		update_option( self::PROGRESS_OPTION, $done, false );
-		if ( count( $done ) === count( self::steps() ) ) {
+	private static function complete( $step, $state = self::DONE ) {
+		$progress = self::progress();
+		if ( ! isset( $progress[ $step ] ) || self::DONE === $state ) {
+			$progress[ $step ] = $state;
+		}
+		update_option( self::PROGRESS_OPTION, $progress, false );
+		if ( count( $progress ) === count( self::steps() ) ) {
 			update_option( self::OPTION, 'done' );
 		}
 	}
@@ -360,33 +424,125 @@ class Setup {
 		}
 		$steps = self::steps();
 		$next  = self::next_step();
-		$done  = self::completed();
-		echo '<dialog id="cf-setup-dialog" class="cf-app cf-wizard cf-wizard-dialog" aria-labelledby="cf-wizard-title" data-next="' . esc_attr( $next ) . '">';
-		echo '<div class="cf-wizard-head"><span class="cf-wizard-brand">' . esc_html__( 'Set up Classifence', 'classifence' ) . '</span>';
-		echo '<ol class="cf-wizard-dots">';
-		$i = 1;
-		foreach ( $steps as $step => $title ) {
-			printf(
-				'<li class="cf-wizard-dot%1$s" data-step="%2$s" title="%3$s"><span class="screen-reader-text">%3$s</span>%4$d</li>',
-				in_array( $step, $done, true ) ? ' is-done' : '',
-				esc_attr( $step ),
-				esc_attr( $title ),
-				(int) $i
-			);
-			++$i;
-		}
-		echo '</ol>';
+		echo '<dialog id="cf-setup-dialog" class="cf-app cf-wizard cf-wizard-dialog" aria-labelledby="cf-wizard-brand" data-next="' . esc_attr( $next ) . '">';
+		echo '<div class="cf-wizard-head">';
+		echo wp_kses( Chrome::logo_svg(), Chrome::svg_tags() );
+		echo '<span id="cf-wizard-brand" class="cf-wizard-brand">' . esc_html__( 'Set up Classifence', 'classifence' ) . '</span>';
+		echo '<span class="cf-wizard-time">' . esc_html__( 'About 2 minutes', 'classifence' ) . '</span>';
 		printf( '<button type="button" class="cf-wizard-close" data-cf-setup-close aria-label="%1$s">&times;</button></div>', esc_attr__( 'Close: finish later', 'classifence' ) );
+		echo '<div class="cf-wizard-progress">';
+		self::stepper( $next );
+		echo '</div>';
 		echo '<div class="cf-wizard-body">';
 		foreach ( array_keys( $steps ) as $step ) {
 			$this->render_step( $step, $step !== $next );
 		}
-		echo '<section class="cf-wizard-step cf-wizard-finish" data-step="finish" hidden>';
-		echo '<div class="cf-wizard-done-mark" aria-hidden="true">&#10003;</div>';
-		echo '<h2 id="cf-wizard-title-finish">' . esc_html__( 'Classifence is set up', 'classifence' ) . '</h2>';
+		echo '<section class="cf-wizard-step cf-wizard-finish" data-step="finish" hidden><div class="cf-wizard-main">';
+		echo '<div class="cf-wizard-done-mark" aria-hidden="true">' . wp_kses( self::icon( 'check' ), Chrome::svg_tags() ) . '</div>';
+		echo '<h2>' . esc_html__( 'Classifence is set up', 'classifence' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Your forms are protected, and you will hear from Classifence when something needs you. Everything you chose can be changed in Protection and Settings.', 'classifence' ) . '</p>';
-		printf( '<p class="cf-wizard-actions"><a class="button button-primary" href="%1$s">%2$s</a></p>', esc_url( DashboardPage::url() ), esc_html__( 'Open the Dashboard', 'classifence' ) );
+		echo '<ul class="cf-wizard-summary">';
+		foreach ( $steps as $step => $title ) {
+			printf(
+				'<li class="cf-summary-item%1$s" data-step="%2$s"><span class="cf-summary-icon" aria-hidden="true">%3$s%4$s</span><span class="cf-summary-title">%5$s<span class="screen-reader-text cf-sr-skipped">: %6$s</span></span><a class="cf-link" href="%7$s" data-cf-setup-go="%2$s">%8$s</a></li>',
+				esc_attr( self::state_classes( self::status( $step ) ) ),
+				esc_attr( $step ),
+				wp_kses( self::icon( 'check' ), Chrome::svg_tags() ),
+				wp_kses( self::icon( 'skip' ), Chrome::svg_tags() ),
+				esc_html( $title ),
+				esc_html__( 'skipped', 'classifence' ),
+				esc_url( self::url( $step ) ),
+				esc_html__( 'Finish this step', 'classifence' )
+			);
+		}
+		echo '</ul></div>';
+		printf( '<div class="cf-wizard-actions cf-wizard-actions-center"><a class="button button-primary" href="%1$s">%2$s</a></div>', esc_url( DashboardPage::url() ), esc_html__( 'Open the Dashboard', 'classifence' ) );
 		echo '</section></div></dialog>';
+	}
+
+	/**
+	 * The progress bar: a dot per step, joined by a line that fills up to
+	 * the furthest step reached. Done steps are green with a check, skipped
+	 * ones amber, the current one ringed. Each dot links to its step (one per
+	 * page without JavaScript; setup.js shows it in the dialog). Every state's
+	 * words are in the markup, and the classes choose which shows, so the
+	 * script only switches classes.
+	 *
+	 * @param string $current The step shown.
+	 * @return void
+	 */
+	private static function stepper( $current ) {
+		$steps   = self::steps();
+		$labels  = self::labels();
+		$keys    = array_keys( $steps );
+		$current = in_array( $current, $keys, true ) ? $current : '';
+		$far     = '' === $current ? count( $keys ) - 1 : (int) array_search( $current, $keys, true );
+		foreach ( $keys as $i => $step ) {
+			if ( '' !== self::status( $step ) ) {
+				$far = max( $far, $i );
+			}
+		}
+		printf(
+			'<nav class="cf-stepper" aria-label="%1$s" style="--cf-steps: %2$d; --cf-progress: %3$s;"><div class="cf-stepper-track" aria-hidden="true"><span class="cf-stepper-fill"></span></div><ol class="cf-stepper-list">',
+			esc_attr__( 'Setup steps', 'classifence' ),
+			count( $keys ),
+			esc_attr( number_format( $far / max( 1, count( $keys ) - 1 ), 4, '.', '' ) )
+		);
+		foreach ( $keys as $i => $step ) {
+			$is_current = $step === $current;
+			printf(
+				'<li class="cf-stepper-item%1$s" data-step="%2$s"><a class="cf-stepper-link" href="%3$s" data-cf-setup-go="%2$s"%4$s>'
+				. '<span class="cf-stepper-dot" aria-hidden="true"><span class="cf-stepper-num">%5$d</span>%6$s%7$s</span>'
+				. '<span class="cf-stepper-label" aria-hidden="true">%8$s</span>'
+				. '<span class="cf-stepper-state" aria-hidden="true"><span class="cf-st-done">%9$s</span><span class="cf-st-skipped">%10$s</span><span class="cf-st-now">%11$s</span></span>'
+				. '<span class="screen-reader-text"><span class="cf-sr-todo">%12$s</span><span class="cf-sr-done">%13$s</span><span class="cf-sr-skipped">%14$s</span></span>'
+				. '</a></li>',
+				esc_attr( self::state_classes( self::status( $step ) ) . ( $is_current ? ' is-current' : '' ) ),
+				esc_attr( $step ),
+				esc_url( self::url( $step ) ),
+				$is_current ? ' aria-current="step"' : '',
+				(int) $i + 1,
+				wp_kses( self::icon( 'check' ), Chrome::svg_tags() ),
+				wp_kses( self::icon( 'skip' ), Chrome::svg_tags() ),
+				esc_html( $labels[ $step ] ),
+				esc_html__( 'Done', 'classifence' ),
+				esc_html__( 'Skipped', 'classifence' ),
+				esc_html__( 'Now', 'classifence' ),
+				/* translators: %s: a setup step's short name, such as Key. */
+				esc_html( sprintf( __( '%s: not done yet', 'classifence' ), $labels[ $step ] ) ),
+				/* translators: %s: a setup step's short name, such as Key. */
+				esc_html( sprintf( __( '%s: done', 'classifence' ), $labels[ $step ] ) ),
+				/* translators: %s: a setup step's short name, such as Key. */
+				esc_html( sprintf( __( '%s: skipped', 'classifence' ), $labels[ $step ] ) )
+			);
+		}//end foreach
+		echo '</ol></nav>';
+	}
+
+	/**
+	 * The classes for a step's state.
+	 *
+	 * @param string $state done, skipped or empty.
+	 * @return string
+	 */
+	private static function state_classes( $state ) {
+		if ( self::DONE === $state ) {
+			return ' is-done';
+		}
+		return self::SKIPPED === $state ? ' is-skipped' : '';
+	}
+
+	/**
+	 * A small icon for the progress bar and the summary.
+	 *
+	 * @param string $name check or skip.
+	 * @return string SVG.
+	 */
+	private static function icon( $name ) {
+		if ( 'skip' === $name ) {
+			return '<svg class="cf-icon-skip" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 3.5v9l6-4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+		}
+		return '<svg class="cf-icon-check" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 	}
 
 	/**
@@ -411,6 +567,7 @@ class Setup {
 			echo '<div class="notice notice-success"><p>' . esc_html__( 'Classifence is set up. Everything you chose can be changed in Protection and Settings.', 'classifence' ) . '</p></div>';
 		}
 		echo '<div class="classifence-card cf-wizard cf-wizard-page">';
+		self::stepper( $step );
 		$this->render_step( $step, false );
 		echo '</div>';
 		Chrome::close();
@@ -436,12 +593,14 @@ class Setup {
 		);
 		wp_nonce_field( self::STEP_ACTION, '_wpnonce', false );
 		printf( '<input type="hidden" name="action" value="%1$s"><input type="hidden" name="step" value="%2$s">', esc_attr( self::STEP_ACTION ), esc_attr( $step ) );
+		echo '<div class="cf-wizard-main">';
 		/* translators: 1: this step's number, 2: all steps. */
 		echo '<p class="cf-wizard-count">' . esc_html( sprintf( __( 'Step %1$d of %2$d', 'classifence' ), $index + 1, count( $steps ) ) ) . '</p>';
-		echo '<h2' . ( self::next_step() === $step ? ' id="cf-wizard-title"' : '' ) . '>' . esc_html( $steps[ $step ] ) . '</h2>';
+		echo '<h2>' . esc_html( $steps[ $step ] ) . '</h2>';
 		$method = 'step_' . $step;
 		$this->$method();
 		echo '<p class="cf-wizard-message" role="status" aria-live="polite"></p>';
+		echo '</div>';
 		echo '<div class="cf-wizard-actions">';
 		if ( $index > 0 ) {
 			printf( '<a class="button cf-button-quiet" href="%1$s" data-cf-setup-back>%2$s</a>', esc_url( self::url( $keys[ $index - 1 ] ) ), esc_html__( 'Back', 'classifence' ) );
@@ -495,20 +654,31 @@ class Setup {
 
 		$source = $this->options->api_key_source();
 		$status = Connection::status();
+		echo '<div class="cf-wizard-keybox">';
 		if ( 'constant' === $source ) {
 			echo '<p class="cf-wizard-ok">' . esc_html__( 'The key is set in your site\'s configuration. Press the button to test it.', 'classifence' ) . '</p>';
-			return;
+		} else {
+			if ( 'settings' === $source && Consent::given() && ! empty( $status['ok'] ) ) {
+				echo '<p class="cf-wizard-ok">' . esc_html__( 'A key is saved and working. Paste another only to replace it.', 'classifence' ) . '</p>';
+			} elseif ( 'settings' === $source && ! Consent::given() ) {
+				echo '<p class="cf-wizard-ok">' . esc_html__( 'A key is saved. Tick the box to agree, then press the button. Paste another only to replace it.', 'classifence' ) . '</p>';
+			}
+			echo '<label class="cf-wizard-label" for="cf-wizard-key">' . esc_html__( 'Your Classifence API key', 'classifence' ) . '</label>';
+			echo '<input type="password" id="cf-wizard-key" name="classifence_api_key" class="regular-text code" autocomplete="off" spellcheck="false" placeholder="clf_live_…">';
 		}
-		if ( 'settings' === $source && ! empty( $status['ok'] ) ) {
-			echo '<p class="cf-wizard-ok">' . esc_html__( 'A key is saved and working. Paste another only to replace it.', 'classifence' ) . '</p>';
+		if ( Consent::given() ) {
+			echo '<p class="cf-consent-given">' . esc_html( Consent::given_text() ) . '</p>';
+		} else {
+			echo Consent::checkbox( 'cf-wizard-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Consent::checkbox().
 		}
-		echo '<label class="cf-wizard-label" for="cf-wizard-key">' . esc_html__( 'Your Classifence API key', 'classifence' ) . '</label>';
-		echo '<input type="password" id="cf-wizard-key" name="classifence_api_key" class="regular-text code" autocomplete="off" spellcheck="false" placeholder="clf_live_…">';
-		printf(
-			'<p class="cf-wizard-links">%1$s %2$s</p>',
-			Upgrade::link( SettingsPage::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'button' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
-			Upgrade::link( SettingsPage::KEYS_URL, __( 'Already have one? Find your key', 'classifence' ), 'cf-link' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
-		);
+		if ( 'constant' !== $source ) {
+			printf(
+				'<p class="cf-wizard-links">%1$s %2$s</p>',
+				Upgrade::link( SettingsPage::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'button' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+				Upgrade::link( SettingsPage::KEYS_URL, __( 'Already have one? Find your key', 'classifence' ), 'cf-link' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+			);
+		}
+		echo '</div>';
 	}
 
 	/**
@@ -658,7 +828,7 @@ class Setup {
 	 * @param string               $step The step.
 	 * @param string               $op   save, skip or verify (Turnstile's check).
 	 * @param array<string, mixed> $post The posted values, unslashed.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	public function save_step( $step, $op, array $post ) {
 		$steps  = self::steps();
@@ -676,26 +846,29 @@ class Setup {
 			if ( 'turnstile' === $step ) {
 				$this->update( array( 'turnstile_areas' => self::areas_without_login() ) );
 			}
-			return $this->advance( $step, $result );
+			return $this->advance( $step, $result, self::SKIPPED );
 		}
 		$method = 'save_' . $step;
 		return $this->$method( $op, $post, $result );
 	}
 
 	/**
-	 * Mark a step done and say which comes next.
+	 * Mark a step done or skipped and say which comes next, and the step's
+	 * state for its dot.
 	 *
-	 * @param string                                                                       $step   The step.
-	 * @param array{ok: bool, message: string, next: string, done: bool, sitekey?: string} $result The result so far.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @param string                                                                                        $step   The step.
+	 * @param array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string} $result The result so far.
+	 * @param string                                                                                        $state  done or skipped.
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
-	private function advance( $step, array $result ) {
-		self::complete( $step );
-		$result['ok']   = true;
-		$result['done'] = self::is_done();
-		$keys           = array_keys( self::steps() );
-		$index          = (int) array_search( $step, $keys, true );
-		$result['next'] = $result['done'] ? 'finish' : ( isset( $keys[ $index + 1 ] ) ? $keys[ $index + 1 ] : self::next_step() );
+	private function advance( $step, array $result, $state = self::DONE ) {
+		self::complete( $step, $state );
+		$result['ok']     = true;
+		$result['status'] = self::status( $step );
+		$result['done']   = self::is_done();
+		$keys             = array_keys( self::steps() );
+		$index            = (int) array_search( $step, $keys, true );
+		$result['next']   = $result['done'] ? 'finish' : ( isset( $keys[ $index + 1 ] ) ? $keys[ $index + 1 ] : self::next_step() );
 		return $result;
 	}
 
@@ -723,25 +896,34 @@ class Setup {
 	/**
 	 * Save the key and test it.
 	 *
-	 * @param string                                                                       $op     The operation.
-	 * @param array<string, mixed>                                                         $post   The posted values.
-	 * @param array{ok: bool, message: string, next: string, done: bool, sitekey?: string} $result The result so far.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @param string                                                                                        $op     The operation.
+	 * @param array<string, mixed>                                                                          $post   The posted values.
+	 * @param array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string} $result The result so far.
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	private function save_key( $op, array $post, array $result ) {
 		unset( $op );
 		$settings = new SettingsPage( $this->options );
+		$agreed   = Consent::posted( $post );
 		$raw      = isset( $post['classifence_api_key'] ) && is_string( $post['classifence_api_key'] ) ? trim( $post['classifence_api_key'] ) : '';
 		if ( '' !== $raw && 'constant' !== $this->options->api_key_source() ) {
-			if ( 'key_invalid' === $settings->save_key( $raw ) ) {
-				$result['message'] = __( 'That does not look like a Classifence key. Copy it whole from your account: it starts with clf_live_.', 'classifence' );
-				return $result;
-			}
-		} elseif ( '' === $this->options->api_key() ) {
+			$code = $settings->save_key( $raw, $agreed );
+		} elseif ( 'none' === $this->options->api_key_source() ) {
 			$result['message'] = __( 'Paste your key first. No key yet? Create a free account, or continue without a key.', 'classifence' );
 			return $result;
-		} else {
+		} elseif ( Consent::given() ) {
 			Connection::test( Plugin::instance()->client() );
+			$code = 'tested';
+		} else {
+			$code = $settings->agree( $agreed );
+		}
+		if ( 'key_invalid' === $code ) {
+			$result['message'] = __( 'That does not look like a Classifence key. Copy it whole from your account: it starts with clf_live_.', 'classifence' );
+			return $result;
+		}
+		if ( 'consent_needed' === $code ) {
+			$result['message'] = Consent::needed_text();
+			return $result;
 		}
 		$status = Connection::status();
 		if ( empty( $status['ok'] ) ) {
@@ -760,10 +942,10 @@ class Setup {
 	/**
 	 * Save the forms.
 	 *
-	 * @param string                                                                       $op     The operation.
-	 * @param array<string, mixed>                                                         $post   The posted values.
-	 * @param array{ok: bool, message: string, next: string, done: bool, sitekey?: string} $result The result so far.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @param string                                                                                        $op     The operation.
+	 * @param array<string, mixed>                                                                          $post   The posted values.
+	 * @param array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string} $result The result so far.
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	private function save_forms( $op, array $post, array $result ) {
 		unset( $op );
@@ -776,10 +958,10 @@ class Setup {
 	/**
 	 * Save protect or watch.
 	 *
-	 * @param string                                                                       $op     The operation.
-	 * @param array<string, mixed>                                                         $post   The posted values.
-	 * @param array{ok: bool, message: string, next: string, done: bool, sitekey?: string} $result The result so far.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @param string                                                                                        $op     The operation.
+	 * @param array<string, mixed>                                                                          $post   The posted values.
+	 * @param array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string} $result The result so far.
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	private function save_protect( $op, array $post, array $result ) {
 		unset( $op );
@@ -790,10 +972,10 @@ class Setup {
 	/**
 	 * Save how visitors reach the site.
 	 *
-	 * @param string                                                                       $op     The operation.
-	 * @param array<string, mixed>                                                         $post   The posted values.
-	 * @param array{ok: bool, message: string, next: string, done: bool, sitekey?: string} $result The result so far.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @param string                                                                                        $op     The operation.
+	 * @param array<string, mixed>                                                                          $post   The posted values.
+	 * @param array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string} $result The result so far.
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	private function save_visitors( $op, array $post, array $result ) {
 		unset( $op );
@@ -808,10 +990,10 @@ class Setup {
 	 * Save Turnstile's keys (then the page shows a check), or check a token
 	 * and switch Turnstile on everywhere, login included.
 	 *
-	 * @param string                                                                       $op     save or verify.
-	 * @param array<string, mixed>                                                         $post   The posted values.
-	 * @param array{ok: bool, message: string, next: string, done: bool, sitekey?: string} $result The result so far.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @param string                                                                                        $op     save or verify.
+	 * @param array<string, mixed>                                                                          $post   The posted values.
+	 * @param array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string} $result The result so far.
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	private function save_turnstile( $op, array $post, array $result ) {
 		$tabs = new ProtectionTabs( $this->options );
@@ -864,10 +1046,10 @@ class Setup {
 	/**
 	 * Save the emails and finish.
 	 *
-	 * @param string                                                                       $op     The operation.
-	 * @param array<string, mixed>                                                         $post   The posted values.
-	 * @param array{ok: bool, message: string, next: string, done: bool, sitekey?: string} $result The result so far.
-	 * @return array{ok: bool, message: string, next: string, done: bool, sitekey?: string}
+	 * @param string                                                                                        $op     The operation.
+	 * @param array<string, mixed>                                                                          $post   The posted values.
+	 * @param array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string} $result The result so far.
+	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	private function save_emails( $op, array $post, array $result ) {
 		unset( $op );

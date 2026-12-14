@@ -45,6 +45,15 @@ PHPCS's PHPCompatibilityWP checks this.
 - `src/Options.php`: one option `classifence_settings`, saved per tab
   (`TAB_FIELDS`, hidden `_tab`); the key in `classifence_api_key` (not
   autoloaded) or the `CLASSIFENCE_API_KEY` constant, which wins.
+  `api_key()` is empty until the owner consents (`src/Consent.php`, option
+  `classifence_consent`: when and which administrator), so nothing contacts
+  the API before the box beside the key is ticked (setup step 1 or the
+  Connection tab; a key already set, the constant too, is agreed to with
+  "Agree and test"). `stored_api_key()` is for screens that show it. Removing
+  the key or Withdraw ends consent. Activation contacts no one (guideline 7).
+- `src/Text.php`: lower case, case-insensitive search and digits without
+  mbstring or ctype; WordPress stands in only for `mb_substr`/`mb_strlen`,
+  and `tests/Unit/ExtensionsTest.php` fails on any other `mb_*` or `ctype_*`.
 - `src/Connection.php`: Test connection (`/v1/plan`), remembered without the key.
 - `src/Log/Log.php`: the `{prefix}classifence_log` table (stopped
   submissions, excerpt 1,000 chars, retention days, 100,000 rows max);
@@ -200,8 +209,16 @@ PHPCS's PHPCompatibilityWP checks this.
   licence gate, so never make a step wait for the key again, and never show an
   upgrade box in place of a setting); Turnstile's step saves the keys without login, loads
   Cloudflare's script only then, and adds login once a check passes.
-  Progress in `classifence_setup_progress`, `classifence_setup` = done when
-  all six are. Until then: a notice on other admin screens (administrators,
+  Progress in `classifence_setup_progress` (step => done or skipped; a
+  plain list from before 1.0.3 reads as done), `classifence_setup` = done when
+  all six are reached. The dialog (960 x 760, header, progress bar and buttons
+  fixed, the step scrolls) has a progress bar (`stepper()`): a dot per step
+  joined by a line to the furthest step reached, green with a check when done,
+  amber when skipped (`status()`: a skipped key or Turnstile turns green once
+  set up elsewhere), ringed when current; each dot links to its step. Every
+  state's words are in the markup and CSS classes choose, so `setup.js` only
+  switches classes. The finish screen lists the steps, skipped ones with
+  "Finish this step". Until then: a notice on other admin screens (administrators,
   dismissed for good per user, meta `classifence_setup_notice_dismissed`,
   `assets/setup-notice.js`) and a card under the header on every Classifence
   screen (`Chrome::open`, not dismissible). Never an activation redirect,

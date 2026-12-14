@@ -77,15 +77,15 @@ This plugin can connect to two services. Each is used only for the feature you t
 
 **Classifence API**
 
-This plugin connects to the Classifence API (https://api.classifence.com), run by W3NetLab Innovations, only when you have entered a Classifence API key.
+This plugin connects to the Classifence API (https://api.classifence.com), run by W3NetLab Innovations, only after you have entered a Classifence API key and ticked the box agreeing to what is sent, described below. You can withdraw that agreement on the Connection tab at any time; nothing is sent after that.
 
-* When you save a key or press "Test connection" on the settings page, the plugin sends the key to the API to read your plan and this month's usage. Nothing about your visitors is sent.
+* When you save a key or press "Test connection" on the settings page, and once a day, the plugin sends the key to the API to read your plan and this month's usage. Nothing about your visitors is sent.
 * When a visitor submits a protected form (registration, a comment or a contact form) and a check is switched on for it in Classifence → AI and email: for disposable email detection, the email address; for AI spam detection and smart routing, the message and its subject. This happens only after the site's own checks have passed, in one request per submission. The visitor's IP address is not sent for these checks.
 * When you press "Fetch profiles" in Classifence → AI and email, save a key, and once a day, the plugin sends the key to read the names and teams of your Classifence profiles. Nothing about your visitors is sent.
 * Nothing typed into login or lost password forms is sent.
 * When you choose "Report: not disposable" on an entry in the activity log, the email's domain (not the address) is sent, so Classifence can review it.
 
-* The country database: when you save a key, and once a month after, the plugin asks the API (with the key only) whether there is a new release of IP2Location LITE DB1, and downloads it (about 2 MB) when there is. It is kept in wp-content/uploads/classifence with its licence, and country lookups then happen on your site. Nothing about your site's visitors is sent.
+* The country database: when you save a key (or agree to use one already set), and once a month after, the plugin asks the API (with the key only) whether there is a new release of IP2Location LITE DB1, and downloads it (about 2 MB) when there is. It is kept in wp-content/uploads/classifence with its licence, and country lookups then happen on your site. Nothing about your site's visitors is sent.
 * While that database is not downloaded yet, a visitor's IP address is sent to the API to find their country, for the country rule; the answer is remembered on the site for a day, under a salted hash of the address.
 * Lead locations (on by default with a key; Classifence → General): for a comment, registration or contact form that the checks let through, the visitor's IP address is sent to the API to find its country, region and city, at most once a day per address, after the page is sent. Only the place is counted on your site; the address is not stored. Login and lost password forms are never looked up.
 
@@ -118,7 +118,7 @@ No. Local protection works without one. A free account adds country rules, dispo
 
 = Where do I put the API key? =
 
-In Classifence → Connection. Paste the key and press "Save and test"; the page then shows whether it works.
+In Classifence → Connection, or in the first step of the setup guide. Paste the key, tick the box to agree to what is sent to Classifence, and press "Save and test"; the page then shows whether it works.
 
 = How do I protect another form? =
 

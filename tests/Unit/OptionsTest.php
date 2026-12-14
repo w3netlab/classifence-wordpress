@@ -8,6 +8,7 @@
 namespace Classifence\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use Classifence\Consent;
 use Classifence\Options;
 
 /**
@@ -116,12 +117,32 @@ class OptionsTest extends TestCase {
 	public function test_the_saved_key_is_used_without_the_constant() {
 		Functions\when( 'get_option' )->alias(
 			static function ( $name, $fallback = false ) {
+				if ( Consent::OPTION === $name ) {
+					return array(
+						'at'   => 1765000000,
+						'user' => 1,
+					);
+				}
 				return Options::KEY_OPTION === $name ? 'clf_live_saved_fixture' : $fallback;
 			}
 		);
 		$options = new Options();
 		$this->assertSame( 'clf_live_saved_fixture', $options->api_key() );
 		$this->assertSame( 'settings', $options->api_key_source() );
+		$this->assertFalse( $options->key_waits_for_consent() );
+	}
+
+	public function test_a_key_without_consent_is_not_used() {
+		Functions\when( 'get_option' )->alias(
+			static function ( $name, $fallback = false ) {
+				return Options::KEY_OPTION === $name ? 'clf_live_saved_fixture' : $fallback;
+			}
+		);
+		$options = new Options();
+		$this->assertSame( '', $options->api_key(), 'Nothing may be sent before the owner agrees.' );
+		$this->assertSame( 'clf_live_saved_fixture', $options->stored_api_key() );
+		$this->assertSame( 'settings', $options->api_key_source() );
+		$this->assertTrue( $options->key_waits_for_consent() );
 	}
 
 	public function test_lines() {

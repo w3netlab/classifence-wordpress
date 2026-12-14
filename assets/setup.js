@@ -25,14 +25,29 @@
 				target = list[ i ];
 			}
 		}
-		var dots = dialog.querySelectorAll( '.cf-wizard-dot' );
-		for ( var d = 0; d < dots.length; d++ ) {
-			dots[ d ].classList.toggle( 'is-current', dots[ d ].getAttribute( 'data-step' ) === name );
+		var items = dialog.querySelectorAll( '.cf-stepper-item' );
+		for ( var d = 0; d < items.length; d++ ) {
+			var current = items[ d ].getAttribute( 'data-step' ) === name;
+			var link = items[ d ].querySelector( '.cf-stepper-link' );
+			items[ d ].classList.toggle( 'is-current', current );
+			if ( link ) {
+				if ( current ) {
+					link.setAttribute( 'aria-current', 'step' );
+				} else {
+					link.removeAttribute( 'aria-current' );
+				}
+			}
+		}
+		progress( name );
+		var main = target ? target.querySelector( '.cf-wizard-main' ) : null;
+		if ( main ) {
+			main.scrollTop = 0;
 		}
 		if ( target ) {
 			var focus = target.querySelector( 'input:not([type=hidden]), button' );
 			if ( focus ) {
-				focus.focus();
+				// Keep the step at its top: its title explains the field.
+				focus.focus( { preventScroll: true } );
 			}
 		}
 		return target;
@@ -50,6 +65,10 @@
 		if ( line ) {
 			line.textContent = text || '';
 			line.classList.toggle( 'is-error', !! bad );
+			// The step scrolls under the buttons: bring the message into view.
+			if ( text && line.scrollIntoView ) {
+				line.scrollIntoView( { block: 'nearest' } );
+			}
 		}
 	}
 
@@ -61,10 +80,30 @@
 		form.classList.toggle( 'is-busy', on );
 	}
 
-	function markDone( name ) {
-		var dot = dialog.querySelector( '.cf-wizard-dot[data-step="' + name + '"]' );
-		if ( dot ) {
-			dot.classList.add( 'is-done' );
+	// The green line runs to the furthest step reached, or shown.
+	function progress( name ) {
+		var bar = dialog.querySelector( '.cf-stepper' );
+		var items = dialog.querySelectorAll( '.cf-stepper-item' );
+		if ( ! bar || items.length < 2 ) {
+			return;
+		}
+		var far = name === 'finish' ? items.length - 1 : 0;
+		for ( var i = 0; i < items.length; i++ ) {
+			var reached = items[ i ].classList.contains( 'is-done' ) || items[ i ].classList.contains( 'is-skipped' );
+			if ( reached || items[ i ].getAttribute( 'data-step' ) === name ) {
+				far = Math.max( far, i );
+			}
+		}
+		bar.style.setProperty( '--cf-progress', String( far / ( items.length - 1 ) ) );
+	}
+
+	// A step's dot and its line in the summary: done (green) or skipped (amber).
+	function mark( name, status ) {
+		var done = status === 'done';
+		var nodes = dialog.querySelectorAll( '.cf-stepper-item[data-step="' + name + '"], .cf-summary-item[data-step="' + name + '"]' );
+		for ( var i = 0; i < nodes.length; i++ ) {
+			nodes[ i ].classList.toggle( 'is-done', done );
+			nodes[ i ].classList.toggle( 'is-skipped', ! done );
 		}
 	}
 
@@ -96,7 +135,7 @@
 	}
 
 	function advance( form, result ) {
-		markDone( form.getAttribute( 'data-step' ) );
+		mark( form.getAttribute( 'data-step' ), result.status || 'done' );
 		if ( result.done ) {
 			finished = true;
 			show( 'finish' );
@@ -194,6 +233,12 @@
 			}
 			if ( event.target.closest( '[data-cf-setup-close]' ) ) {
 				dialog.close();
+				return;
+			}
+			var go = event.target.closest( '[data-cf-setup-go]' );
+			if ( go && dialog.contains( go ) ) {
+				event.preventDefault();
+				show( go.getAttribute( 'data-cf-setup-go' ) );
 				return;
 			}
 			var back = event.target.closest( '[data-cf-setup-back]' );

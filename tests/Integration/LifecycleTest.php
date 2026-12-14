@@ -56,6 +56,7 @@ class LifecycleTest extends TestCase {
 		$this->assertFalse( get_option( Options::OPTION ) );
 		$this->assertFalse( get_option( Options::KEY_OPTION ) );
 		$this->assertFalse( get_option( Connection::OPTION ) );
+		$this->assertFalse( get_option( \Classifence\Consent::OPTION ) );
 		$this->assertFalse( get_option( Log::DB_VERSION_OPTION ) );
 		// Put the table back for the other tests.
 		Log::install();

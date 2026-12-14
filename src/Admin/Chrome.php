@@ -195,6 +195,10 @@ class Chrome {
 	private static function plan_badge() {
 		$status  = Connection::status();
 		$has_key = '' !== Plugin::instance()->options()->api_key();
+		if ( Plugin::instance()->options()->key_waits_for_consent() ) {
+			printf( '<a class="cf-badge cf-badge-warn" href="%1$s">%2$s</a>', esc_url( SettingsPage::url( 'connection' ) ), esc_html__( 'Waiting for your agreement', 'classifence' ) );
+			return;
+		}
 		// The links come from Upgrade, whose output is escaped there.
 		$link = Upgrade::header_link( $status, $has_key );
 		if ( array() === $status ) {
@@ -281,11 +285,12 @@ class Chrome {
 				'fill'   => true,
 			),
 			'path'           => array(
-				'd'              => true,
-				'fill'           => true,
-				'stroke'         => true,
-				'stroke-width'   => true,
-				'stroke-linecap' => true,
+				'd'               => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
+				'stroke-linejoin' => true,
 			),
 			'circle'         => array(
 				'cx'   => true,

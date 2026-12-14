@@ -9,6 +9,7 @@ namespace Classifence\Admin;
 
 use Classifence\Api\Client;
 use Classifence\Connection;
+use Classifence\Consent;
 use Classifence\Country\Updater;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
@@ -57,6 +58,8 @@ class SettingsPage {
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_post_classifence_save_key', array( $this, 'handle_save_key' ) );
 		add_action( 'admin_post_classifence_remove_key', array( $this, 'handle_remove_key' ) );
+		add_action( 'admin_post_classifence_agree', array( $this, 'handle_agree' ) );
+		add_action( 'admin_post_classifence_withdraw', array( $this, 'handle_withdraw' ) );
 		add_action( 'admin_post_classifence_test_connection', array( $this, 'handle_test_connection' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( CLASSIFENCE_FILE ), array( $this, 'action_links' ) );
 	}
@@ -188,11 +191,14 @@ class SettingsPage {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only selects one of our fixed messages.
 		$code     = isset( $_GET['classifence_notice'] ) ? sanitize_key( wp_unslash( $_GET['classifence_notice'] ) ) : '';
 		$messages = array(
-			'key_saved'   => array( 'success', __( 'The key is saved. The result of the connection test is below.', 'classifence' ) ),
-			'key_invalid' => array( 'error', __( 'That does not look like an API key. Copy it again from your Classifence account.', 'classifence' ) ),
-			'key_removed' => array( 'success', __( 'The key is removed. Local protection keeps working; disposable email and AI spam detection are off.', 'classifence' ) ),
-			'key_locked'  => array( 'error', __( 'The key is set in your site\'s configuration, so it cannot be changed here.', 'classifence' ) ),
-			'tested'      => array( 'info', __( 'Connection tested. The result is below.', 'classifence' ) ),
+			'key_saved'         => array( 'success', __( 'The key is saved. The result of the connection test is below.', 'classifence' ) ),
+			'key_invalid'       => array( 'error', __( 'That does not look like an API key. Copy it again from your Classifence account.', 'classifence' ) ),
+			'key_removed'       => array( 'success', __( 'The key is removed. Local protection keeps working; disposable email and AI spam detection are off.', 'classifence' ) ),
+			'key_locked'        => array( 'error', __( 'The key is set in your site\'s configuration, so it cannot be changed here.', 'classifence' ) ),
+			'tested'            => array( 'info', __( 'Connection tested. The result is below.', 'classifence' ) ),
+			'consent_needed'    => array( 'error', Consent::needed_text() ),
+			'agreed'            => array( 'success', __( 'Thank you. Classifence\'s online checks are on; the connection test is below.', 'classifence' ) ),
+			'consent_withdrawn' => array( 'success', __( 'Consent withdrawn. Nothing is sent to Classifence until you agree again; local protection keeps working.', 'classifence' ) ),
 		);
 		/**
 		 * More notices for the settings page: code => array( type, text ).
@@ -213,13 +219,14 @@ class SettingsPage {
 	 * @return void
 	 */
 	private function render_connection() {
-		$source = $this->options->api_key_source();
-		$key    = $this->options->api_key();
-		$status = 'none' === $source ? array() : Connection::status();
+		$source  = $this->options->api_key_source();
+		$key     = $this->options->stored_api_key();
+		$waiting = $this->options->key_waits_for_consent();
+		$status  = 'none' === $source || $waiting ? array() : Connection::status();
 
 		echo '<div class="classifence-card cf-key-card">';
 		echo '<div class="cf-card-head"><h2>' . esc_html__( 'Classifence API key', 'classifence' ) . '</h2>';
-		self::status_pill( $source, $status );
+		self::status_pill( $source, $status, $waiting );
 		echo '<span class="cf-card-links">';
 		echo Upgrade::link( self::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'cf-link cf-icon-external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
 		echo Upgrade::link( self::KEYS_URL, __( 'Your API keys', 'classifence' ), 'cf-link cf-icon-external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
@@ -232,7 +239,7 @@ class SettingsPage {
 				esc_html__( 'The key is set in your site\'s configuration: %s', 'classifence' ),
 				'<code>' . esc_html( Options::mask_key( $key ) ) . '</code>'
 			) . '</p>';
-		} else {
+		} elseif ( ! $waiting ) {
 			echo '<form class="cf-key-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'classifence_save_key' );
 			echo '<input type="hidden" name="action" value="classifence_save_key">';
@@ -243,10 +250,27 @@ class SettingsPage {
 				esc_attr( 'none' === $source ? 'clf_live_…' : Options::mask_key( $key ) )
 			);
 			submit_button( 'none' === $source ? __( 'Save and test', 'classifence' ) : __( 'Replace the key', 'classifence' ), 'primary', 'submit', false );
-			echo '</div></form>';
-		}
+			echo '</div>';
+			if ( ! Consent::given() ) {
+				echo Consent::checkbox( 'classifence-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Consent::checkbox().
+			}
+			echo '</form>';
+		}//end if
 
-		if ( 'none' !== $source ) {
+		if ( $waiting ) {
+			echo '<div class="cf-consent-box">';
+			echo '<p><strong>' . esc_html__( 'A key is set, but nothing is sent to Classifence until you agree.', 'classifence' ) . '</strong> ' . esc_html__( 'Local protection keeps working meanwhile.', 'classifence' ) . '</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( 'classifence_agree' );
+			echo '<input type="hidden" name="action" value="classifence_agree">';
+			echo Consent::checkbox( 'classifence-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Consent::checkbox().
+			submit_button( __( 'Agree and test', 'classifence' ), 'primary', 'submit', false );
+			echo '</form>';
+			if ( 'settings' === $source ) {
+				$this->remove_key_form();
+			}
+			echo '</div>';
+		} elseif ( 'none' !== $source ) {
 			echo '<div class="cf-key-tools">';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'classifence_test_connection' );
@@ -254,16 +278,23 @@ class SettingsPage {
 			submit_button( __( 'Test connection', 'classifence' ), 'secondary', 'submit', false );
 			echo '</form>';
 			if ( 'settings' === $source ) {
-				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-				wp_nonce_field( 'classifence_remove_key' );
-				echo '<input type="hidden" name="action" value="classifence_remove_key">';
-				submit_button( __( 'Remove the key', 'classifence' ), 'delete', 'submit', false );
-				echo '</form>';
+				$this->remove_key_form();
 			}
 			echo '<span class="cf-key-when">' . esc_html( self::tested_text( $status ) ) . '</span>';
 			echo '</div>';
 			$this->render_problems( $status );
-		}
+			echo '<form class="cf-consent-given" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( 'classifence_withdraw' );
+			echo '<input type="hidden" name="action" value="classifence_withdraw">';
+			printf(
+				'%1$s <a href="%2$s" target="_blank" rel="noopener noreferrer">%3$s</a> <button type="submit" class="button-link">%4$s</button>',
+				esc_html( Consent::given_text() ),
+				esc_url( Consent::PRIVACY_URL ),
+				esc_html__( 'Privacy policy', 'classifence' ),
+				esc_html__( 'Withdraw', 'classifence' )
+			);
+			echo '</form>';
+		}//end if
 
 		echo '</div>';
 
@@ -276,16 +307,33 @@ class SettingsPage {
 	}
 
 	/**
-	 * The key's state beside the card's title.
+	 * The button that removes the saved key (and the consent with it).
 	 *
-	 * @param string               $source Where the key comes from.
-	 * @param array<string, mixed> $status The last connection test.
 	 * @return void
 	 */
-	private static function status_pill( $source, array $status ) {
+	private function remove_key_form() {
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'classifence_remove_key' );
+		echo '<input type="hidden" name="action" value="classifence_remove_key">';
+		submit_button( __( 'Remove the key', 'classifence' ), 'delete', 'submit', false );
+		echo '</form>';
+	}
+
+	/**
+	 * The key's state beside the card's title.
+	 *
+	 * @param string               $source  Where the key comes from.
+	 * @param array<string, mixed> $status  The last connection test.
+	 * @param bool                 $waiting Whether the key waits for consent.
+	 * @return void
+	 */
+	private static function status_pill( $source, array $status, $waiting = false ) {
 		if ( 'none' === $source ) {
 			$class = ' cf-badge-muted';
 			$text  = __( 'No key', 'classifence' );
+		} elseif ( $waiting ) {
+			$class = ' cf-badge-warn';
+			$text  = __( 'Waiting for your agreement', 'classifence' );
 		} elseif ( array() === $status ) {
 			$class = ' cf-badge-muted';
 			$text  = __( 'Not tested yet', 'classifence' );
@@ -300,7 +348,7 @@ class SettingsPage {
 				/* translators: %s: plan name, such as Free or Pro. */
 				$text = sprintf( __( 'Connected · %s plan', 'classifence' ), ucfirst( $tier ) );
 			}
-		}
+		}//end if
 		echo '<span class="cf-badge' . esc_attr( $class ) . '">' . esc_html( $text ) . '</span>';
 	}
 
@@ -605,12 +653,14 @@ class SettingsPage {
 	}
 
 	/**
-	 * Save a typed key, then test it.
+	 * Save a typed key, then test it. Needs consent: already given, or the
+	 * box ticked now.
 	 *
-	 * @param string $raw The posted key.
+	 * @param string $raw    The posted key.
+	 * @param bool   $agreed Whether the consent box was ticked.
 	 * @return string The notice code to show.
 	 */
-	public function save_key( $raw ) {
+	public function save_key( $raw, $agreed = false ) {
 		if ( 'constant' === $this->options->api_key_source() ) {
 			return 'key_locked';
 		}
@@ -618,18 +668,64 @@ class SettingsPage {
 		if ( '' === $key ) {
 			return 'key_invalid';
 		}
+		if ( ! Consent::given() && ! $agreed ) {
+			return 'consent_needed';
+		}
 		$this->options->save_api_key( $key );
-		Connection::test( new Client( $key ) );
 		// Another key may belong to another account: its own profiles.
 		Profiles::forget();
-		( new ProfileNotice( $this->options ) )->refresh();
-		// The country database comes with a key: fetch it in the background.
-		Updater::schedule_soon();
+		$this->start( $agreed );
 		return 'key_saved';
 	}
 
 	/**
-	 * Remove the saved key.
+	 * Agree to use the key already set (wp-config.php's, or one saved before
+	 * consent was asked), then test it.
+	 *
+	 * @param bool $agreed Whether the consent box was ticked.
+	 * @return string The notice code to show.
+	 */
+	public function agree( $agreed ) {
+		if ( 'none' === $this->options->api_key_source() ) {
+			return 'key_invalid';
+		}
+		if ( ! $agreed ) {
+			return 'consent_needed';
+		}
+		$this->start( true );
+		return 'agreed';
+	}
+
+	/**
+	 * Record consent when given now, then use the key: test it, read its
+	 * profiles and fetch the country database in the background.
+	 *
+	 * @param bool $agreed Whether the consent box was ticked.
+	 * @return void
+	 */
+	private function start( $agreed ) {
+		if ( $agreed && ! Consent::given() ) {
+			Consent::record( get_current_user_id(), time() );
+		}
+		Connection::test( new Client( $this->options->api_key() ) );
+		( new ProfileNotice( $this->options ) )->refresh();
+		Updater::schedule_soon();
+	}
+
+	/**
+	 * Withdraw consent: the key stays, nothing is sent until consent is given again.
+	 *
+	 * @return string The notice code to show.
+	 */
+	public function withdraw() {
+		Consent::withdraw();
+		Connection::forget();
+		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
+		return 'consent_withdrawn';
+	}
+
+	/**
+	 * Remove the saved key, and with it the consent.
 	 *
 	 * @return string The notice code to show.
 	 */
@@ -638,8 +734,10 @@ class SettingsPage {
 			return 'key_locked';
 		}
 		$this->options->delete_api_key();
+		Consent::withdraw();
 		Connection::forget();
 		Profiles::forget();
+		wp_clear_scheduled_hook( Updater::UPDATE_ACTION );
 		return 'key_removed';
 	}
 
@@ -662,7 +760,27 @@ class SettingsPage {
 		$this->guard( 'classifence_save_key' );
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- guard() checked the nonce; Options::clean_key() checks the key, which sanitize_text_field() could alter.
 		$raw = isset( $_POST['classifence_api_key'] ) ? (string) wp_unslash( $_POST['classifence_api_key'] ) : '';
-		$this->back( $this->save_key( $raw ) );
+		$this->back( $this->save_key( $raw, Consent::posted( wp_unslash( $_POST ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- guard() checked the nonce; posted() only compares one field with '1'.
+	}
+
+	/**
+	 * Form handler: agree to use the key already set.
+	 *
+	 * @return void
+	 */
+	public function handle_agree() {
+		$this->guard( 'classifence_agree' );
+		$this->back( $this->agree( Consent::posted( wp_unslash( $_POST ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- guard() checked the nonce; posted() only compares one field with '1'.
+	}
+
+	/**
+	 * Form handler: withdraw consent.
+	 *
+	 * @return void
+	 */
+	public function handle_withdraw() {
+		$this->guard( 'classifence_withdraw' );
+		$this->back( $this->withdraw() );
 	}
 
 	/**
