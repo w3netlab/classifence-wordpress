@@ -905,13 +905,29 @@ class Setup {
 	 * @return array{ok: bool, message: string, next: string, done: bool, status?: string, sitekey?: string}
 	 */
 	private function advance( $step, array $result, $state = self::DONE ) {
+		$finished_before = self::is_done();
 		self::complete( $step, $state );
 		$result['ok']     = true;
 		$result['status'] = self::status( $step );
-		$result['done']   = self::is_done();
 		$keys             = array_keys( self::steps() );
 		$index            = (int) array_search( $step, $keys, true );
-		$result['next']   = $result['done'] ? 'finish' : ( isset( $keys[ $index + 1 ] ) ? $keys[ $index + 1 ] : self::next_step() );
+		if ( $finished_before ) {
+			// The guide was opened again to finish skipped steps: on to the
+			// next one still skipped, after this step (never back to one just
+			// skipped again), else the summary.
+			$next = '';
+			foreach ( self::skipped() as $skipped ) {
+				if ( (int) array_search( $skipped, $keys, true ) > $index ) {
+					$next = $skipped;
+					break;
+				}
+			}
+			$result['done'] = '' === $next;
+			$result['next'] = $result['done'] ? 'finish' : $next;
+			return $result;
+		}
+		$result['done'] = self::is_done();
+		$result['next'] = $result['done'] ? 'finish' : ( isset( $keys[ $index + 1 ] ) ? $keys[ $index + 1 ] : self::next_step() );
 		return $result;
 	}
 
@@ -1145,7 +1161,7 @@ class Setup {
 	private static function posted_fields() {
 		$post = array();
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- handle_step() checked the nonce.
-		foreach ( array( 'classifence_api_key', 'classifence_monitor', 'classifence_proxy', 'turnstile_site_key', 'turnstile_secret', 'token' ) as $name ) {
+		foreach ( array( 'classifence_api_key', Consent::FIELD, 'classifence_monitor', 'classifence_proxy', 'turnstile_site_key', 'turnstile_secret', 'token' ) as $name ) {
 			if ( isset( $_POST[ $name ] ) ) {
 				$post[ $name ] = sanitize_text_field( wp_unslash( $_POST[ $name ] ) );
 			}
