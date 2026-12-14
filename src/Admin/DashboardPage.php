@@ -18,6 +18,7 @@ use Classifence\Reports\ProfileNotice;
 use Classifence\Reports\Summary;
 use Classifence\Stats\Stats;
 use Classifence\Stats\Visitors;
+use Classifence\Text;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -244,7 +245,7 @@ class DashboardPage {
 		);
 		$plugin  = isset( $plugins[ $integration ] ) ? $plugins[ $integration ] : $integration;
 		// These plugins keep their forms as posts, so their titles are known.
-		if ( in_array( $integration, array( 'cf7', 'wpforms', 'forminator' ), true ) && ctype_digit( $form_id ) ) {
+		if ( in_array( $integration, array( 'cf7', 'wpforms', 'forminator' ), true ) && Text::is_digits( $form_id ) ) {
 			$title = get_the_title( (int) $form_id );
 			if ( '' !== $title ) {
 				return $plugin . ': ' . $title;

@@ -12,6 +12,7 @@ use Classifence\Options;
 use Classifence\Pipeline\Check;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
+use Classifence\Text;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -59,7 +60,7 @@ class ContentCheck implements Check {
 		}
 		$message = Messages::get( $this->options, Messages::BLOCKED );
 		foreach ( $this->options->list_of( 'blocked_keywords' ) as $keyword ) {
-			if ( false !== mb_stripos( $text, $keyword ) ) {
+			if ( Text::contains( $text, $keyword ) ) {
 				return Verdict::block( 'blocked_keyword', $message, array( 'keyword' => $keyword ) );
 			}
 		}

@@ -28,6 +28,9 @@
 	--cf-warn: #93500a;
 	--cf-warn-soft: #fffaeb;
 	--cf-warn-line: #f5dfae;
+	--cf-skip: #854f0b;
+	--cf-skip-soft: #faeeda;
+	--cf-skip-line: #ba7517;
 	--cf-shadow-xs: 0 1px 2px rgba(16, 24, 40, .05);
 	--cf-radius: 12px;
 	--cf-radius-sm: 8px;
@@ -1619,18 +1622,26 @@ body.classifence-screen #wpbody-content {
 	font-weight: 600;
 }
 
-/* The guide's dialog (and its one-step page without JavaScript). */
+/* The guide's dialog (and its one-step page without JavaScript). The
+   dialog has a fixed size, so it does not jump between steps: its header,
+   progress bar and buttons stay put while a step's content scrolls. */
 .cf-wizard-dialog {
-	width: min(720px, calc(100vw - 32px));
+	width: min(960px, calc(100vw - 48px));
 	max-width: none;
-	max-height: calc(100vh - 48px);
+	height: min(760px, calc(100vh - 48px));
+	max-height: none;
 	margin: auto;
 	padding: 0;
 	border: 0;
-	border-radius: 14px;
+	border-radius: 16px;
 	background: var(--cf-panel);
 	box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .45);
-	overflow: auto;
+	overflow: hidden;
+}
+
+.cf-wizard-dialog[open] {
+	display: flex;
+	flex-direction: column;
 }
 
 .cf-wizard-dialog::backdrop {
@@ -1638,53 +1649,205 @@ body.classifence-screen #wpbody-content {
 }
 
 .cf-wizard-head {
-	position: sticky;
-	top: 0;
-	z-index: 1;
 	display: flex;
+	flex: none;
 	align-items: center;
-	gap: 14px;
-	padding: 14px 20px;
-	border-bottom: 1px solid var(--cf-line-soft);
-	background: var(--cf-panel);
+	gap: 10px;
+	padding: 16px 22px 4px;
+}
+
+.cf-wizard-head .cf-logo-mark {
+	width: 26px;
+	height: 26px;
+	flex: none;
 }
 
 .cf-wizard-brand {
 	color: var(--cf-ink);
+	font-size: 15px;
 	font-weight: 650;
 }
 
-.cf-wizard-dots {
+.cf-wizard-time {
+	color: var(--cf-muted);
+	font-size: 12.5px;
+}
+
+.cf-wizard-head .cf-wizard-close {
+	margin-left: auto;
+}
+
+/* The progress bar: dots joined by a line, a label and a state under each. */
+.cf-wizard-progress {
+	flex: none;
+	padding: 16px 10px 14px;
+	border-bottom: 1px solid var(--cf-line-soft);
+}
+
+.cf-stepper {
+	position: relative;
+}
+
+.cf-stepper-track {
+	position: absolute;
+	top: 14px;
+	right: calc(50% / var(--cf-steps, 6));
+	left: calc(50% / var(--cf-steps, 6));
+	height: 2px;
+	background: var(--cf-line);
+}
+
+.cf-stepper-fill {
+	display: block;
+	width: min(100%, calc(var(--cf-progress, 0) * 100% + 32px));
+	height: 100%;
+	background: var(--cf-accent);
+	transition: width .25s ease;
+}
+
+.cf-app .cf-stepper-list {
+	position: relative;
 	display: flex;
-	gap: 6px;
-	margin: 0 auto 0 0;
+	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.cf-wizard-dot {
-	display: grid;
-	width: 24px;
-	height: 24px;
+.cf-app .cf-stepper-item {
+	flex: 1;
+	min-width: 0;
 	margin: 0;
-	border: 1px solid var(--cf-line);
-	border-radius: 50%;
-	color: var(--cf-muted);
-	font-size: 12px;
-	font-weight: 650;
-	place-items: center;
 }
 
-.cf-wizard-dot.is-current {
+.cf-app .cf-stepper-link {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 5px;
+	color: var(--cf-muted);
+	text-decoration: none;
+}
+
+.cf-app .cf-stepper-link:focus {
+	box-shadow: none;
+	outline: none;
+}
+
+.cf-stepper-dot {
+	display: grid;
+	width: 30px;
+	height: 30px;
+	box-sizing: border-box;
+	border: 1.5px solid var(--cf-line);
+	border-radius: 50%;
+	background: var(--cf-panel);
+	color: var(--cf-muted);
+	font-size: 13px;
+	font-weight: 600;
+	place-items: center;
+	transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.cf-app .cf-stepper-link:focus-visible .cf-stepper-dot {
+	outline: 2px solid var(--cf-accent);
+	outline-offset: 3px;
+}
+
+.cf-app .cf-stepper-link:hover .cf-stepper-dot {
+	border-color: var(--cf-accent);
+}
+
+.cf-stepper-dot svg,
+.cf-stepper-item .cf-st-done,
+.cf-stepper-item .cf-st-skipped,
+.cf-stepper-item .cf-st-now,
+.cf-stepper-item .cf-sr-done,
+.cf-stepper-item .cf-sr-skipped,
+.cf-summary-item .cf-sr-skipped,
+.cf-summary-item .cf-icon-skip,
+.cf-summary-item .cf-link {
+	display: none;
+}
+
+.cf-stepper-label {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cf-stepper-state {
+	min-height: 14px;
+	margin-top: -3px;
+	font-size: 11px;
+}
+
+/* Current: a ring and its number. */
+.cf-stepper-item.is-current .cf-stepper-dot {
+	box-shadow: 0 0 0 4px var(--cf-accent-soft);
+}
+
+.cf-stepper-item.is-current:not(.is-done):not(.is-skipped) .cf-stepper-dot {
 	border-color: var(--cf-accent);
 	color: var(--cf-accent-ink);
-	box-shadow: 0 0 0 3px var(--cf-accent-soft);
 }
 
-.cf-wizard-dot.is-done {
+.cf-stepper-item.is-current:not(.is-done):not(.is-skipped) .cf-st-now {
+	display: inline;
+}
+
+.cf-stepper-item.is-current .cf-stepper-label,
+.cf-stepper-item.is-done .cf-stepper-label {
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
+/* Done: green, with a check. */
+.cf-stepper-item.is-done .cf-stepper-dot {
 	border-color: var(--cf-accent);
 	background: var(--cf-accent);
 	color: #fff;
+}
+
+.cf-stepper-item.is-done .cf-stepper-state {
+	color: var(--cf-accent-ink);
+}
+
+/* Skipped: amber, with a skip mark; it can be finished later. */
+.cf-stepper-item.is-skipped .cf-stepper-dot {
+	border-color: var(--cf-skip-line);
+	background: var(--cf-skip-soft);
+	color: var(--cf-skip);
+}
+
+.cf-stepper-item.is-skipped .cf-stepper-state {
+	color: var(--cf-skip);
+}
+
+.cf-stepper-item.is-done .cf-stepper-num,
+.cf-stepper-item.is-skipped .cf-stepper-num {
+	display: none;
+}
+
+.cf-stepper-item.is-done .cf-icon-check,
+.cf-stepper-item.is-skipped:not(.is-done) .cf-icon-skip {
+	display: block;
+}
+
+.cf-stepper-item.is-done .cf-st-done,
+.cf-stepper-item.is-skipped:not(.is-done) .cf-st-skipped {
+	display: inline;
+}
+
+.cf-stepper-item.is-done .cf-sr-done,
+.cf-stepper-item.is-skipped:not(.is-done) .cf-sr-skipped {
+	display: inline;
+}
+
+.cf-stepper-item.is-done .cf-sr-todo,
+.cf-stepper-item.is-skipped .cf-sr-todo {
+	display: none;
 }
 
 .cf-app .cf-wizard-close {
@@ -1697,9 +1860,35 @@ body.classifence-screen #wpbody-content {
 	line-height: 1;
 }
 
-.cf-wizard-body,
+.cf-wizard-dialog .cf-wizard-body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.cf-wizard-dialog .cf-wizard-step:not([hidden]) {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.cf-wizard-dialog .cf-wizard-main {
+	flex: 1;
+	min-height: 0;
+	padding: 22px 28px 8px;
+	overflow-y: auto;
+}
+
 .cf-wizard-page {
-	padding: 6px 24px 20px;
+	padding: 18px 24px 20px;
+}
+
+.cf-wizard-page .cf-stepper {
+	margin: 0 0 18px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid var(--cf-line-soft);
 }
 
 .cf-app .cf-wizard-step h2 {
@@ -1711,7 +1900,7 @@ body.classifence-screen #wpbody-content {
 }
 
 .cf-wizard-count {
-	margin: 14px 0 0;
+	margin: 0;
 	color: var(--cf-accent-ink);
 	font-size: 12px;
 	font-weight: 650;
@@ -1861,6 +2050,23 @@ body.classifence-screen #wpbody-content {
 	border-top: 1px solid var(--cf-line-soft);
 }
 
+.cf-wizard-dialog .cf-wizard-actions {
+	flex: none;
+	margin: 0;
+	padding: 14px 28px;
+	background: var(--cf-panel);
+}
+
+.cf-app .cf-wizard-actions .button {
+	min-height: 38px;
+	padding: 0 18px;
+	line-height: 36px;
+}
+
+.cf-wizard-actions-center {
+	justify-content: center;
+}
+
 .cf-wizard-spacer {
 	flex: 1;
 }
@@ -1869,8 +2075,8 @@ body.classifence-screen #wpbody-content {
 	opacity: .7;
 }
 
-.cf-wizard-finish {
-	padding: 24px 0 8px;
+.cf-wizard-finish .cf-wizard-main {
+	padding-top: 28px;
 	text-align: center;
 }
 
@@ -1886,19 +2092,170 @@ body.classifence-screen #wpbody-content {
 	place-items: center;
 }
 
-.cf-wizard-finish .cf-wizard-actions {
-	justify-content: center;
-	border-top: 0;
+.cf-wizard-done-mark svg {
+	width: 28px;
+	height: 28px;
+}
+
+/* The finish screen's list: each step done or skipped. */
+.cf-app .cf-wizard-summary {
+	max-width: 480px;
+	margin: 18px auto 0;
+	padding: 0;
+	list-style: none;
+	text-align: left;
+}
+
+.cf-app .cf-summary-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--cf-line-soft);
+}
+
+.cf-summary-icon {
+	display: grid;
+	width: 22px;
+	height: 22px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--cf-accent);
+	color: #fff;
+	place-items: center;
+}
+
+.cf-summary-item.is-skipped:not(.is-done) .cf-summary-icon {
+	border: 1px solid var(--cf-skip-line);
+	background: var(--cf-skip-soft);
+	color: var(--cf-skip);
+}
+
+.cf-summary-item.is-skipped:not(.is-done) .cf-icon-check {
+	display: none;
+}
+
+.cf-summary-item.is-skipped:not(.is-done) .cf-icon-skip,
+.cf-summary-item.is-skipped:not(.is-done) .cf-link,
+.cf-summary-item.is-skipped:not(.is-done) .cf-sr-skipped {
+	display: inline;
+}
+
+.cf-summary-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.cf-summary-title {
+	flex: 1;
+	color: var(--cf-ink);
+}
+
+/* The key and the consent to use the service. */
+.cf-wizard-keybox {
+	padding: 14px 16px;
+	border: 1px solid var(--cf-line);
+	border-radius: 12px;
+}
+
+.cf-app .cf-consent {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 12px 0 0;
+	color: var(--cf-text);
+	font-size: 13px;
+	line-height: 1.55;
+	cursor: pointer;
+}
+
+.cf-app .cf-key-form label.cf-consent {
+	display: flex;
+	margin: 12px 0 0;
+	color: var(--cf-text);
+	font-weight: 400;
+}
+
+.cf-app .cf-consent input[type="checkbox"] {
+	flex: none;
+	margin: 2px 0 0;
+}
+
+.cf-app .cf-consent-given {
+	margin: 12px 0 0;
+	color: var(--cf-muted);
+	font-size: 12.5px;
+}
+
+.cf-app .cf-consent-given .button-link {
+	font-size: 12.5px;
+}
+
+.cf-consent-box {
+	margin: 14px 0 0;
+	padding: 12px 14px;
+	border: 1px solid var(--cf-warn-line);
+	border-radius: var(--cf-radius-sm);
+	background: var(--cf-warn-soft);
+}
+
+.cf-consent-box form {
+	display: inline-block;
+	margin: 10px 8px 0 0;
+}
+
+.cf-consent-box form .cf-consent {
+	margin: 0 0 10px;
+}
+
+.cf-app .cf-badge-warn {
+	background: var(--cf-skip-soft);
+	color: var(--cf-skip);
+}
+
+.cf-wizard-dialog .cf-setup-forms {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cf-stepper-fill,
+	.cf-stepper-dot {
+		transition: none;
+	}
 }
 
 @media (max-width: 600px) {
+	.cf-wizard-dialog {
+		width: 100vw;
+		height: 100vh;
+		border-radius: 0;
+	}
+
+	.cf-wizard-time {
+		display: none;
+	}
+
 	.cf-wizard-compare,
-	.cf-wizard-pair {
+	.cf-wizard-pair,
+	.cf-wizard-dialog .cf-setup-forms {
 		grid-template-columns: 1fr;
 	}
 
-	.cf-wizard-dots {
-		display: none;
+	.cf-wizard-dialog .cf-wizard-main,
+	.cf-wizard-dialog .cf-wizard-actions {
+		padding-right: 16px;
+		padding-left: 16px;
+	}
+
+	.cf-stepper-label,
+	.cf-stepper-state {
+		visibility: hidden;
+	}
+
+	.cf-stepper-item.is-current .cf-stepper-label {
+		overflow: visible;
+		visibility: visible;
 	}
 }
 

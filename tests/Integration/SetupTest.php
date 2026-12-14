@@ -272,6 +272,78 @@ class SetupTest extends TestCase {
 		$this->assertStringNotContainsString( 'cf-setup-card', (string) ob_get_clean() );
 	}
 
+	public function test_done_and_skipped_steps_are_told_apart() {
+		$skipped = $this->setup->save_step( 'key', 'skip', array() );
+		$this->assertSame( Setup::SKIPPED, $skipped['status'] );
+		$saved = $this->setup->save_step( 'forms', 'save', array( 'classifence' => array( 'protect_comments' => '1' ) ) );
+		$this->assertSame( Setup::DONE, $saved['status'] );
+		$this->assertSame(
+			array(
+				'key'   => Setup::SKIPPED,
+				'forms' => Setup::DONE,
+			),
+			Setup::progress()
+		);
+		$this->assertSame( array( 'key', 'forms' ), Setup::completed() );
+		$this->assertSame( 'protect', Setup::next_step() );
+
+		$this->setup->save_step( 'forms', 'skip', array() );
+		$this->assertSame( Setup::DONE, Setup::status( 'forms' ), 'Skipping a done step later keeps it done.' );
+
+		$this->assertSame( '', Setup::status( 'emails' ), 'Not reached yet.' );
+	}
+
+	public function test_progress_saved_before_1_0_3_reads_as_done() {
+		update_option( Setup::PROGRESS_OPTION, array( 'forms', 'key', 'unknown' ) );
+		$this->assertSame(
+			array(
+				'key'   => Setup::DONE,
+				'forms' => Setup::DONE,
+			),
+			Setup::progress()
+		);
+	}
+
+	public function test_a_skipped_key_or_turnstile_turns_green_once_set_up_elsewhere() {
+		$this->setup->save_step( 'key', 'skip', array() );
+		$this->setup->save_step( 'turnstile', 'skip', array() );
+		$this->assertSame( Setup::SKIPPED, Setup::status( 'key' ) );
+
+		update_option( Options::KEY_OPTION, 'clf_live_fixture_setup_key_000000000000000000000000000000' );
+		$this->assertSame( Setup::DONE, Setup::status( 'key' ), 'A key with consent.' );
+		\Classifence\Consent::withdraw();
+		$this->assertSame( Setup::SKIPPED, Setup::status( 'key' ), 'A key without consent does not count.' );
+
+		$values                       = Options::defaults();
+		$values['turnstile_site_key'] = '0x4AAAAAAAsite-fixture';
+		update_option( Options::OPTION, $values );
+		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAAsecret-fixture_x' );
+		Plugin::instance()->options()->flush();
+		$this->assertSame( Setup::DONE, Setup::status( 'turnstile' ) );
+	}
+
+	public function test_the_dialog_has_the_progress_bar_and_the_summary() {
+		$this->setup->save_step( 'key', 'skip', array() );
+		$this->setup->save_step( 'forms', 'save', array( 'classifence' => array( 'protect_comments' => '1' ) ) );
+		$this->on_our_screen();
+		ob_start();
+		$this->setup->dialog();
+		$dialog = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'About 2 minutes', $dialog );
+		$this->assertSame( 6, substr_count( $dialog, 'class="cf-stepper-item' ) );
+		foreach ( array( 'Key', 'Forms', 'Protection', 'Your host', 'Turnstile', 'Alerts' ) as $label ) {
+			$this->assertStringContainsString( '<span class="cf-stepper-label" aria-hidden="true">' . $label . '</span>', $dialog, $label );
+		}
+		$this->assertMatchesRegularExpression( '/class="cf-stepper-item is-skipped" data-step="key"/', $dialog );
+		$this->assertMatchesRegularExpression( '/class="cf-stepper-item is-done" data-step="forms"/', $dialog );
+		$this->assertMatchesRegularExpression( '/class="cf-stepper-item is-current" data-step="protect"><a[^>]*aria-current="step"/', $dialog );
+		$this->assertStringContainsString( '--cf-progress: 0.4000', $dialog, 'The line runs to the current step, the third of six.' );
+		$this->assertSame( 6, substr_count( $dialog, 'class="cf-summary-item' ) );
+		$this->assertStringContainsString( 'Finish this step', $dialog );
+		$this->assertStringContainsString( 'Key: skipped', $dialog, 'Screen readers hear each state.' );
+	}
+
 	public function test_without_javascript_the_guide_is_one_step_a_page() {
 		$_GET['setup'] = '1';
 		$_GET['step']  = 'emails';
@@ -286,5 +358,7 @@ class SetupTest extends TestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'Add your free Classifence key (optional)</h2>', $html );
 		$this->assertStringContainsString( '>Continue without a key</button>', $html );
+		$this->assertStringContainsString( 'class="cf-stepper"', $html, 'The progress bar, its dots as links.' );
+		$this->assertStringContainsString( 'step=emails', $html );
 	}
 }

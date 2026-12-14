@@ -44,6 +44,11 @@ abstract class TestCase extends \WP_UnitTestCase {
 		delete_option( \Classifence\Routing\Profiles::OPTION );
 		delete_option( \Classifence\Routing\Profiles::NOTIFIED_OPTION );
 		delete_transient( \Classifence\Routing\Profiles::SOON_TRANSIENT );
+		delete_option( \Classifence\Admin\Setup::PROGRESS_OPTION );
+		delete_option( \Classifence\Admin\Setup::OPTION );
+		// Most tests are about what a key does once the owner agreed;
+		// ConsentTest withdraws it to test the agreement itself.
+		\Classifence\Consent::record( 1, time() );
 		Plugin::instance()->options()->flush();
 		$this->requests = array();
 		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );
@@ -136,7 +141,17 @@ abstract class TestCase extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Become an administrator.
+	 * Open a Classifence screen, where the setup dialog is drawn.
+	 *
+	 * @return void
+	 */
+	protected function on_our_screen() {
+		( new \Classifence\Admin\Menu( Plugin::instance()->options() ) )->add_menu();
+		set_current_screen( \Classifence\Admin\Menu::hook( \Classifence\Admin\DashboardPage::SLUG ) );
+	}
+
+	/**
+	 * Sign in as a new administrator.
 	 *
 	 * @return int The user's ID.
 	 */

@@ -149,7 +149,7 @@ class ListCheck implements Check {
 			$actual = array();
 			foreach ( count_chars( $part, 1 ) as $byte => $count ) {
 				$char = chr( $byte );
-				if ( ctype_alpha( $char ) ) {
+				if ( isset( $expected[ $char ] ) ) {
 					$actual[ $char ] = $count / $size * 100;
 				}
 			}

@@ -120,6 +120,14 @@ class SiteHealth {
 				__( 'Without an API key, country rules, disposable email detection and AI spam detection are off. A free key turns them on.', 'classifence' )
 			);
 		}
+		if ( $this->options->key_waits_for_consent() ) {
+			return $this->result(
+				'classifence_connection',
+				'recommended',
+				__( 'Classifence waits for your agreement to use its service', 'classifence' ),
+				__( 'A Classifence API key is set, but nothing is sent until an administrator ticks the box on the Classifence settings page, Connection tab. Until then, only local rules protect this site.', 'classifence' )
+			);
+		}
 		// A problem with real visitors' checks matters more than the last test.
 		$issue = Connection::recent_issue();
 		if ( ! empty( $issue ) ) {

@@ -316,12 +316,10 @@ class Plugin {
 		if ( ! wp_next_scheduled( self::CRON_DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_DAILY );
 		}
-		// 0.13.0 replaced DB-IP's files with IP2Location's: delete the old ones,
-		// and with a key fetch the new one in the background.
+		// 0.13.0 replaced DB-IP's files with IP2Location's: delete the old ones.
+		// Activation contacts no one (WordPress.org guideline 7): the country
+		// database comes when a key is saved with consent, or from the daily job.
 		( new Updater() )->remove_legacy();
-		if ( '' !== self::instance()->options()->api_key() && ! ( new CountryDb( CountryDb::default_dir() ) )->available() ) {
-			Updater::schedule_soon();
-		}
 	}
 
 	/**

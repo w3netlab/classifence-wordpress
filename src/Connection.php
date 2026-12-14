@@ -59,6 +59,11 @@ class Connection {
 	 * @return array<string, mixed>
 	 */
 	public static function status() {
+		// Without consent nothing is sent, so an outcome from before (a site
+		// that had a key before consent was asked) says nothing about now.
+		if ( ! Consent::given() ) {
+			return array();
+		}
 		$status = get_option( self::OPTION, array() );
 		return is_array( $status ) ? $status : array();
 	}

@@ -265,11 +265,23 @@ class Options {
 	}
 
 	/**
-	 * The API key: wp-config.php's constant first, then the saved one.
+	 * The API key to use: empty when none is set, or until the site owner
+	 * agrees to use the service (Consent). Everything that contacts the API
+	 * asks here, so a key without consent sends nothing.
+	 *
+	 * @return string
+	 */
+	public function api_key() {
+		return Consent::given() ? $this->stored_api_key() : '';
+	}
+
+	/**
+	 * The key as set, with or without consent: wp-config.php's constant first,
+	 * then the saved one. For the screens that show or replace it.
 	 *
 	 * @return string Empty when none is set.
 	 */
-	public function api_key() {
+	public function stored_api_key() {
 		if ( defined( 'CLASSIFENCE_API_KEY' ) && is_string( CLASSIFENCE_API_KEY ) && '' !== trim( CLASSIFENCE_API_KEY ) ) {
 			return trim( CLASSIFENCE_API_KEY );
 		}
@@ -278,7 +290,7 @@ class Options {
 	}
 
 	/**
-	 * Where the key comes from.
+	 * Where the key comes from, with or without consent.
 	 *
 	 * @return string constant, settings or none.
 	 */
@@ -286,7 +298,16 @@ class Options {
 		if ( defined( 'CLASSIFENCE_API_KEY' ) && is_string( CLASSIFENCE_API_KEY ) && '' !== trim( CLASSIFENCE_API_KEY ) ) {
 			return 'constant';
 		}
-		return '' === $this->api_key() ? 'none' : 'settings';
+		return '' === $this->stored_api_key() ? 'none' : 'settings';
+	}
+
+	/**
+	 * Whether a key is set but waits for the site owner's consent.
+	 *
+	 * @return bool
+	 */
+	public function key_waits_for_consent() {
+		return 'none' !== $this->api_key_source() && ! Consent::given();
 	}
 
 	/**
@@ -486,7 +507,7 @@ class Options {
 		$out = array();
 		foreach ( self::lines( sanitize_textarea_field( $text ) ) as $line ) {
 			$line = mb_substr( $line, 0, 100 );
-			$key  = mb_strtolower( $line );
+			$key  = Text::lower( $line );
 			// The first spelling of a word is kept.
 			if ( ! isset( $out[ $key ] ) ) {
 				$out[ $key ] = $line;
