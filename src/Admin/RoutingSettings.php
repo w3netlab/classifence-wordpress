@@ -9,6 +9,7 @@ namespace Classifence\Admin;
 
 use Classifence\Api\Client;
 use Classifence\Connection;
+use Classifence\Html;
 use Classifence\Options;
 use Classifence\Reports\ProfileNotice;
 use Classifence\Routing\Profiles;
@@ -242,7 +243,7 @@ class RoutingSettings {
 		echo '</div>';
 		echo '<p class="description">' . esc_html__( 'Comments and registration use the profile for disposable email and spam detection only; smart routing is for contact forms.', 'classifence' ) . '</p>';
 		if ( count( $profiles ) < 2 ) {
-			echo '<p class="description">' . esc_html__( 'Your own profiles, with your teams and questions, are made in your Classifence account on a paid plan and then appear in this list.', 'classifence' ) . ' ' . Upgrade::link( Upgrade::PROFILES_URL, __( 'About Custom profiles', 'classifence' ), 'cf-link' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+			echo wp_kses( '<p class="description">' . esc_html__( 'Your own profiles, with your teams and questions, are made in your Classifence account on a paid plan and then appear in this list.', 'classifence' ) . ' ' . Upgrade::link( Upgrade::PROFILES_URL, __( 'About Custom profiles', 'classifence' ), 'cf-link' ) . '</p>', Html::allowed() );
 		}
 	}
 

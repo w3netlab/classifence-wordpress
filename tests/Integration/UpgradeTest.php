@@ -187,7 +187,10 @@ class UpgradeTest extends TestCase {
 		$this->on_plan( 'free' );
 		$html = $this->settings_tab( 'connection' );
 		$this->assertStringContainsString( 'Free plan · connected', $html );
-		$this->assertMatchesRegularExpression( '#<a class="cf-upgrade" href="' . preg_quote( Upgrade::BILLING_URL, '#' ) . '" target="_blank" rel="noopener noreferrer">Upgrade<span class="screen-reader-text"> \(opens in a new tab\)</span></a>#', $html );
+		// Attributes in any order: wp_kses() sorts them when the header is printed.
+		$this->assertMatchesRegularExpression( '#<a class="cf-upgrade" href="' . preg_quote( Upgrade::BILLING_URL, '#' ) . '"[^>]*>Upgrade<span class="screen-reader-text"> \(opens in a new tab\)</span></a>#', $html );
+		$this->assertMatchesRegularExpression( '#<a class="cf-upgrade"[^>]* target="_blank"[^>]*>Upgrade<#', $html );
+		$this->assertMatchesRegularExpression( '#<a class="cf-upgrade"[^>]* rel="noopener noreferrer"[^>]*>Upgrade<#', $html );
 		$this->assertStringContainsString( 'Need more?', $html );
 		$this->assertStringContainsString( 'everything that runs on your site stays free', $html );
 		$this->assertStringContainsString( Upgrade::PRICING_URL, $html );

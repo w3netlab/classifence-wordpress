@@ -29,8 +29,10 @@ class Text {
 
 	/**
 	 * Whether a text holds a word or phrase, in any case. PCRE, part of PHP
-	 * itself, folds the case of every alphabet; text that is not valid UTF-8
-	 * is compared byte by byte, A to Z in any case.
+	 * itself, folds the case of every alphabet. Text that is not valid UTF-8
+	 * (a visitor's, or a word saved before it was cleaned) is compared byte
+	 * by byte instead, A to Z in any case: PCRE answers false for it without
+	 * a warning, and the word is checked first so the pattern is always valid.
 	 *
 	 * @param string $haystack The text.
 	 * @param string $needle   The word or phrase.
@@ -42,7 +44,7 @@ class Text {
 		if ( '' === $needle ) {
 			return false;
 		}
-		$found = @preg_match( '/' . preg_quote( $needle, '/' ) . '/iu', $haystack ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- invalid UTF-8 is expected from visitors; the fallback below handles it.
+		$found = 1 === preg_match( '//u', $needle ) ? preg_match( '/' . preg_quote( $needle, '/' ) . '/iu', $haystack ) : false;
 		if ( false === $found ) {
 			return false !== stripos( $haystack, $needle );
 		}

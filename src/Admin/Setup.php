@@ -10,6 +10,7 @@ namespace Classifence\Admin;
 use Classifence\Areas;
 use Classifence\Connection;
 use Classifence\Consent;
+use Classifence\Html;
 use Classifence\Net\ClientIp;
 use Classifence\Options;
 use Classifence\Plugin;
@@ -729,13 +730,13 @@ class Setup {
 		if ( Consent::given() ) {
 			echo '<p class="cf-consent-given">' . esc_html( Consent::given_text() ) . '</p>';
 		} else {
-			echo Consent::checkbox( 'cf-wizard-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Consent::checkbox().
+			echo wp_kses( Consent::checkbox( 'cf-wizard-consent' ), Html::allowed() );
 		}
 		if ( 'constant' !== $source ) {
 			printf(
 				'<p class="cf-wizard-links">%1$s %2$s</p>',
-				Upgrade::link( SettingsPage::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'button' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
-				Upgrade::link( SettingsPage::KEYS_URL, __( 'Already have one? Find your key', 'classifence' ), 'cf-link' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+				wp_kses( Upgrade::link( SettingsPage::SIGNUP_URL, __( 'Create a free account', 'classifence' ), 'button' ), Html::allowed() ),
+				wp_kses( Upgrade::link( SettingsPage::KEYS_URL, __( 'Already have one? Find your key', 'classifence' ), 'cf-link' ), Html::allowed() )
 			);
 		}
 		echo '</div>';
@@ -827,7 +828,7 @@ class Setup {
 			echo ' ' . esc_html__( 'On the free plan, they use up your monthly AI checks much sooner.', 'classifence' );
 		}
 		echo '</div>';
-		echo '<p>' . Upgrade::link( 'https://dash.cloudflare.com/?to=/:account/turnstile', __( 'Open Turnstile in Cloudflare', 'classifence' ), 'cf-link cf-icon-external' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- escaped in Upgrade::link(); a link for the site owner, nothing is loaded from it.
+		echo wp_kses( '<p>' . Upgrade::link( 'https://dash.cloudflare.com/?to=/:account/turnstile', __( 'Open Turnstile in Cloudflare', 'classifence' ), 'cf-link cf-icon-external' ) . '</p>', Html::allowed() ); // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- a link for the site owner, nothing is loaded from it.
 		$site_locked   = defined( 'CLASSIFENCE_TURNSTILE_SITE_KEY' );
 		$secret_locked = defined( 'CLASSIFENCE_TURNSTILE_SECRET_KEY' );
 		echo '<div class="cf-wizard-pair">';

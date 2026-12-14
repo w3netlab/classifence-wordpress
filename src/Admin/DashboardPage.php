@@ -10,6 +10,7 @@ namespace Classifence\Admin;
 use Classifence\Areas;
 use Classifence\Connection;
 use Classifence\Country\Countries;
+use Classifence\Html;
 use Classifence\Log\Log;
 use Classifence\Log\Reasons;
 use Classifence\Options;
@@ -515,12 +516,12 @@ class DashboardPage {
 		$buckets = self::buckets( $range );
 		echo '<section class="classifence-card cf-card"><h2 class="cf-card-title">' . esc_html( 365 === $range ? __( 'Submissions per month', 'classifence' ) : __( 'Submissions per day', 'classifence' ) ) . '</h2>';
 		echo '<p class="cf-legend"><span class="cf-key cf-key-allowed"></span>' . esc_html__( 'Let through', 'classifence' ) . ' <span class="cf-key cf-key-stopped"></span>' . esc_html__( 'Stopped', 'classifence' ) . ' <span class="cf-key cf-key-monitored"></span>' . esc_html__( 'Monitor mode', 'classifence' ) . '</p>';
-		echo Charts::stacked_bars( $buckets, __( 'Submissions let through and stopped, over time.', 'classifence' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+		echo wp_kses( Charts::stacked_bars( $buckets, __( 'Submissions let through and stopped, over time.', 'classifence' ) ), Html::allowed() );
 		$rows = array();
 		foreach ( $buckets as $bucket ) {
 			$rows[] = array( $bucket['title'], $bucket['allowed'], $bucket['stopped'], $bucket['monitored'] );
 		}
-		echo Charts::table( array( __( 'When', 'classifence' ), __( 'Let through', 'classifence' ), __( 'Stopped', 'classifence' ), __( 'Monitor mode', 'classifence' ) ), $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+		echo wp_kses( Charts::table( array( __( 'When', 'classifence' ), __( 'Let through', 'classifence' ), __( 'Stopped', 'classifence' ), __( 'Monitor mode', 'classifence' ) ), $rows ), Html::allowed() );
 		echo '</section>';
 	}
 
@@ -542,7 +543,7 @@ class DashboardPage {
 		foreach ( $groups as $group => $hits ) {
 			$values[ isset( $names[ $group ] ) ? $names[ $group ] : $group ] = $hits;
 		}
-		echo Charts::bar_list( $values ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+		echo wp_kses( Charts::bar_list( $values ), Html::allowed() );
 		echo '<h3 class="cf-subhead">' . esc_html__( 'Top reasons', 'classifence' ) . '</h3><ul class="cf-list">';
 		foreach ( array_slice( $data['reasons'], 0, 5, true ) as $reason => $hits ) {
 			printf(
@@ -643,7 +644,7 @@ class DashboardPage {
 			return;
 		}
 		echo '<p class="cf-card-note">' . esc_html__( 'Stopped submissions by weekday and hour (this site\'s time zone). Darker is more.', 'classifence' ) . '</p>';
-		echo Charts::heatmap( $grid, __( 'Stopped submissions by weekday and hour.', 'classifence' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+		echo wp_kses( Charts::heatmap( $grid, __( 'Stopped submissions by weekday and hour.', 'classifence' ) ), Html::allowed() );
 		echo '</section>';
 	}
 
@@ -687,7 +688,7 @@ class DashboardPage {
 				if ( array() === $places[ $level ] ) {
 					echo '<p class="cf-empty">' . esc_html__( 'Not known yet.', 'classifence' ) . '</p>';
 				} else {
-					echo Charts::bar_list( $places[ $level ], 'accent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+					echo wp_kses( Charts::bar_list( $places[ $level ], 'accent' ), Html::allowed() );
 				}
 				echo '</div>';
 			}
@@ -712,7 +713,7 @@ class DashboardPage {
 					__( 'This month\'s IP lookups are used up, so until %s leads are counted by country only, from the country database.', 'classifence' ),
 					date_i18n( get_option( 'date_format' ), $paused )
 				)
-			) . ' ' . Upgrade::link( Upgrade::PRICING_URL, __( 'Plans with more lookups', 'classifence' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+			) . ' ' . wp_kses( Upgrade::link( Upgrade::PRICING_URL, __( 'Plans with more lookups', 'classifence' ) ), Html::allowed() ) . '</p>';
 		}
 		printf(
 			'<p class="description">%1$s <a href="https://www.ip2location.com" target="_blank" rel="noopener noreferrer">%2$s</a>.</p>',
@@ -824,11 +825,11 @@ class DashboardPage {
 		if ( array() === $countries ) {
 			echo '<p class="cf-empty">' . esc_html__( 'Countries show here once the country database is downloaded (it comes with a Classifence API key) and something is stopped.', 'classifence' ) . '</p>';
 		} else {
-			echo Charts::bar_list( $countries, 'mid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+			echo wp_kses( Charts::bar_list( $countries, 'mid' ), Html::allowed() );
 		}
 		if ( array() !== $domains ) {
 			echo '<h3 class="cf-subhead">' . esc_html__( 'Temporary email domains refused', 'classifence' ) . '</h3>';
-			echo Charts::bar_list( $domains, 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+			echo wp_kses( Charts::bar_list( $domains, 'warn' ), Html::allowed() );
 		}
 		echo '</section>';
 	}
@@ -876,7 +877,7 @@ class DashboardPage {
 			printf(
 				'<p class="cf-empty">%1$s</p><p class="cf-plan-actions">%2$s <a class="button" href="%3$s">%4$s</a></p></section>',
 				esc_html__( 'Without a key, protection runs on your site only. A free Classifence key adds country rules, disposable email and AI spam detection.', 'classifence' ),
-				Upgrade::link( SettingsPage::SIGNUP_URL, __( 'Get a free key', 'classifence' ), 'button button-primary' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+				wp_kses( Upgrade::link( SettingsPage::SIGNUP_URL, __( 'Get a free key', 'classifence' ), 'button button-primary' ), Html::allowed() ),
 				esc_url( SettingsPage::url( 'connection' ) ),
 				esc_html__( 'Add your key', 'classifence' )
 			);
@@ -902,7 +903,7 @@ class DashboardPage {
 			}
 		}
 		if ( Upgrade::near_limit( $usage ) ) {
-			echo '<p>' . Upgrade::link( Upgrade::BILLING_URL, __( 'Upgrade for more checks', 'classifence' ), 'button button-primary' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Upgrade::link().
+			echo wp_kses( '<p>' . Upgrade::link( Upgrade::BILLING_URL, __( 'Upgrade for more checks', 'classifence' ), 'button button-primary' ) . '</p>', Html::allowed() );
 		}
 		$status = Connection::status();
 		if ( isset( $status['checked_at'] ) ) {
@@ -956,7 +957,7 @@ class DashboardPage {
 			$named[ 'none' === $team ? __( 'No team', 'classifence' ) : ucwords( str_replace( '_', ' ', (string) $team ) ) ] = $hits;
 		}
 		echo '<section class="classifence-card cf-card"><h2 class="cf-card-title">' . esc_html__( 'Smart routing', 'classifence' ) . '</h2>';
-		echo Charts::bar_list( $named, 'mid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+		echo wp_kses( Charts::bar_list( $named, 'mid' ), Html::allowed() );
 		$languages = Stats::top( 'language', $span['from'], $span['to'], 6 );
 		if ( array() !== $languages ) {
 			$parts = array();

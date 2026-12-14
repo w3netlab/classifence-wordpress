@@ -8,6 +8,7 @@
 namespace Classifence\Admin;
 
 use Classifence\Connection;
+use Classifence\Html;
 use Classifence\Log\Reasons;
 use Classifence\Options;
 use Classifence\Reports\ProfileNotice;
@@ -79,7 +80,7 @@ class Dashboard {
 		echo '</div>';
 
 		if ( $summary['checked'] > 0 ) {
-			echo Charts::stacked_bars( $summary['buckets'], __( 'Submissions let through and stopped in the last 7 days.', 'classifence' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+			echo wp_kses( Charts::stacked_bars( $summary['buckets'], __( 'Submissions let through and stopped in the last 7 days.', 'classifence' ) ), Html::allowed() );
 		} else {
 			echo '<p class="cf-empty">' . esc_html__( 'Nothing checked yet. Numbers appear here once visitors send your protected forms.', 'classifence' ) . '</p>';
 		}
@@ -91,7 +92,7 @@ class Dashboard {
 		}
 		if ( array() !== $named ) {
 			echo '<h3 class="cfw-sub">' . esc_html__( 'What was stopped', 'classifence' ) . '</h3>';
-			echo Charts::bar_list( $named ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Charts escapes every value it writes.
+			echo wp_kses( Charts::bar_list( $named ), Html::allowed() );
 		}
 
 		foreach ( $summary['usage'] as $product => $usage ) {

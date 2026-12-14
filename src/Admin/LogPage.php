@@ -9,6 +9,7 @@ namespace Classifence\Admin;
 
 use Classifence\Api\Client;
 use Classifence\Country\Countries;
+use Classifence\Html;
 use Classifence\Log\Log;
 use Classifence\Log\Reasons;
 use Classifence\Options;
@@ -259,20 +260,20 @@ class LogPage {
 
 		echo '<div class="cf-drawer-actions">';
 		if ( '' !== (string) $row['email'] ) {
-			echo self::action_button( 'allow_email', $id, __( 'Always allow this email', 'classifence' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+			echo wp_kses( self::action_button( 'allow_email', $id, __( 'Always allow this email', 'classifence' ), true ), Html::allowed() );
 		}
 		if ( '' !== (string) $row['ip'] ) {
-			echo self::action_button( 'allow_ip', $id, __( 'Always allow this address', 'classifence' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+			echo wp_kses( self::action_button( 'allow_ip', $id, __( 'Always allow this address', 'classifence' ), true ), Html::allowed() );
 		}
 		if ( in_array( $reason, array( 'disposable_email', 'undeliverable_email' ), true ) && '' !== $this->options->api_key() ) {
-			echo self::action_button( 'report', $id, __( 'Report: not disposable', 'classifence' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+			echo wp_kses( self::action_button( 'report', $id, __( 'Report: not disposable', 'classifence' ), true ), Html::allowed() );
 		}
 		$domain = self::domain_of( (string) $row['email'] );
 		if ( self::can_block_domain( $domain ) && 'blocked_domain' !== $reason ) {
 			/* translators: %s: an email domain. */
-			echo self::action_button( 'block_domain', $id, sprintf( __( 'Block %s', 'classifence' ), $domain ), true, 'cf-button-danger' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+			echo wp_kses( self::action_button( 'block_domain', $id, sprintf( __( 'Block %s', 'classifence' ), $domain ), true, 'cf-button-danger' ), Html::allowed() );
 		}
-		echo self::action_button( 'delete', $id, __( 'Delete entry', 'classifence' ), false, 'cf-button-quiet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- action_button() escapes.
+		echo wp_kses( self::action_button( 'delete', $id, __( 'Delete entry', 'classifence' ), false, 'cf-button-quiet' ), Html::allowed() );
 		echo '</div>';
 		if ( '' !== $domain && ! self::can_block_domain( $domain ) ) {
 			echo '<p class="cf-card-note">' . esc_html__( 'Shared mail services such as Gmail cannot be blocked from here: it would refuse every one of their users. Block the email address on the Rules tab instead.', 'classifence' ) . '</p>';
