@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T04:33:59+00:00\n"
+"POT-Creation-Date: 2026-12-14T05:05:41+00:00\n"
 "Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
@@ -326,7 +326,7 @@ msgstr[1] ""
 #: src/Admin/RoutingSettings.php:73
 #: src/Admin/SettingsPage.php:142
 #: src/Admin/SettingsPage.php:814
-#: src/Admin/Setup.php:1112
+#: src/Admin/Setup.php:1128
 #: src/Admin/Tester.php:430
 #: src/Admin/ToolsTab.php:183
 msgid "Sorry, you are not allowed to manage Classifence."
@@ -1890,7 +1890,7 @@ msgid "Tested %s ago."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:367
-#: src/Admin/Setup.php:977
+#: src/Admin/Setup.php:993
 msgid "Connected."
 msgstr ""
 
@@ -2557,45 +2557,45 @@ msgstr ""
 msgid "That step does not exist."
 msgstr ""
 
-#: src/Admin/Setup.php:955
+#: src/Admin/Setup.php:971
 msgid "Paste your key first. No key yet? Create a free account, or continue without a key."
 msgstr ""
 
-#: src/Admin/Setup.php:964
+#: src/Admin/Setup.php:980
 msgid "That does not look like a Classifence key. Copy it whole from your account: it starts with clf_live_."
 msgstr ""
 
 #. translators: %s: plan name, such as Free.
-#: src/Admin/Setup.php:980
+#: src/Admin/Setup.php:996
 #, php-format
 msgid "Connected: %s plan."
 msgstr ""
 
-#: src/Admin/Setup.php:1049
+#: src/Admin/Setup.php:1065
 msgid "Turnstile works, and it is on for every form, login included."
 msgstr ""
 
-#: src/Admin/Setup.php:1053
+#: src/Admin/Setup.php:1069
 msgid "Cloudflare could not be reached to confirm the check, so Turnstile is on for every form except login. Test it later in Protection, Turnstile."
 msgstr ""
 
-#: src/Admin/Setup.php:1056
+#: src/Admin/Setup.php:1072
 msgid "Cloudflare refused the check: make sure both keys belong to the same widget and this site's domain is in its hostnames."
 msgstr ""
 
-#: src/Admin/Setup.php:1064
+#: src/Admin/Setup.php:1080
 msgid "Paste the widget's site key (it starts with 0x), or skip this step."
 msgstr ""
 
-#: src/Admin/Setup.php:1078
+#: src/Admin/Setup.php:1094
 msgid "Paste the widget's secret key too, or skip this step."
 msgstr ""
 
-#: src/Admin/Setup.php:1085
+#: src/Admin/Setup.php:1101
 msgid "Keys saved. Complete the check below to finish."
 msgstr ""
 
-#: src/Admin/Setup.php:1124
+#: src/Admin/Setup.php:1140
 msgid "Turnstile's keys are saved and it is on for every form except login. Test the keys in Protection, Turnstile to add login."
 msgstr ""
 
