@@ -52,6 +52,7 @@ class SetupTest extends TestCase {
 		$saved = $_POST;
 		$_POST = array(
 			'classifence_api_key' => ' clf_live_fixture_setup_key_000000000000000000000000000000 ',
+			'classifence_consent' => '1',
 			'classifence'         => array(
 				'attack_alert' => '1',
 				'report_email' => 'owner@example.com<script>',
@@ -67,6 +68,7 @@ class SetupTest extends TestCase {
 		$this->assertSame(
 			array(
 				'classifence_api_key' => 'clf_live_fixture_setup_key_000000000000000000000000000000',
+				'classifence_consent' => '1',
 				'turnstile_secret'    => '0x4AAAAAAAsecret-fixture_x',
 				'token'               => '',
 				'classifence'         => array(
@@ -394,6 +396,42 @@ class SetupTest extends TestCase {
 		ob_start();
 		$this->setup->dialog();
 		$this->assertSame( '', (string) ob_get_clean() );
+	}
+
+	public function test_the_tick_reaches_the_key_step_through_the_request() {
+		\Classifence\Consent::withdraw();
+		$saved = $_POST;
+		$_POST = array(
+			'classifence_api_key' => 'clf_live_fixture_setup_key_000000000000000000000000000000',
+			'classifence_consent' => '1',
+		);
+		$read  = new \ReflectionMethod( Setup::class, 'posted_fields' );
+		$read->setAccessible( true );
+		$fields = $read->invoke( null );
+		$_POST  = $saved;
+
+		$this->answer = array( 200, $this->plan_json() );
+		$result       = $this->setup->save_step( 'key', 'save', $fields );
+		$this->assertTrue( $result['ok'], 'The guide reads the box as the browser sends it: ' . $result['message'] );
+		$this->assertTrue( \Classifence\Consent::given() );
+	}
+
+	public function test_after_the_guide_each_step_leads_to_the_next_skipped_one() {
+		foreach ( array_keys( Setup::steps() ) as $step ) {
+			$this->setup->save_step( $step, in_array( $step, array( 'key', 'turnstile' ), true ) ? 'skip' : 'save', array() );
+		}
+		$this->assertSame( array( 'key', 'turnstile' ), Setup::skipped() );
+
+		$again = $this->setup->save_step( 'key', 'skip', array() );
+		$this->assertFalse( $again['done'], 'Not the summary while Turnstile is still skipped.' );
+		$this->assertSame( 'turnstile', $again['next'] );
+
+		$from_done = $this->setup->save_step( 'visitors', 'save', array( 'classifence_proxy' => 'direct' ) );
+		$this->assertSame( 'turnstile', $from_done['next'], 'A done step opened again leads on to the next skipped one too.' );
+
+		$last = $this->setup->save_step( 'turnstile', 'skip', array() );
+		$this->assertTrue( $last['done'], 'No skipped step after it: the summary, not back to the key.' );
+		$this->assertSame( 'finish', $last['next'] );
 	}
 
 	public function test_without_javascript_the_guide_is_one_step_a_page() {
