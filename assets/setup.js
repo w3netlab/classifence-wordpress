@@ -41,6 +41,9 @@
 			}
 		}
 		progress( name );
+		if ( target ) {
+			reset( target );
+		}
 		var main = target ? target.querySelector( '.cf-wizard-main' ) : null;
 		if ( main ) {
 			main.scrollTop = 0;
@@ -60,6 +63,21 @@
 			dialog.showModal();
 		}
 		show( dialog.getAttribute( 'data-next' ) || 'key' );
+	}
+
+	// A step opened again starts clean: no earlier message, and Turnstile's
+	// Skip asks again before it skips.
+	function reset( form ) {
+		say( form, '', false );
+		var note = form.querySelector( '.cf-wizard-skipnote' );
+		if ( note ) {
+			note.hidden = true;
+		}
+		var confirm = form.querySelector( '[data-cf-confirm][data-confirmed]' );
+		if ( confirm ) {
+			confirm.removeAttribute( 'data-confirmed' );
+			confirm.textContent = confirm.getAttribute( 'data-label' ) || confirm.textContent;
+		}
 	}
 
 	function say( form, text, bad ) {
@@ -200,6 +218,7 @@
 			if ( note ) {
 				note.hidden = false;
 			}
+			button.setAttribute( 'data-label', button.textContent );
 			button.setAttribute( 'data-confirmed', '1' );
 			button.textContent = data.skipConfirm || button.textContent;
 			return;
@@ -261,7 +280,11 @@
 		dialog.addEventListener( 'submit', submit );
 		dialog.addEventListener( 'close', function () {
 			if ( finished || changed ) {
-				window.location.reload();
+				// Without the link's open argument (Setup::OPEN_ARG), or the reload would
+				// open the guide again and it could never be closed.
+				var url = new URL( window.location.href );
+				url.searchParams.delete( data.openArg || 'classifence_setup' );
+				window.location.replace( url.toString() );
 			}
 		} );
 		if ( data.open ) {
