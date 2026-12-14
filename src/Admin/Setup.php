@@ -18,10 +18,11 @@ use Classifence\Protection\Turnstile;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Six steps, each saved as it is left, and each can be skipped: the
- * Classifence key ("Continue without a key"), the forms, protect now or watch
- * first, how visitors reach the site, Turnstile (with a warning) and the
- * critical emails. Progress is kept, so closing the guide and coming
+ * Six steps, each saved as it is left: the Classifence key ("Continue
+ * without a key"), the forms, protect now or watch first, how visitors reach
+ * the site, Turnstile (with a warning) and the critical emails. Only the key
+ * and Turnstile can be skipped (skippable()); the others are choices with
+ * safe defaults already chosen. Progress is kept, so closing the guide and coming
  * back resumes where it stopped.
  *
  * Where it shows (WordPress.org guideline 11):
@@ -102,7 +103,7 @@ class Setup {
 	}
 
 	/**
-	 * The steps in order: id => title. Every one can be skipped.
+	 * The steps in order: id => title.
 	 *
 	 * @return array<string, string>
 	 */
@@ -131,6 +132,19 @@ class Setup {
 			'turnstile' => __( 'Turnstile', 'classifence' ),
 			'emails'    => __( 'Alerts', 'classifence' ),
 		);
+	}
+
+	/**
+	 * Whether a step can be skipped: the key (the service is optional) and
+	 * Turnstile (it needs a Cloudflare account). The others are choices
+	 * with safe defaults already chosen, so they are saved, never skipped;
+	 * how visitors reach the site matters to every check.
+	 *
+	 * @param string $step The step.
+	 * @return bool
+	 */
+	public static function skippable( $step ) {
+		return in_array( $step, array( 'key', 'turnstile' ), true );
 	}
 
 	/**
@@ -432,6 +446,7 @@ class Setup {
 				array(
 					'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
 					'open'            => $open ? '1' : '',
+					'openArg'         => self::OPEN_ARG,
 					'turnstileScript' => Turnstile::SCRIPT_URL,
 					'saving'          => __( 'Saving…', 'classifence' ),
 					'failed'          => __( 'That did not save. Check your connection and try again.', 'classifence' ),
@@ -649,11 +664,13 @@ class Setup {
 			printf( '<a class="button cf-button-quiet" href="%1$s" data-cf-setup-back>%2$s</a>', esc_url( self::url( $keys[ $index - 1 ] ) ), esc_html__( 'Back', 'classifence' ) );
 		}
 		echo '<span class="cf-wizard-spacer"></span>';
-		printf(
-			'<button type="submit" class="button cf-button-quiet" name="op" value="skip"%1$s>%2$s</button>',
-			'turnstile' === $step ? ' data-cf-confirm' : '',
-			'key' === $step ? esc_html__( 'Continue without a key', 'classifence' ) : esc_html__( 'Skip', 'classifence' )
-		);
+		if ( self::skippable( $step ) ) {
+			printf(
+				'<button type="submit" class="button cf-button-quiet" name="op" value="skip"%1$s>%2$s</button>',
+				'turnstile' === $step ? ' data-cf-confirm' : '',
+				'key' === $step ? esc_html__( 'Continue without a key', 'classifence' ) : esc_html__( 'Skip', 'classifence' )
+			);
+		}
 		$label = 'emails' === $step ? __( 'Finish', 'classifence' ) : __( 'Save and continue', 'classifence' );
 		if ( 'key' === $step ) {
 			$label = __( 'Save and test the key', 'classifence' );
@@ -886,6 +903,10 @@ class Setup {
 			return $result;
 		}
 		if ( 'skip' === $op ) {
+			if ( ! self::skippable( $step ) ) {
+				$result['message'] = __( 'This step cannot be skipped: choose an option and save it.', 'classifence' );
+				return $result;
+			}
 			if ( 'turnstile' === $step ) {
 				$this->update( array( 'turnstile_areas' => self::areas_without_login() ) );
 			}

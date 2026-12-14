@@ -1812,6 +1812,21 @@ body.classifence-screen #wpbody-content {
 	font-weight: 600;
 }
 
+/* Current on a done or skipped step (opened again, or after Back): a clear
+   ring in the dot's own colour, so where you are always shows. */
+.cf-stepper-item.is-current.is-done .cf-stepper-dot {
+	box-shadow: 0 0 0 3px var(--cf-panel), 0 0 0 5px var(--cf-accent);
+}
+
+.cf-stepper-item.is-current.is-skipped:not(.is-done) .cf-stepper-dot {
+	box-shadow: 0 0 0 3px var(--cf-panel), 0 0 0 5px var(--cf-skip-line);
+}
+
+.cf-stepper-item.is-current.is-skipped .cf-stepper-label {
+	color: var(--cf-ink);
+	font-weight: 600;
+}
+
 /* Done: green, with a check. */
 .cf-stepper-item.is-done .cf-stepper-dot {
 	border-color: var(--cf-accent);

@@ -94,7 +94,8 @@ class SetupTest extends TestCase {
 	public function test_the_guide_can_be_finished_without_a_key() {
 		foreach ( array_keys( Setup::steps() ) as $step ) {
 			$this->assertSame( $step, Setup::next_step() );
-			$this->assertTrue( $this->setup->save_step( $step, 'skip', array() )['ok'], $step );
+			$result = Setup::skippable( $step ) ? $this->setup->save_step( $step, 'skip', array() ) : $this->keep( $step );
+			$this->assertTrue( $result['ok'], $step );
 		}
 		$this->assertTrue( Setup::is_done() );
 		$this->assertSame( '', Plugin::instance()->options()->api_key() );
@@ -266,7 +267,7 @@ class SetupTest extends TestCase {
 		}
 		$this->assertStringContainsString( 'value="' . get_option( 'admin_email' ) . '"', $dialog, 'The admin email is filled in.' );
 		$this->assertStringContainsString( 'data-cf-confirm', $dialog, 'Skipping Turnstile asks first.' );
-		$this->assertSame( 6, substr_count( $dialog, 'name="op" value="skip"' ), 'Every step can be skipped.' );
+		$this->assertSame( 2, substr_count( $dialog, 'name="op" value="skip"' ), 'The key and Turnstile can be skipped.' );
 		$this->assertStringContainsString( '>Continue without a key</button>', $dialog );
 
 		update_option( Setup::OPTION, 'done' );
@@ -293,8 +294,9 @@ class SetupTest extends TestCase {
 		$this->assertSame( array( 'key', 'forms' ), Setup::completed() );
 		$this->assertSame( 'protect', Setup::next_step() );
 
-		$this->setup->save_step( 'forms', 'skip', array() );
-		$this->assertSame( Setup::DONE, Setup::status( 'forms' ), 'Skipping a done step later keeps it done.' );
+		$this->setup->save_step( 'turnstile', 'save', array() );
+		$this->setup->save_step( 'key', 'skip', array() );
+		$this->assertSame( Setup::SKIPPED, Setup::status( 'key' ) );
 
 		$this->assertSame( '', Setup::status( 'emails' ), 'Not reached yet.' );
 	}
@@ -351,9 +353,19 @@ class SetupTest extends TestCase {
 	}
 
 	public function test_the_card_stays_until_every_skipped_step_is_done() {
-		foreach ( array_keys( Setup::steps() ) as $step ) {
-			$this->setup->save_step( $step, 'forms' === $step || 'emails' === $step ? 'save' : 'skip', array() );
-		}
+		// A site that skipped these before only the key and Turnstile could be.
+		update_option(
+			Setup::PROGRESS_OPTION,
+			array(
+				'key'       => Setup::SKIPPED,
+				'forms'     => Setup::DONE,
+				'protect'   => Setup::SKIPPED,
+				'visitors'  => Setup::SKIPPED,
+				'turnstile' => Setup::SKIPPED,
+				'emails'    => Setup::DONE,
+			)
+		);
+		update_option( Setup::OPTION, 'done' );
 		$this->assertTrue( Setup::is_done(), 'The guide is finished.' );
 		$this->assertSame( array( 'key', 'protect', 'visitors', 'turnstile' ), Setup::skipped() );
 		$this->assertFalse( Setup::is_complete() );
@@ -432,6 +444,50 @@ class SetupTest extends TestCase {
 		$last = $this->setup->save_step( 'turnstile', 'skip', array() );
 		$this->assertTrue( $last['done'], 'No skipped step after it: the summary, not back to the key.' );
 		$this->assertSame( 'finish', $last['next'] );
+	}
+
+	/**
+	 * Save a step that cannot be skipped with its preselected choices, as
+	 * the browser sends them.
+	 *
+	 * @param string $step The step.
+	 * @return array<string, mixed> The result.
+	 */
+	private function keep( $step ) {
+		$posts = array(
+			'forms'    => array( 'classifence' => array_fill_keys( array_keys( Setup::forms() ), '1' ) ),
+			'protect'  => array( 'classifence_monitor' => 'protect' ),
+			'visitors' => array( 'classifence_proxy' => 'direct' ),
+			'emails'   => array(
+				'classifence' => array(
+					'attack_alert'           => '1',
+					'quota_email'            => '1',
+					'weekly_report'          => '1',
+					'attack_alert_threshold' => '100',
+					'report_email'           => 'owner@example.com',
+				),
+			),
+		);
+		return $this->setup->save_step( $step, 'save', $posts[ $step ] );
+	}
+
+	public function test_only_the_key_and_turnstile_can_be_skipped() {
+		$this->assertSame( array( 'key', 'turnstile' ), array_values( array_filter( array_keys( Setup::steps() ), array( Setup::class, 'skippable' ) ) ) );
+		foreach ( array( 'forms', 'protect', 'visitors', 'emails' ) as $step ) {
+			$refused = $this->setup->save_step( $step, 'skip', array() );
+			$this->assertFalse( $refused['ok'], $step . ' cannot be skipped, even by a hand-made request.' );
+			$this->assertSame( '', Setup::status( $step ) );
+		}
+		$this->on_our_screen();
+		ob_start();
+		$this->setup->dialog();
+		$dialog = (string) ob_get_clean();
+		$this->assertSame( 2, substr_count( $dialog, 'name="op" value="skip"' ), 'Skip shows on the key and Turnstile only.' );
+		foreach ( array( 'forms', 'protect', 'visitors', 'emails' ) as $step ) {
+			$form = substr( $dialog, (int) strpos( $dialog, 'data-step="' . $step . '" method="post"' ) );
+			$form = substr( $form, 0, (int) strpos( $form, '</form>' ) );
+			$this->assertStringNotContainsString( 'value="skip"', $form, $step );
+		}
 	}
 
 	public function test_without_javascript_the_guide_is_one_step_a_page() {

@@ -204,9 +204,12 @@ PHPCS's PHPCompatibilityWP checks this.
   `assets/setup.js` sends through admin-ajax inside a `<dialog>` printed at
   the foot of Classifence's screens; without JavaScript,
   `?page=classifence-dashboard&setup=1&step=` shows one step a page.
-  `save_step()` serves both. Every step can be skipped, the key's with "Continue
-  without a key" (required until 1.0.1: WordPress.org's guideline 5 allows no
-  licence gate, so never make a step wait for the key again, and never show an
+  `save_step()` serves both. Only the key ("Continue without a key") and
+  Turnstile (with a warning) can be skipped (`skippable()`; the server refuses
+  other skips): forms, protect, how visitors reach the site and the alerts are
+  choices with defaults already chosen. The key's skip must stay (the key was
+  required until 1.0.1; WordPress.org's guideline 5 allows no licence gate,
+  so never make a step wait for the key again, and never show an
   upgrade box in place of a setting); Turnstile's step saves the keys without login, loads
   Cloudflare's script only then, and adds login once a check passes.
   Progress in `classifence_setup_progress` (step => done or skipped; a
