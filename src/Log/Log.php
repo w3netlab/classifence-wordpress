@@ -204,14 +204,15 @@ class Log {
 	 */
 	public static function query( array $filters, $per_page = 20, $page = 1 ) {
 		global $wpdb;
-		list( $reason, $group, $area, $monitored, $like ) = self::filter_values( $filters );
+		list( $reason, $grouped, $reasons, $area, $monitored, $like ) = self::filter_values( $filters );
 		$table    = self::table();
 		$per_page = max( 1, min( 500, (int) $per_page ) );
 		$offset   = ( max( 1, (int) $page ) - 1 ) * $per_page;
 		// Every filter is always in the SQL; an empty one is '' (or -1) and matches everything.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR FIND_IN_SET(reason, %s) > 0) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s)", $table, $reason, $reason, $group, $group, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like ) );
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR FIND_IN_SET(reason, %s) > 0) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) ORDER BY id DESC LIMIT %d OFFSET %d", $table, $reason, $reason, $group, $group, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $per_page, $offset ), ARRAY_A );
+		$where = array_merge( array( $table, $reason, $reason, $grouped ), $reasons, array( $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like ) );
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE (%s = '' OR reason = %s) AND (%d = 0 OR reason IN (" . implode( ', ', array_fill( 0, count( $reasons ), '%s' ) ) . ")) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s)", $where ) );
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%d = 0 OR reason IN (" . implode( ', ', array_fill( 0, count( $reasons ), '%s' ) ) . ")) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) ORDER BY id DESC LIMIT %d OFFSET %d", array_merge( $where, array( $per_page, $offset ) ) ), ARRAY_A );
 		// phpcs:enable
 		return array(
 			'rows'  => is_array( $rows ) ? $rows : array(),
@@ -228,13 +229,14 @@ class Log {
 	 */
 	public static function each( array $filters, $callback ) {
 		global $wpdb;
-		list( $reason, $group, $area, $monitored, $like ) = self::filter_values( $filters );
+		list( $reason, $grouped, $reasons, $area, $monitored, $like ) = self::filter_values( $filters );
 		$table = self::table();
 		$after = 0;
 		$count = 0;
 		do {
+			$values = array_merge( array( $table, $reason, $reason, $grouped ), $reasons, array( $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $after ) );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table; filters as in query().
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%s = '' OR FIND_IN_SET(reason, %s) > 0) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) AND id > %d ORDER BY id ASC LIMIT 500", $table, $reason, $reason, $group, $group, $area, $area, $monitored, $monitored, $like, $like, $like, $like, $like, $after ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (%s = '' OR reason = %s) AND (%d = 0 OR reason IN (" . implode( ', ', array_fill( 0, count( $reasons ), '%s' ) ) . ")) AND (%s = '' OR area = %s) AND (%d < 0 OR monitored = %d) AND (%s = '' OR email LIKE %s OR ip LIKE %s OR subject LIKE %s OR excerpt LIKE %s) AND id > %d ORDER BY id ASC LIMIT 500", $values ), ARRAY_A );
 			$rows = is_array( $rows ) ? $rows : array();
 			foreach ( $rows as $row ) {
 				call_user_func( $callback, $row );
@@ -352,7 +354,7 @@ class Log {
 	 * (or -1 for monitored), which turns its condition off.
 	 *
 	 * @param array<string, mixed> $filters As for query().
-	 * @return array{0: string, 1: string, 2: string, 3: int, 4: string} reason, the group's reasons comma-separated, area, monitored, search LIKE pattern.
+	 * @return array{0: string, 1: int, 2: non-empty-array<int, string>, 3: string, 4: int, 5: string} reason, whether a group applies (1) or not (0), its reasons for IN () (never empty), area, monitored, search LIKE pattern.
 	 */
 	private static function filter_values( array $filters ) {
 		global $wpdb;
@@ -362,8 +364,10 @@ class Log {
 		$monitored = isset( $filters['monitored'] ) && in_array( (string) $filters['monitored'], array( '0', '1' ), true ) ? (int) $filters['monitored'] : -1;
 		$search    = $text( 'search' );
 		$like      = '' === $search ? '' : '%' . $wpdb->esc_like( $search ) . '%';
-		$group     = implode( ',', Reasons::in_group( $text( 'group' ) ) );
-		return array( $text( 'reason' ), $group, $text( 'area' ), $monitored, $like );
+		$reasons   = Reasons::in_group( $text( 'group' ) );
+		// IN () needs at least one value; with no group it is not applied.
+		$grouped = array() === $reasons ? 0 : 1;
+		return array( $text( 'reason' ), $grouped, array() === $reasons ? array( '' ) : $reasons, $text( 'area' ), $monitored, $like );
 	}
 
 	/**

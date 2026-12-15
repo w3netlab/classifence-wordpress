@@ -186,7 +186,7 @@ PHPCS's PHPCompatibilityWP checks this.
   value is escaped inside Charts, and callers echo its output with a
   phpcs:ignore saying so. No chart library, no script.
   Extras (D4): the activity log has reason-group chips (`group` filter,
-  `Reasons::in_group()`, `FIND_IN_SET` in the fixed SQL) and a details drawer
+  `Reasons::in_group()` as `reason IN (...)`: no MySQL-only function, Playground runs SQLite) and a details drawer
   (`?entry=ID`, a fixed `<aside>` closed by a link, no script) with
   `Reasons::explain()` and drawer actions (`stay=1` comes back to the entry).
   "Block this domain" (`block_domain`) refuses shared mail services
