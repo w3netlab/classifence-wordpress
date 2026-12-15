@@ -47,6 +47,18 @@ class ExtensionsTest extends TestCase {
 		$this->assertFalse( Text::is_digits( '١٢' ), 'Other scripts\' digits are not form IDs.' );
 	}
 
+	public function test_no_mysql_only_function_in_the_sql() {
+		// WordPress Playground (and so the plugin reviewers) runs SQLite, which has neither.
+		$found = array();
+		$files = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( dirname( __DIR__, 2 ) . '/src', \FilesystemIterator::SKIP_DOTS ) );
+		foreach ( $files as $file ) {
+			if ( 'php' === $file->getExtension() && preg_match( '/\b(FIND_IN_SET|GROUP_CONCAT)\s*\(/i', (string) file_get_contents( $file->getPathname() ) ) ) {
+				$found[] = basename( $file->getPathname() );
+			}
+		}
+		$this->assertSame( array(), $found );
+	}
+
 	public function test_no_function_from_mbstring_or_ctype_beyond_what_wordpress_provides() {
 		// WordPress defines these two when mbstring is missing (wp-includes/compat.php).
 		$provided = array( 'mb_substr', 'mb_strlen' );
