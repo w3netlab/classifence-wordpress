@@ -198,6 +198,7 @@ foreach ( $classifence_counts as $classifence_key => $classifence_hits ) {
 	$wpdb->insert(
 		Stats::table(),
 		array(
+			'entry_key'   => Stats::key( array( $classifence_day, $classifence_area, $classifence_by, $classifence_form, $classifence_result, $classifence_reason ) ),
 			'day'         => $classifence_day,
 			'area'        => $classifence_area,
 			'integration' => $classifence_by,
@@ -213,6 +214,7 @@ foreach ( $classifence_dims as $classifence_key => $classifence_hits ) {
 	$wpdb->insert(
 		Stats::dims_table(),
 		array(
+			'entry_key' => Stats::key( array( $classifence_day, $classifence_name, $classifence_value ) ),
 			'day'       => $classifence_day,
 			'dimension' => $classifence_name,
 			'value'     => $classifence_value,
