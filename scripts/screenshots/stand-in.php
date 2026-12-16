@@ -103,6 +103,9 @@ add_filter(
 	3
 );
 
+// The setup guide's own screenshot (?cfshot=setup) shows a site just starting.
+$classifence_shots_setup = isset( $_GET['cfshot'] ) && 'setup' === $_GET['cfshot']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- local screenshots.
+
 /**
  * Give an option a value for these requests only.
  *
@@ -115,11 +118,11 @@ $classifence_shots_option = static function ( $option, $value ) {
 
 $classifence_shots_option(
 	'classifence_settings',
-	static function () {
+	static function () use ( $classifence_shots_setup ) {
 		return array_merge(
 			\Classifence\Options::defaults(),
 			array(
-				'turnstile_site_key' => '0x4AAAAAAAexample-site-key',
+				'turnstile_site_key' => $classifence_shots_setup ? '' : '0x4AAAAAAAexample-site-key',
 				'country_mode'       => 'allow',
 				'countries'          => array( 'AU', 'CA', 'DE', 'FR', 'GB', 'IE', 'US' ),
 				'country_areas'      => array( 'register', 'form' ),
@@ -157,11 +160,22 @@ $classifence_shots_option(
 );
 $classifence_shots_option(
 	'classifence_turnstile_secret',
+	static function () use ( $classifence_shots_setup ) {
+		return $classifence_shots_setup ? '' : 'example-secret-for-screenshots';
+	}
+);
+// The owner agreed to the external services (Consent).
+$classifence_shots_option(
+	'classifence_consent',
 	static function () {
-		return 'example-secret-for-screenshots';
+		return array(
+			'at'   => time() - 30 * DAY_IN_SECONDS,
+			'user' => 1,
+		);
 	}
 );
 $classifence_shots_option( 'classifence_turnstile_problem', '__return_zero' );
+$classifence_shots_option( 'classifence_visitor_lookups_paused', '__return_zero' );
 $classifence_shots_option( 'classifence_api_issue', '__return_empty_array' );
 $classifence_shots_option(
 	'classifence_connection',
@@ -247,6 +261,13 @@ $classifence_shots_option(
 		return (string) wp_date( 'Y-m-d', (int) strtotime( '-119 days' ) );
 	}
 );
+// The shop is in Portland: its own time zone, so the log shows its hours.
+$classifence_shots_option(
+	'timezone_string',
+	static function () {
+		return 'America/Los_Angeles';
+	}
+);
 $classifence_shots_option(
 	'blogname',
 	static function () {
@@ -270,8 +291,7 @@ $classifence_shots_option(
 	}
 );
 
-// The setup guide is done, except in its own screenshot (?cfshot=setup).
-$classifence_shots_setup = isset( $_GET['cfshot'] ) && 'setup' === $_GET['cfshot']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- local screenshots.
+// The setup guide is done, except in its own screenshot.
 $classifence_shots_option(
 	'classifence_setup',
 	static function () use ( $classifence_shots_setup ) {

@@ -24,7 +24,9 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const site = 'http://localhost:8888';
 // {entry} becomes the ID of the example AI spam entry, for the details drawer.
-// "at" is what to scroll to: a selector, or the start of a card's title.
+// "at" is what to scroll to: a selector, or the start of a card's title;
+// "above" is how much to show above it (52 by default, below the admin bar).
+// "zoom" scales the page, so all of the weekly email fits the same 1280x860.
 const page = '/wp-admin/admin.php?page=';
 const shots = [
   { path: page + 'classifence-dashboard&range=30', caption: 'Dashboard' },
@@ -32,12 +34,12 @@ const shots = [
   { path: page + 'classifence-dashboard&range=30', at: 'Forms', caption: 'Dashboard: forms, checklist and attack times' },
   { path: page + 'classifence-log&entry={entry}', caption: 'Activity log with an entry open' },
   { path: page + 'classifence&tab=cloud', at: '#cf-profiles .cf-profile:nth-of-type(3)', caption: 'Smart routing' },
-  { path: page + 'classifence&tab=tools', at: '#cf-test textarea', caption: 'Test a submission', height: 1080 },
+  { path: page + 'classifence&tab=tools', at: '.cf-test-result', above: 150, caption: 'Test a submission' },
   { path: page + 'classifence&tab=cloud', caption: 'AI and email' },
   { path: page + 'classifence-dashboard&cfshot=setup&classifence_setup=open', caption: 'Setup guide' },
   { path: page + 'classifence&tab=turnstile', caption: 'Turnstile' },
   { path: page + 'classifence&tab=countries', caption: 'Countries' },
-  { path: '/wp-admin/index.php?cfshot=weekly', caption: 'Weekly report', height: 1080 },
+  { path: '/wp-admin/index.php?cfshot=weekly', zoom: 0.8, caption: 'Weekly report' },
 ];
 const only = process.argv.slice(2).map(Number).filter(Boolean);
 const width = 1280;
@@ -168,12 +170,15 @@ try {
         if (location.pathname.endsWith('wp-login.php')) return 'not signed in';
         // Other plugins' notices and the update nag are not ours to show.
         document.querySelectorAll('.notice, .update-nag, #screen-meta-links').forEach((n) => n.remove());
+        // No focus ring on whatever the page focused first.
+        document.activeElement?.blur();
+        document.body.style.zoom = ${shot.zoom || 1};
         window.scrollTo(0, 0);
         const at = ${JSON.stringify(shot.at || '')};
         if (at) {
-          const el = at[0] === '#' ? document.querySelector(at) : [...document.querySelectorAll('.cf-card-title')].find((t) => t.textContent.trim() === at)?.closest('.cf-card');
+          const el = '#.'.includes(at[0]) ? document.querySelector(at) : [...document.querySelectorAll('.cf-card-title')].find((t) => t.textContent.trim() === at)?.closest('.cf-card');
           if (!el) return 'missing ' + at;
-          window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 52);
+          window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - ${shot.above ?? 52});
         }
         return 'ok';
       })()`,
