@@ -83,6 +83,25 @@ class IpRange {
 	}
 
 	/**
+	 * What to count attempts by: an IPv4 address itself, and an IPv6
+	 * address's /64, which one customer usually holds whole and can take a new
+	 * address from for every attempt.
+	 *
+	 * @param string $ip The address.
+	 * @return string The address, the network (2001:db8:1:2::/64), or the text itself when it is neither.
+	 */
+	public static function counted_as( $ip ) {
+		$packed = self::packed( $ip );
+		if ( null === $packed ) {
+			return (string) $ip;
+		}
+		if ( 4 === strlen( $packed ) ) {
+			return self::normalize( $ip );
+		}
+		return (string) inet_ntop( substr( $packed, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
+	}
+
+	/**
 	 * An address as bytes, for comparing and storing: 4 for IPv4 (also when
 	 * written as IPv4-mapped IPv6), 16 for IPv6. Bytes compare in address order.
 	 *

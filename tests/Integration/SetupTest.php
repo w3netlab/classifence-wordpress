@@ -176,7 +176,7 @@ class SetupTest extends TestCase {
 		$this->assertSame( 'owner@example.com', $options->get( 'report_email' ) );
 	}
 
-	public function test_turnstile_adds_login_only_after_a_check_passes() {
+	public function test_turnstile_turns_on_only_after_a_check_passes() {
 		$this->pass_the_key();
 		$options = Plugin::instance()->options();
 
@@ -203,18 +203,38 @@ class SetupTest extends TestCase {
 		);
 		$this->assertTrue( $saved['ok'] );
 		$this->assertSame( '0x4AAAAAAAsite-fixture', $saved['sitekey'], 'The dialog renders a check with it.' );
-		$this->assertNotContains( 'login', $options->strings( 'turnstile_areas' ), 'Login waits for a passed check.' );
-		$this->assertContains( 'comment', $options->strings( 'turnstile_areas' ) );
+		$this->assertSame( array(), $options->strings( 'turnstile_areas' ), 'With a wrong site key every form would refuse its visitors.' );
+		$this->assertStringNotContainsString( 'classifence-turnstile', classifence_form_fields( 'fixture' ) );
+		$this->assertSame( '', Setup::status( 'turnstile' ) );
 		$this->assertNotContains( 'turnstile', Setup::completed() );
 
 		$this->answer = array( 200, '{"success":false,"error-codes":["invalid-input-response"]}' );
 		$this->assertFalse( $this->setup->save_step( 'turnstile', 'verify', array( 'token' => 'token-fixture' ) )['ok'] );
+		$this->assertSame( array(), $options->strings( 'turnstile_areas' ) );
 
 		$this->answer = array( 200, '{"success":true}' );
 		$passed       = $this->setup->save_step( 'turnstile', 'verify', array( 'token' => 'token-fixture' ) );
 		$this->assertTrue( $passed['ok'] );
 		$this->assertContains( 'login', $options->strings( 'turnstile_areas' ), 'Login is on once the check passed.' );
+		$this->assertContains( 'comment', $options->strings( 'turnstile_areas' ) );
 		$this->assertContains( 'turnstile', Setup::completed() );
+
+		// Opened again: the same keys, or Skip, leave what works alone; a new key waits again.
+		$before = $options->strings( 'turnstile_areas' );
+		$this->setup->save_step( 'turnstile', 'save', array( 'turnstile_site_key' => '0x4AAAAAAAsite-fixture' ) );
+		$this->assertSame( $before, $options->strings( 'turnstile_areas' ) );
+		$this->setup->save_step( 'turnstile', 'skip', array() );
+		$this->assertSame( $before, $options->strings( 'turnstile_areas' ) );
+		$this->setup->save_step( 'turnstile', 'save', array( 'turnstile_site_key' => '0x4AAAAAAAother-fixture' ) );
+		$this->assertSame( array(), $options->strings( 'turnstile_areas' ) );
+		$this->setup->save_step( 'turnstile', 'skip', array() );
+		$this->assertSame( array(), $options->strings( 'turnstile_areas' ), 'Skipping never turns untested keys on.' );
+
+		$this->answer = array( 200, '{"success":false,"error-codes":["internal-error"]}' );
+		$down         = $this->setup->save_step( 'turnstile', 'verify', array( 'token' => 'token-fixture' ) );
+		$this->assertTrue( $down['ok'] );
+		$this->assertContains( 'comment', $options->strings( 'turnstile_areas' ) );
+		$this->assertNotContains( 'login', $options->strings( 'turnstile_areas' ), 'Not without a passed check.' );
 	}
 
 	public function test_the_notice_shows_elsewhere_until_dismissed_or_done() {

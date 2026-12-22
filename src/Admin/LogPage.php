@@ -542,7 +542,7 @@ class LogPage {
 	 * @return int Rows written.
 	 */
 	public static function write_csv( $out, array $filters ) {
-		fputcsv( $out, array( 'Date (UTC)', 'Decision', 'Reason', 'Monitor mode', 'Where', 'Plugin', 'Form', 'Email', 'IP address', 'Subject', 'Message excerpt' ), ',', '"', '\\' );
+		fputcsv( $out, array( 'Date (UTC)', 'Decision', 'Reason', 'Monitor mode', 'Where', 'Plugin', 'Form', 'Email', 'IP address', 'Subject', 'Message excerpt' ), ',', '"', '' );
 		return Log::each(
 			$filters,
 			static function ( $row ) use ( $out ) {
@@ -559,7 +559,8 @@ class LogPage {
 					$row['subject'],
 					$row['excerpt'],
 				);
-				fputcsv( $out, array_map( array( __CLASS__, 'csv_cell' ), $cells ), ',', '"', '\\' );
+				// No escape character: with one, a visitor's \" would end the cell early and start another, unguarded.
+				fputcsv( $out, array_map( array( __CLASS__, 'csv_cell' ), $cells ), ',', '"', '' );
 			}
 		);
 	}

@@ -4,7 +4,7 @@ Tags: anti-spam, contact form, disposable email, email validation, AI
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,7 @@ Paid plans add more checks a month, longer messages and Custom profiles. Plans a
 It protects:
 
 * WordPress comments, login, registration and lost password
+* WooCommerce product reviews
 * WooCommerce's My Account login, registration and lost password
 * Contact Form 7, WPForms, Elementor Pro forms, Fluent Forms and Forminator
 * any other form, with two functions for developers (see the FAQ)
@@ -199,6 +200,16 @@ Turnstile lets logins through while Cloudflare cannot be reached, Classifence ch
 11. The weekly report by email.
 
 == Changelog ==
+
+= 1.0.4 =
+* WooCommerce product reviews are now checked like comments. With a Classifence key, each review uses one AI analysis, as a comment does.
+* WooCommerce's My Account login, registration and lost password forms are checked however the form is sent.
+* The rate limit and the login lockout count IPv6 visitors by their network, so changing address no longer gets around them.
+* The activity log's CSV export: a visitor's message can no longer turn into a spreadsheet formula.
+* WPForms: a form with its CAPTCHA switch on, but no CAPTCHA set up in WPForms, now gets Classifence's Turnstile. If you have such a form, clear your page cache after updating.
+* Elementor Pro: Classifence's Turnstile steps aside for a form's own CAPTCHA, as it does for the other form plugins.
+* Setup guide: new Turnstile keys are switched on only after a check with them has passed.
+* After you fix a problem with your key or upgrade your plan, the old warning goes and lead locations show cities again at the next connection test or daily refresh.
 
 = 1.0.3 =
 * First release on WordPress.org.

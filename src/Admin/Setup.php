@@ -191,7 +191,7 @@ class Setup {
 	/**
 	 * A step's state for the progress bar: done, skipped, or empty when not
 	 * reached. A skipped key or Turnstile step counts as done once that is
-	 * set up elsewhere (a key with consent; Turnstile's keys).
+	 * set up elsewhere (a key with consent; Turnstile on for some form).
 	 *
 	 * @param string $step The step.
 	 * @return string
@@ -201,11 +201,21 @@ class Setup {
 		if ( 'key' === $step && '' !== $options->api_key() ) {
 			return self::DONE;
 		}
-		if ( 'turnstile' === $step && ( new Turnstile( $options ) )->configured() ) {
+		if ( 'turnstile' === $step && self::turnstile_on( $options ) ) {
 			return self::DONE;
 		}
 		$progress = self::progress();
 		return isset( $progress[ $step ] ) ? $progress[ $step ] : '';
+	}
+
+	/**
+	 * Whether Turnstile shows anywhere: both keys saved and a place chosen.
+	 *
+	 * @param Options $options The settings.
+	 * @return bool
+	 */
+	private static function turnstile_on( Options $options ) {
+		return ( new Turnstile( $options ) )->configured() && array() !== $options->strings( 'turnstile_areas' );
 	}
 
 	/**
@@ -908,7 +918,9 @@ class Setup {
 				$result['message'] = __( 'This step cannot be skipped: choose an option and save it.', 'classifence' );
 				return $result;
 			}
-			if ( 'turnstile' === $step ) {
+			// With both keys saved, skipping changes nothing: Turnstile stays on
+			// where it works, and off while its keys wait for a check.
+			if ( 'turnstile' === $step && ! ( new Turnstile( $this->options ) )->configured() ) {
 				$this->update( array( 'turnstile_areas' => self::areas_without_login() ) );
 			}
 			return $this->advance( $step, $result, self::SKIPPED );
@@ -1069,7 +1081,9 @@ class Setup {
 
 	/**
 	 * Save Turnstile's keys (then the page shows a check), or check a token
-	 * and switch Turnstile on everywhere, login included.
+	 * and switch Turnstile on everywhere, login included. New keys show
+	 * nowhere until a check passes: with a wrong site key every form would
+	 * refuse its visitors.
 	 *
 	 * @param string                                                                                        $op     save or verify.
 	 * @param array<string, mixed>                                                                          $post   The posted values.
@@ -1088,6 +1102,7 @@ class Setup {
 				return $this->advance( 'turnstile', $result );
 			}
 			if ( 'turnstile_down' === $code ) {
+				$this->update( array( 'turnstile_areas' => self::areas_without_login() ) );
 				$result['message'] = __( 'Cloudflare could not be reached to confirm the check, so Turnstile is on for every form except login. Test it later in Protection, Turnstile.', 'classifence' );
 				return $this->advance( 'turnstile', $result );
 			}
@@ -1095,7 +1110,8 @@ class Setup {
 			return $result;
 		}
 
-		$values = array( 'turnstile_areas' => self::areas_without_login() );
+		$values = array();
+		$before = array( $this->options->turnstile_site_key(), $this->options->turnstile_secret() );
 		if ( ! defined( 'CLASSIFENCE_TURNSTILE_SITE_KEY' ) ) {
 			$clean = Options::sanitize_fields( array( 'turnstile_site_key' => isset( $post['turnstile_site_key'] ) ? $post['turnstile_site_key'] : '' ), array( 'turnstile_site_key' ) );
 			if ( '' === $clean['turnstile_site_key'] ) {
@@ -1117,10 +1133,13 @@ class Setup {
 			return $result;
 		}
 		$this->update( $values );
+		if ( array( $this->options->turnstile_site_key(), $this->options->turnstile_secret() ) !== $before ) {
+			$this->update( array( 'turnstile_areas' => array() ) );
+		}
 		$result['ok']      = true;
 		$result['next']    = 'turnstile';
 		$result['sitekey'] = $this->options->turnstile_site_key();
-		$result['message'] = __( 'Keys saved. Complete the check below to finish.', 'classifence' );
+		$result['message'] = __( 'Keys saved. Complete the check below: Turnstile turns on once it passes.', 'classifence' );
 		return $result;
 	}
 
@@ -1157,9 +1176,11 @@ class Setup {
 			wp_send_json( $result );
 		}
 		if ( 'turnstile' === $step && $result['ok'] && 'turnstile' === $result['next'] ) {
-			// Without JavaScript there is no check to complete here: the keys are saved, login waits for a test in Protection, Turnstile.
-			$result            = $this->advance( 'turnstile', $result );
-			$result['message'] = __( 'Turnstile\'s keys are saved and it is on for every form except login. Test the keys in Protection, Turnstile to add login.', 'classifence' );
+			// Without JavaScript there is no check to complete here: new keys wait for a test in Protection, Turnstile.
+			$result            = $this->advance( 'turnstile', $result, self::turnstile_on( $this->options ) ? self::DONE : self::SKIPPED );
+			$result['message'] = self::turnstile_on( $this->options )
+				? __( 'Turnstile\'s keys are saved.', 'classifence' )
+				: __( 'Turnstile\'s keys are saved, but it is not on yet. Test them in Protection, Turnstile, then choose there which forms show it.', 'classifence' );
 		}
 		if ( $result['done'] ) {
 			wp_safe_redirect( self::url( 'emails' ) );

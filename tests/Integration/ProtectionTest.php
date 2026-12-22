@@ -143,6 +143,27 @@ class ProtectionTest extends TestCase {
 		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'editor1', 'right-password-fixture' ) );
 	}
 
+	public function test_an_ipv6_network_is_locked_out_as_one_address() {
+		$this->settings( array( 'login_max_failures' => 3 ) );
+		self::factory()->user->create(
+			array(
+				'user_login' => 'editor6',
+				'user_pass'  => 'right-password-fixture',
+			)
+		);
+		foreach ( array( '2001:db8:1:2::1', '2001:db8:1:2::2', '2001:db8:1:2:3:4:5:6' ) as $ip ) {
+			$_SERVER['REMOTE_ADDR'] = $ip;
+			$this->assertWPError( wp_authenticate( 'editor6', 'wrong' ) );
+		}
+		$_SERVER['REMOTE_ADDR'] = '2001:db8:1:2::ffff';
+		$this->assertSame( LoginLockout::ERROR_CODE, wp_authenticate( 'editor6', 'right-password-fixture' )->get_error_code() );
+		$rows = $this->log_rows();
+		$this->assertSame( '2001:db8:1:2:3:4:5:6', $rows[0]['ip'], 'The log keeps the address itself.' );
+
+		$_SERVER['REMOTE_ADDR'] = '2001:db8:1:3::1';
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'editor6', 'right-password-fixture' ), 'The network next door is not locked out.' );
+	}
+
 	public function test_a_successful_login_clears_the_count() {
 		$this->settings( array( 'login_max_failures' => 3 ) );
 		self::factory()->user->create(

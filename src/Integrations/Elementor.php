@@ -124,6 +124,34 @@ class Elementor extends Integration {
 	}
 
 	/**
+	 * Whether a form has a CAPTCHA field of its own that works: Elementor's
+	 * reCAPTCHA fields show nothing until their keys are set. hCaptcha and
+	 * Turnstile fields come from add-ons and count as they are.
+	 *
+	 * @param mixed $fields The Form widget's fields, as Elementor stores them.
+	 * @return bool
+	 */
+	private static function own_captcha( $fields ) {
+		$handlers = array(
+			'recaptcha'    => '\ElementorPro\Modules\Forms\Classes\Recaptcha_Handler',
+			'recaptcha_v3' => '\ElementorPro\Modules\Forms\Classes\Recaptcha_V3_Handler',
+		);
+		foreach ( is_array( $fields ) ? $fields : array() as $field ) {
+			$type = is_array( $field ) && isset( $field['field_type'] ) ? (string) $field['field_type'] : '';
+			if ( in_array( $type, array( 'hcaptcha', 'turnstile' ), true ) ) {
+				return true;
+			}
+			if ( isset( $handlers[ $type ] ) ) {
+				$enabled = array( $handlers[ $type ], 'is_enabled' );
+				if ( ! is_callable( $enabled ) || call_user_func( $enabled ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Put the protection fields inside the Form widget, before it closes.
 	 *
 	 * @param string $content The widget's HTML.
@@ -138,7 +166,8 @@ class Elementor extends Integration {
 		if ( false === $position ) {
 			return $content;
 		}
-		return substr( $content, 0, $position ) . $this->plugin->form_fields( Areas::FORM, 'elementor' ) . substr( $content, $position );
+		$fields = method_exists( $widget, 'get_settings_for_display' ) ? $widget->get_settings_for_display( 'form_fields' ) : array();
+		return substr( $content, 0, $position ) . $this->plugin->form_fields( Areas::FORM, 'elementor', ! self::own_captcha( $fields ) ) . substr( $content, $position );
 	}
 
 	/**
@@ -172,7 +201,19 @@ class Elementor extends Integration {
 			);
 		}
 		$form_id = method_exists( $record, 'get_form_settings' ) ? (string) $record->get_form_settings( 'id' ) : '';
-		$verdict = $this->check( Areas::FORM, 'elementor', array_merge( self::guess( $items ), array( 'form_id' => $form_id ) ) );
+		// The form's settings, not the record's fields: Elementor drops a CAPTCHA field it has checked.
+		$own     = method_exists( $record, 'get_form_settings' ) && self::own_captcha( $record->get_form_settings( 'form_fields' ) );
+		$verdict = $this->check(
+			Areas::FORM,
+			'elementor',
+			array_merge(
+				self::guess( $items ),
+				array(
+					'form_id' => $form_id,
+					'skip'    => $own ? array( 'turnstile' ) : array(),
+				)
+			)
+		);
 		if ( ! $verdict->stops() ) {
 			return;
 		}

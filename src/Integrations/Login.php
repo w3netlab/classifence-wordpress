@@ -69,11 +69,13 @@ class Login extends Integration {
 	 * @return string core, woocommerce, or empty.
 	 */
 	private function source() {
-		if ( self::posted( 'woocommerce-login-nonce' ) ) {
-			return $this->options->get( 'protect_woocommerce' ) ? 'woocommerce' : '';
+		// Each form is looked for on its own, so a field of one added to the
+		// other's request cannot switch the check off.
+		if ( $this->options->get( 'protect_login' ) && self::on_login_page() && self::posted( 'log' ) ) {
+			return 'core';
 		}
-		if ( self::on_login_page() && self::posted( 'log' ) ) {
-			return $this->options->get( 'protect_login' ) ? 'core' : '';
+		if ( $this->options->get( 'protect_woocommerce' ) && self::posted_to_woocommerce( 'woocommerce-login-nonce', 'woocommerce-login' ) ) {
+			return 'woocommerce';
 		}
 		return '';
 	}

@@ -9,6 +9,7 @@ namespace Classifence;
 
 use Classifence\Api\Client;
 use Classifence\Api\Response;
+use Classifence\Stats\Visitors;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -33,6 +34,7 @@ class Connection {
 	public static function test( Client $client ) {
 		$status = self::summarize( $client->plan() );
 		update_option( self::OPTION, $status, false );
+		self::settle( $status, true );
 		return $status;
 	}
 
@@ -50,7 +52,49 @@ class Connection {
 			return false;
 		}
 		update_option( self::OPTION, $status, false );
+		self::settle( $status, false );
 		return true;
+	}
+
+	/**
+	 * After an answer that shows the key working: forget the warning it
+	 * disproves, and look places up again once there are lookups left (a new
+	 * month, or a bigger plan).
+	 *
+	 * @param array<string, mixed> $status The outcome, as summarize() returns it.
+	 * @param bool                 $tested Whether the owner asked (Test connection, a saved key), after
+	 *                                     acting on a warning; the daily refresh ends only those it can judge.
+	 * @return void
+	 */
+	private static function settle( array $status, $tested ) {
+		if ( empty( $status['ok'] ) ) {
+			return;
+		}
+		$issue = self::issue();
+		$code  = isset( $issue['code'] ) ? (string) $issue['code'] : '';
+		if ( 'quota_exceeded' === $code ) {
+			$over = ! self::used_up( $status, 'email' ) && ! self::used_up( $status, 'messages' );
+		} else {
+			$over = $tested || 'unauthorized' === $code;
+		}
+		if ( '' !== $code && $over ) {
+			delete_option( self::ISSUE_OPTION );
+		}
+		if ( ! self::used_up( $status, 'ip' ) ) {
+			Visitors::resume();
+		}
+	}
+
+	/**
+	 * Whether a product's checks for this month are used up.
+	 *
+	 * @param array<string, mixed> $status  An outcome, as status() returns it.
+	 * @param string               $product One of PRODUCTS.
+	 * @return bool
+	 */
+	private static function used_up( array $status, $product ) {
+		$item = isset( $status['products'][ $product ] ) && is_array( $status['products'][ $product ] ) ? $status['products'][ $product ] : array();
+		return isset( $item['quota'], $item['used'] ) && (int) $item['quota'] > 0 && (int) $item['used'] >= (int) $item['quota'];
 	}
 
 	/**

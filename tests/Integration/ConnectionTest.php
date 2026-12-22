@@ -66,6 +66,45 @@ class ConnectionTest extends TestCase {
 		$this->assertSame( 'req_x', $status['request_id'] );
 	}
 
+	public function test_a_warning_and_a_pause_end_with_what_caused_them() {
+		$client = new \Classifence\Api\Client( self::KEY );
+		$pause  = \Classifence\Stats\Visitors::PAUSE_OPTION;
+
+		// A failed test proves nothing.
+		Connection::record_issue( 'unauthorized', 'Refused.' );
+		update_option( $pause, time() + DAY_IN_SECONDS );
+		$this->answer = array( 503, '{}' );
+		Connection::test( $client );
+		$this->assertSame( 'unauthorized', Connection::recent_issue()['code'] );
+		$this->assertNotFalse( get_option( $pause ) );
+
+		$this->answer = array( 200, $this->plan_json() );
+		Connection::test( $client );
+		$this->assertSame( array(), Connection::recent_issue() );
+		$this->assertFalse( get_option( $pause ), 'There are lookups left.' );
+
+		// The daily refresh ends only what it can judge.
+		Connection::record_issue( 'unavailable', 'No answer.' );
+		Connection::refresh( $client );
+		$this->assertSame( 'unavailable', Connection::recent_issue()['code'] );
+
+		// Used-up checks stay a warning until there are some again.
+		$plan = json_decode( $this->plan_json(), true );
+
+		$plan['products']['messages']['used_this_month'] = $plan['products']['messages']['quota_per_month'];
+		$plan['products']['ip']['used_this_month']       = $plan['products']['ip']['quota_per_month'];
+		Connection::record_issue( 'quota_exceeded', 'Used up.' );
+		update_option( $pause, time() + DAY_IN_SECONDS );
+		$this->answer = array( 200, (string) wp_json_encode( $plan ) );
+		Connection::test( $client );
+		$this->assertSame( 'quota_exceeded', Connection::recent_issue()['code'] );
+		$this->assertNotFalse( get_option( $pause ) );
+		$this->answer = array( 200, $this->plan_json() );
+		Connection::refresh( $client );
+		$this->assertSame( array(), Connection::recent_issue(), 'An upgrade is noticed by the daily refresh.' );
+		$this->assertFalse( get_option( $pause ) );
+	}
+
 	public function test_something_that_is_not_a_key_is_not_saved_or_sent() {
 		$this->as_admin();
 		$this->assertSame( 'key_invalid', $this->page()->save_key( 'not a key' ) );

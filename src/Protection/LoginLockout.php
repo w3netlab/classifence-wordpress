@@ -93,7 +93,7 @@ class LoginLockout {
 		if ( '' === $ip ) {
 			return $user;
 		}
-		$left = $this->counter->blocked_for( $ip, (int) call_user_func( $this->now ) );
+		$left = $this->counter->blocked_for( IpRange::counted_as( $ip ), (int) call_user_func( $this->now ) );
 		if ( $left <= 0 ) {
 			return $user;
 		}
@@ -123,8 +123,9 @@ class LoginLockout {
 		if ( '' === $ip ) {
 			return;
 		}
+		$who   = IpRange::counted_as( $ip );
 		$now   = (int) call_user_func( $this->now );
-		$count = $this->counter->hit( $ip, (int) $this->options->get( 'login_window_minutes' ) * MINUTE_IN_SECONDS, $now );
+		$count = $this->counter->hit( $who, (int) $this->options->get( 'login_window_minutes' ) * MINUTE_IN_SECONDS, $now );
 		if ( $count < (int) $this->options->get( 'login_max_failures' ) ) {
 			return;
 		}
@@ -142,10 +143,10 @@ class LoginLockout {
 		if ( $this->options->monitor_mode() ) {
 			$verdict->monitored = true;
 		} else {
-			$this->counter->block( $ip, $minutes * MINUTE_IN_SECONDS, $now );
+			$this->counter->block( $who, $minutes * MINUTE_IN_SECONDS, $now );
 		}
 		$verdict->check = 'login_lockout';
-		$this->counter->reset( $ip );
+		$this->counter->reset( $who );
 		$submission = new Submission(
 			array(
 				'area' => Areas::LOGIN,
@@ -165,7 +166,7 @@ class LoginLockout {
 	public function succeeded() {
 		$ip = (string) call_user_func( $this->ip );
 		if ( '' !== $ip ) {
-			$this->counter->reset( $ip );
+			$this->counter->reset( IpRange::counted_as( $ip ) );
 		}
 	}
 

@@ -158,6 +158,14 @@ class ChecksTest extends TestCase {
 		$this->assertNull( $check->inspect( $this->submission( array( 'area' => 'login' ) ) ) );
 	}
 
+	public function test_the_rate_limit_counts_an_ipv6_network_as_one() {
+		$check = new RateLimitCheck( $this->options( array( 'rate_limit_max' => 2 ) ), null, $this->clock() );
+		$this->assertNull( $check->inspect( $this->submission( array( 'ip' => '2001:db8:1:2::1' ) ) ) );
+		$this->assertNull( $check->inspect( $this->submission( array( 'ip' => '2001:db8:1:2::2' ) ) ) );
+		$this->assertSame( 'rate_limit', $check->inspect( $this->submission( array( 'ip' => '2001:db8:1:2:9::3' ) ) )->reason );
+		$this->assertNull( $check->inspect( $this->submission( array( 'ip' => '2001:db8:1:3::1' ) ) ), 'Another network.' );
+	}
+
 	public function test_the_rate_limit_window_restarts() {
 		$check = new RateLimitCheck(
 			$this->options(

@@ -178,7 +178,7 @@ class ProtectionTabs {
 		$this->checkbox( 'protect_woocommerce', __( 'My Account login, registration and lost password forms', 'classifence' ) );
 		$this->description(
 			class_exists( 'WooCommerce' )
-				? __( 'Accounts created at checkout are never checked here, so a purchase is never refused.', 'classifence' )
+				? __( 'Product reviews are checked with Comments, above. Accounts created at checkout are never checked here, so a purchase is never refused.', 'classifence' )
 				: __( 'WooCommerce is not active on this site.', 'classifence' )
 		);
 		$this->row_end();
@@ -298,7 +298,7 @@ class ProtectionTabs {
 		echo ' ' . esc_html__( 'seconds, then blocked for', 'classifence' ) . ' ';
 		$this->number( 'rate_limit_block_minutes', 1, 1440 );
 		echo ' ' . esc_html__( 'minutes', 'classifence' ) . '</p>';
-		$this->description( __( 'Applies to registration, lost password, comments and contact forms. Logins have their own lockout below.', 'classifence' ) );
+		$this->description( __( 'Applies to registration, lost password, comments and contact forms. Logins have their own lockout below. For IPv6, one address means its network (/64), as one visitor can hold many addresses in it.', 'classifence' ) );
 		$this->row_end();
 
 		$this->row_start( __( 'Login lockout', 'classifence' ) );
@@ -579,6 +579,10 @@ class ProtectionTabs {
 			echo '<div class="cf-alert"><p>' . esc_html__( 'Turnstile is switched off in your site\'s configuration, so no form shows it.', 'classifence' ) . '</p></div>';
 		} elseif ( $turnstile->configured() && Turnstile::problem_since() > 0 ) {
 			echo '<div class="cf-alert"><p>' . esc_html( self::secret_refused_text() ) . '</p></div>';
+		}
+
+		if ( ! Turnstile::switched_off() && $turnstile->configured() && array() === $this->options->strings( 'turnstile_areas' ) ) {
+			echo '<div class="cf-alert"><p>' . esc_html__( 'Both keys are saved, but Turnstile is off: no form is chosen under "Show it on". Test the keys below first, then choose the forms and save.', 'classifence' ) . '</p></div>';
 		}
 
 		$this->form_start( 'turnstile' );

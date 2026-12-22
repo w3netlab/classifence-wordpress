@@ -56,11 +56,12 @@ class LostPassword extends Integration {
 	 * @return string core, woocommerce, or empty.
 	 */
 	private function source() {
-		if ( self::posted( 'woocommerce-lost-password-nonce' ) ) {
-			return $this->options->get( 'protect_woocommerce' ) ? 'woocommerce' : '';
+		// Each form is looked for on its own, as for logins.
+		if ( $this->options->get( 'protect_lost_password' ) && self::on_login_page() && self::posted( 'user_login' ) ) {
+			return 'core';
 		}
-		if ( self::on_login_page() && self::posted( 'user_login' ) ) {
-			return $this->options->get( 'protect_lost_password' ) ? 'core' : '';
+		if ( $this->options->get( 'protect_woocommerce' ) && self::posted_to_woocommerce( 'woocommerce-lost-password-nonce', 'lost_password' ) ) {
+			return 'woocommerce';
 		}
 		return '';
 	}

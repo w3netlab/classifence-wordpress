@@ -94,11 +94,11 @@ Set-Location C:\svn\classifence; svn add --force trunk assets; svn propset svn:m
 Read the `svn status` list: only plugin files under `trunk/` and images under `assets/`, no zip, no `.wordpress-org/source`, no `vendor`. Then commit and tag:
 
 ```powershell
-svn commit -m "Classifence 1.0.3" --username YOUR_WPORG_USERNAME
+svn commit -m "Classifence 1.0.4" --username YOUR_WPORG_USERNAME
 ```
 
 ```powershell
-svn copy trunk tags/1.0.3; svn commit -m "Tag 1.0.3" --username YOUR_WPORG_USERNAME
+svn copy trunk tags/1.0.4; svn commit -m "Tag 1.0.4" --username YOUR_WPORG_USERNAME
 ```
 
 The main plugin file must be directly in `trunk/` (`trunk/classifence.php`), never in a subfolder. The page and its images can take minutes, sometimes hours, to update.
