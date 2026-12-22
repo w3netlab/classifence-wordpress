@@ -164,6 +164,28 @@ abstract class Integration {
 	}
 
 	/**
+	 * Whether the request is a POST of one of WooCommerce's My Account forms.
+	 * WooCommerce takes the form's nonce from its own field or, as its old
+	 * templates sent it, from _wpnonce, in the form or the address, so both count.
+	 *
+	 * @param string $field  WooCommerce's name for the form's nonce field.
+	 * @param string $action The nonce's action.
+	 * @return bool
+	 */
+	protected static function posted_to_woocommerce( $field, $action ) {
+		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
+			return false;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only tells which form sent the request; WooCommerce checks its nonce.
+		if ( isset( $_REQUEST[ $field ] ) || isset( $_POST[ $field ] ) ) {
+			return true;
+		}
+		$nonce = isset( $_REQUEST['_wpnonce'] ) && is_string( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		return '' !== $nonce && false !== wp_verify_nonce( $nonce, $action );
+	}
+
+	/**
 	 * Whether this request is for wp-login.php.
 	 *
 	 * @return bool

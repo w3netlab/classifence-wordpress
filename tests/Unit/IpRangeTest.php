@@ -61,4 +61,13 @@ class IpRangeTest extends TestCase {
 		$this->assertTrue( IpRange::in_any( '10.0.0.5', array( '192.0.2.0/24', '10.0.0.0/8' ) ) );
 		$this->assertFalse( IpRange::in_any( '10.0.0.5', array() ) );
 	}
+
+	public function test_what_attempts_are_counted_by() {
+		$this->assertSame( '203.0.113.9', IpRange::counted_as( '203.0.113.9' ) );
+		$this->assertSame( '203.0.113.9', IpRange::counted_as( '::ffff:203.0.113.9' ) );
+		$this->assertSame( '2001:db8:1:2::/64', IpRange::counted_as( '2001:DB8:1:2:3:4:5:6' ) );
+		$this->assertSame( IpRange::counted_as( '2001:db8:1:2::1' ), IpRange::counted_as( '2001:db8:1:2:ffff::' ) );
+		$this->assertNotSame( IpRange::counted_as( '2001:db8:1:2::1' ), IpRange::counted_as( '2001:db8:1:3::1' ) );
+		$this->assertSame( '', IpRange::counted_as( '' ) );
+	}
 }

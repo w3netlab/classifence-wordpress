@@ -54,7 +54,8 @@ PHPCS's PHPCompatibilityWP checks this.
 - `src/Text.php`: lower case, case-insensitive search and digits without
   mbstring or ctype; WordPress stands in only for `mb_substr`/`mb_strlen`,
   and `tests/Unit/ExtensionsTest.php` fails on any other `mb_*` or `ctype_*`.
-- `src/Connection.php`: Test connection (`/v1/plan`), remembered without the key.
+- `src/Connection.php`: Test connection (`/v1/plan`), remembered without the key; a good
+  answer ends the warning and the lookup pause it disproves (`settle()`).
 - `src/Log/Log.php`: the `{prefix}classifence_log` table (stopped
   submissions, excerpt 1,000 chars, retention days, 100,000 rows max);
   bump `DB_VERSION` when the table changes (`maybe_upgrade` reruns dbDelta).
@@ -66,7 +67,7 @@ PHPCS's PHPCompatibilityWP checks this.
   `Plugin::form_fields( $area )` (trap fields + Turnstile widget) in each form
   and pass `Plugin::request_tokens( $_POST )` as the Submission's tokens.
 - `src/Protection/`: `Counter` (attempts and blocks in transients, hashed
-  keys), `Traps` (hidden field + HMAC-signed time stamp), `Turnstile` (site's
+  keys; count by `IpRange::counted_as()`, an IPv6 address's /64), `Traps` (hidden field + HMAC-signed time stamp), `Turnstile` (site's
   own keys; secret in `classifence_turnstile_secret` or the
   `CLASSIFENCE_TURNSTILE_SECRET_KEY` constant, checked with Cloudflare before
   saving (`check_secret()`, a dummy token); `CLASSIFENCE_TURNSTILE_OFF` turns
@@ -111,12 +112,16 @@ PHPCS's PHPCompatibilityWP checks this.
   (`check()` builds the Submission with the visitor's address, user and
   tokens; `print_fields()`). Comments (`pre_comment_approved`; WordPress runs
   it twice for a kept comment, so verdicts are remembered per comment; caught
-  = Spam folder unless the reason is rate_limit, country or Turnstile), Login
+  = Spam folder unless the reason is rate_limit, country or Turnstile; `TYPES`: comments and
+  WooCommerce's reviews, which it types `review` before that filter), Login
   (`authenticate` at 25, only for wp-login.php posts with `log` or
-  WooCommerce's `woocommerce-login-nonce`: never XML-RPC, REST or
+  WooCommerce's form: never XML-RPC, REST or
   application passwords), Registration (`registration_errors`; WooCommerce
-  only with `woocommerce-register-nonce`, never checkout), LostPassword
-  (`lostpassword_post`). Logins skip the time trap (password managers).
+  only from My Account, never checkout), LostPassword
+  (`lostpassword_post`). WooCommerce takes its nonce from its own field or from
+  `_wpnonce`, so `posted_to_woocommerce()` looks for both, and each form is looked
+  for on its own: a field of one must never switch the other's check off.
+  Logins skip the time trap (password managers).
   Form plugins, hooks checked in their source (Dec 2026): ContactForm7
   (`wpcf7_form_elements`, `wpcf7_spam` + `add_spam_log`, `wpcf7_display_message`
   for the visitor's message; `invalidate()` ignores an empty field name),
@@ -137,7 +142,8 @@ PHPCS's PHPCompatibilityWP checks this.
   logged as spam. Classifence's checks never run on login or lost password
   (`Areas::cloud_slugs()`, enforced in `ClassifenceCheck::request()` and the
   `cloud_areas` sanitizer). A form with its plugin's own CAPTCHA passes
-  `skip => turnstile` and draws no Classifence widget (tokens verify once).
+  `skip => turnstile` and draws no Classifence widget (tokens verify once), but only
+  when that CAPTCHA works: WPForms and Elementor show none until their keys are set.
   `Custom` backs `classifence_form_fields()` / `classifence_check()` (src/functions.php).
 - `src/Checks/ClassifenceCheck.php` (id classifence, after every local check): one
   /v1/analyze per submission with only the parts on for the area
@@ -210,8 +216,9 @@ PHPCS's PHPCompatibilityWP checks this.
   choices with defaults already chosen. The key's skip must stay (the key was
   required until 1.0.1; WordPress.org's guideline 5 allows no licence gate,
   so never make a step wait for the key again, and never show an
-  upgrade box in place of a setting); Turnstile's step saves the keys without login, loads
-  Cloudflare's script only then, and adds login once a check passes.
+  upgrade box in place of a setting); Turnstile's step saves the keys, switches it off
+  everywhere when they are new, loads Cloudflare's script only then, and turns every
+  form on once a check passes (all but login when Cloudflare cannot be reached).
   Progress in `classifence_setup_progress` (step => done or skipped; a
   plain list from before 1.0.3 reads as done), `classifence_setup` = done when
   all six are reached. The dialog (960 x 760, header, progress bar and buttons
@@ -269,7 +276,8 @@ PHPCS's PHPCompatibilityWP checks this.
   shared by the log, the dashboard and the report; add new reasons there),
   `src/Admin/LogPage.php` + `LogTable.php` (Classifence → Activity log, a
   `WP_List_Table`; row actions are nonce'd admin-post links; the CSV prefixes
-  `'` to cells starting with = + - @ tab or CR), `src/Admin/Dashboard.php`
+  `'` to cells starting with = + - @ tab or CR, and `fputcsv` gets no escape
+  character: with `\`, a visitor's `\"` starts a new, unguarded cell), `src/Admin/Dashboard.php`
   (one widget for `manage_options`, never removes others),
   `src/Reports/Summary.php` + `WeeklyReport.php` (from the daily cron,
   opt-in, no personal data in the email), `src/Admin/ToolsTab.php` (settings

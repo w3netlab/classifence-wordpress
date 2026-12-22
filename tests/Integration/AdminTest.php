@@ -175,6 +175,20 @@ class AdminTest extends TestCase {
 		$this->assertStringContainsString( "'+1 offer", $csv );
 	}
 
+	public function test_a_message_cannot_leave_its_csv_cell() {
+		$message = 'Hello \\",=1+1,"';
+		$this->entry( 'blocked_word', array( 'message' => $message ) );
+		$out = fopen( 'php://memory', 'w+' );
+		LogPage::write_csv( $out, array() );
+		rewind( $out );
+		// As a spreadsheet reads it: only a doubled quote stands for a quote.
+		fgetcsv( $out, 0, ',', '"', '' );
+		$cells = (array) fgetcsv( $out, 0, ',', '"', '' );
+		fclose( $out );
+		$this->assertCount( 11, $cells );
+		$this->assertSame( $message, end( $cells ) );
+	}
+
 	public function test_the_log_page_renders() {
 		$this->as_admin();
 		set_current_screen( 'classifence_page_classifence-log' );

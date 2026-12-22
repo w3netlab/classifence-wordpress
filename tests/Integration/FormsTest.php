@@ -127,6 +127,19 @@ class FormsTest extends TestCase {
 		$this->assertSame( array( 'honeypot' ), $this->logged() );
 	}
 
+	public function test_a_product_review_is_checked_like_a_comment() {
+		// WooCommerce types a comment on a product before WordPress decides its status.
+		$review = array( 'comment_type' => 'review' );
+		$id     = $this->comment( array( Traps::HONEYPOT => 'https://spam.example' ), $review );
+		$this->assertIsInt( $id );
+		$this->assertSame( 'review', get_comment( $id )->comment_type );
+		$this->assertSame( 'spam', get_comment( $id )->comment_approved );
+		$this->assertSame( array( 'honeypot' ), $this->logged() );
+
+		$clean = $this->comment( array(), $review );
+		$this->assertNotSame( 'spam', get_comment( $clean )->comment_approved );
+	}
+
 	public function test_a_comment_sent_without_the_form_waits_for_moderation() {
 		// A site that publishes comments at once.
 		update_option( 'comment_previously_approved', '0' );
@@ -361,6 +374,63 @@ class FormsTest extends TestCase {
 	private function integration_logged() {
 		global $wpdb;
 		return (string) $wpdb->get_var( 'SELECT integration FROM ' . Log::table() . ' ORDER BY id DESC LIMIT 1' );
+	}
+
+	public function test_woocommerce_forms_are_checked_with_either_name_of_the_nonce() {
+		$this->login_form_post();
+		$GLOBALS['pagenow'] = 'index.php';
+		$request            = $_REQUEST;
+		foreach ( array( 'woocommerce-login-nonce', '_wpnonce' ) as $name ) {
+			$_POST    = array(
+				'username'      => 'reader1',
+				$name           => wp_create_nonce( 'woocommerce-login' ),
+				Traps::HONEYPOT => 'bot',
+			);
+			$_REQUEST = $_POST;
+			$this->assertSame( 'honeypot', $this->login_error_reason(), $name );
+			$this->assertSame( 'woocommerce', $this->integration_logged(), $name );
+		}
+		// WooCommerce reads it from the address too.
+		$_REQUEST = array( '_wpnonce' => wp_create_nonce( 'woocommerce-login' ) );
+		$_POST    = array( Traps::HONEYPOT => 'bot' );
+		$this->assertWPError( wp_authenticate( 'reader1', 'right-password-fixture' ) );
+
+		// Another form's nonce is not WooCommerce's: left alone.
+		$_REQUEST = array( '_wpnonce' => wp_create_nonce( 'some-other-form' ) );
+		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'reader1', 'right-password-fixture' ) );
+
+		$this->settings( array( 'blocked_domains' => 'spam.example' ) );
+		$_POST    = array( '_wpnonce' => wp_create_nonce( 'woocommerce-register' ) );
+		$_REQUEST = $_POST;
+		$this->assertTrue( apply_filters( 'woocommerce_registration_errors', new \WP_Error(), '', 'buyer@spam.example' )->has_errors() );
+		$_POST    = array( '_wpnonce' => wp_create_nonce( 'woocommerce-process_checkout' ) );
+		$_REQUEST = $_POST;
+		$this->assertFalse( apply_filters( 'woocommerce_registration_errors', new \WP_Error(), '', 'buyer@spam.example' )->has_errors(), 'Checkout is left alone.' );
+
+		$_POST    = array(
+			'user_login'    => 'someone@example.com',
+			'_wpnonce'      => wp_create_nonce( 'lost_password' ),
+			Traps::HONEYPOT => 'bot',
+		);
+		$_REQUEST = $_POST;
+		$errors   = new \WP_Error();
+		do_action( 'lostpassword_post', $errors, false );
+		$_REQUEST = $request;
+		$this->assertTrue( $errors->has_errors() );
+	}
+
+	public function test_a_woocommerce_field_cannot_switch_off_the_core_forms_checks() {
+		$this->settings( array( 'protect_woocommerce' => false ) );
+		$this->login_form_post();
+		$_POST[ Traps::HONEYPOT ]         = 'bot';
+		$_POST['woocommerce-login-nonce'] = 'x';
+		$this->assertSame( 'honeypot', $this->login_error_reason() );
+
+		$_POST['user_login']                      = 'someone@example.com';
+		$_POST['woocommerce-lost-password-nonce'] = 'x';
+		$errors                                   = new \WP_Error();
+		do_action( 'lostpassword_post', $errors, false );
+		$this->assertTrue( $errors->has_errors() );
 	}
 
 	public function test_lost_password() {

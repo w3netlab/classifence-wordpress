@@ -36,13 +36,22 @@ class WPForms extends Integration {
 	}
 
 	/**
-	 * Whether the form uses WPForms' own CAPTCHA.
+	 * Whether the form shows WPForms' own CAPTCHA: switched on for the form,
+	 * and set up in WPForms (a provider with both keys). Without those WPForms
+	 * shows nothing, whatever the form's switch says.
 	 *
 	 * @param mixed $form_data The form's settings.
 	 * @return bool
 	 */
 	private static function own_captcha( $form_data ) {
-		return is_array( $form_data ) && ! empty( $form_data['settings']['recaptcha'] );
+		if ( ! is_array( $form_data ) || empty( $form_data['settings']['recaptcha'] ) ) {
+			return false;
+		}
+		if ( ! function_exists( 'wpforms_get_captcha_settings' ) ) {
+			return true;
+		}
+		$captcha = wpforms_get_captcha_settings();
+		return is_array( $captcha ) && ! empty( $captcha['provider'] ) && 'none' !== $captcha['provider'] && ! empty( $captcha['site_key'] ) && ! empty( $captcha['secret_key'] );
 	}
 
 	/**

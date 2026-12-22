@@ -210,6 +210,17 @@ class Visitors {
 	}
 
 	/**
+	 * End a pause early: there are lookups left again.
+	 *
+	 * @return void
+	 */
+	public static function resume() {
+		if ( false !== get_option( self::PAUSE_OPTION ) ) {
+			delete_option( self::PAUSE_OPTION );
+		}
+	}
+
+	/**
 	 * Whether lookups pause now, and until when.
 	 *
 	 * @param int $now A Unix time.

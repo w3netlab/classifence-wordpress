@@ -28,6 +28,12 @@ class Comments extends Integration {
 	const REFUSE_REASONS = array( 'rate_limit', 'country', 'turnstile_missing', 'turnstile_failed', 'disposable_email', 'undeliverable_email' );
 
 	/**
+	 * The comment types checked. WooCommerce turns a comment on a product into
+	 * a review before WordPress decides its status.
+	 */
+	const TYPES = array( '', 'comment', 'review' );
+
+	/**
 	 * Verdicts already reached in this request, by comment.
 	 *
 	 * @var array<string, Verdict>
@@ -83,9 +89,10 @@ class Comments extends Integration {
 		if ( $approved instanceof \WP_Error || 'spam' === $approved || 'trash' === $approved ) {
 			return $approved;
 		}
-		// Only comments from the comment form: not pingbacks, trackbacks or notes.
+		// Only comments and WooCommerce's product reviews from their form: not
+		// pingbacks, trackbacks or notes.
 		$type = isset( $commentdata['comment_type'] ) ? (string) $commentdata['comment_type'] : '';
-		if ( ! in_array( $type, array( '', 'comment' ), true ) || ! self::posted( 'comment_post_ID' ) ) {
+		if ( ! in_array( $type, self::TYPES, true ) || ! self::posted( 'comment_post_ID' ) ) {
 			return $approved;
 		}
 		$fields = array(

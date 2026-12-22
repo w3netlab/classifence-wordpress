@@ -74,7 +74,7 @@ class Registration extends Integration {
 	 */
 	public function filter_woocommerce_errors( $errors, $login, $email ) {
 		// Checkout, or code: not the My Account form.
-		if ( ! self::posted( 'woocommerce-register-nonce' ) ) {
+		if ( ! self::posted_to_woocommerce( 'woocommerce-register-nonce', 'woocommerce-register' ) ) {
 			return $errors;
 		}
 		return $this->check_signup( $errors, 'woocommerce', $login, $email );

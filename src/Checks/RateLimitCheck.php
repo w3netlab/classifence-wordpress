@@ -9,6 +9,7 @@ namespace Classifence\Checks;
 
 use Classifence\Areas;
 use Classifence\Messages;
+use Classifence\Net\IpRange;
 use Classifence\Options;
 use Classifence\Pipeline\Check;
 use Classifence\Pipeline\Submission;
@@ -78,13 +79,14 @@ class RateLimitCheck implements Check {
 			return null;
 		}
 		$now  = (int) call_user_func( $this->now );
-		$left = $this->counter->blocked_for( $submission->ip, $now );
+		$who  = IpRange::counted_as( $submission->ip );
+		$left = $this->counter->blocked_for( $who, $now );
 		if ( $left > 0 ) {
 			return Verdict::block( 'rate_limit', Messages::get( $this->options, Messages::RATE_LIMIT ), array( 'seconds_left' => $left ) );
 		}
-		$count = $this->counter->hit( $submission->ip, (int) $this->options->get( 'rate_limit_window' ), $now );
+		$count = $this->counter->hit( $who, (int) $this->options->get( 'rate_limit_window' ), $now );
 		if ( $count > (int) $this->options->get( 'rate_limit_max' ) ) {
-			$this->counter->block( $submission->ip, (int) $this->options->get( 'rate_limit_block_minutes' ) * MINUTE_IN_SECONDS, $now );
+			$this->counter->block( $who, (int) $this->options->get( 'rate_limit_block_minutes' ) * MINUTE_IN_SECONDS, $now );
 			return Verdict::block( 'rate_limit', Messages::get( $this->options, Messages::RATE_LIMIT ), array( 'attempts' => $count ) );
 		}
 		return null;

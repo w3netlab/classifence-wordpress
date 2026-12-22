@@ -386,6 +386,116 @@ class FormPluginsTest extends TestCase {
 		$this->assertSame( 'a1b2c3', $this->last_log()['form_id'] );
 	}
 
+	/**
+	 * Turn Turnstile on for contact forms.
+	 *
+	 * @return void
+	 */
+	private function turnstile_on() {
+		update_option( Options::TURNSTILE_SECRET_OPTION, '0x4AAAAAAAsecret-fixture', false );
+		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'turnstile_site_key' => '0x4AAAAAAAsite-fixture' ) ) );
+		Plugin::instance()->options()->flush();
+	}
+
+	public function test_turnstile_steps_aside_only_for_a_wpforms_captcha_that_works() {
+		$this->turnstile_on();
+		$process                                     = new \stdClass();
+		$process->errors                             = array();
+		$GLOBALS['classifence_test_wpforms_process'] = $process;
+		if ( ! function_exists( 'wpforms' ) ) {
+			require_once __DIR__ . '/stubs/wpforms.php';
+		}
+		$wpforms = new WPForms( Plugin::instance() );
+		$form    = array(
+			'id'       => 14,
+			'settings' => array( 'recaptcha' => '1' ),
+		);
+		$ready   = array(
+			'provider'   => 'recaptcha',
+			'site_key'   => 'fixture',
+			'secret_key' => 'fixture',
+		);
+		foreach ( array(
+			'no provider' => array( array( 'provider' => 'none' ), true ),
+			'no keys'     => array(
+				array(
+					'provider'   => 'recaptcha',
+					'site_key'   => '',
+					'secret_key' => '',
+				),
+				true,
+			),
+			'set up'      => array( $ready, false ),
+		) as $name => $case ) {
+			$GLOBALS['classifence_test_wpforms_captcha'] = $case[0];
+			ob_start();
+			$wpforms->print_form_fields( $form );
+			$html = (string) ob_get_clean();
+			$this->assertSame( $case[1] ? 1 : 0, substr_count( $html, 'class="classifence-turnstile"' ), $name );
+			$process->errors = array();
+			$wpforms->process( array(), array(), $form );
+			$this->assertSame( $case[1], isset( $process->errors[14] ), $name . ': asked for on sending exactly when shown' );
+		}
+		unset( $GLOBALS['classifence_test_wpforms_captcha'] );
+	}
+
+	public function test_turnstile_steps_aside_for_elementors_own_captcha() {
+		$this->turnstile_on();
+		$elementor = new Elementor( Plugin::instance() );
+		$plain     = array( array( 'field_type' => 'email' ) );
+		$captcha   = array( array( 'field_type' => 'email' ), array( 'field_type' => 'recaptcha_v3' ) );
+		foreach ( array(
+			'plain'   => array( $plain, true ),
+			'captcha' => array( $captcha, false ),
+		) as $name => $case ) {
+			$widget = new class( $case[0] ) {
+				/**
+				 * The form's fields.
+				 *
+				 * @var array<int, array<string, string>>
+				 */
+				private $fields;
+
+				public function __construct( $fields ) {
+					$this->fields = $fields;
+				}
+
+				public function get_name() {
+					return 'form';
+				}
+
+				public function get_settings_for_display( $key ) {
+					return 'form_fields' === $key ? $this->fields : null;
+				}
+
+				public function get( $key ) {
+					return 'fields' === $key ? array() : null;
+				}
+
+				public function get_form_settings( $key ) {
+					return 'id' === $key ? 'a1b2c3' : $this->get_settings_for_display( $key );
+				}
+			};
+			$html   = $elementor->add_fields( '<form></form>', $widget );
+			$this->assertSame( $case[1] ? 1 : 0, substr_count( $html, 'class="classifence-turnstile"' ), $name );
+
+			$handler = new class() {
+				/**
+				 * Messages.
+				 *
+				 * @var string[]
+				 */
+				public $messages = array();
+
+				public function add_error_message( $message ) {
+					$this->messages[] = $message;
+				}
+			};
+			$elementor->validate( $widget, $handler );
+			$this->assertCount( $case[1] ? 1 : 0, $handler->messages, $name . ': asked for on sending exactly when shown' );
+		}
+	}
+
 	public function test_classifence_check_for_any_form() {
 		$this->assertStringContainsString( 'classifence_hp', classifence_form_fields( 'newsletter' ) );
 		$refused = classifence_check(
