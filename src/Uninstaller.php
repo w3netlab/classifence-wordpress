@@ -46,6 +46,8 @@ class Uninstaller {
 		delete_option( Admin\Setup::OPTION );
 		delete_option( Admin\Setup::PROGRESS_OPTION );
 		delete_metadata( 'user', 0, Admin\Setup::DISMISSED_META, '', true );
+		delete_option( Admin\ReviewNotice::DONE_OPTION );
+		delete_metadata( 'user', 0, Admin\ReviewNotice::LATER_META, '', true );
 		delete_option( Routing\Profiles::OPTION );
 		delete_option( Routing\Profiles::NOTIFIED_OPTION );
 		delete_transient( Routing\Profiles::SOON_TRANSIENT );

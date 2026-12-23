@@ -8,7 +8,9 @@
 namespace Classifence\Reports;
 
 use Classifence\Admin\DashboardPage;
+use Classifence\Areas;
 use Classifence\Connection;
+use Classifence\Stats\Stats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,11 +27,13 @@ class Summary {
 	 *
 	 * @param int $days Days back, today included.
 	 * @param int $now  A Unix time; now when 0.
-	 * @return array{days: int, checked: int, stopped: int, monitored: int, total: int, rate: float, previous_stopped: int, groups: array<string, int>, reasons: array<string, int>, buckets: array<int, array{label: string, title: string, allowed: int, stopped: int, monitored: int}>, usage: array<string, array{used: int, quota: int|null, tier: string}>}
+	 * @return array{days: int, checked: int, stopped: int, monitored: int, total: int, rate: float, previous_stopped: int, groups: array<string, int>, reasons: array<string, int>, buckets: array<int, array{label: string, title: string, allowed: int, stopped: int, monitored: int}>, usage: array<string, array{used: int, quota: int|null, tier: string}>, kinds: string}
 	 */
 	public static function build( $days = 7, $now = 0 ) {
 		$now      = $now > 0 ? (int) $now : time();
 		$overview = DashboardPage::overview( $days, $now );
+		$span     = DashboardPage::span( $days, $now );
+		$which    = $overview['stopped'] > 0 ? 'stopped' : 'monitored';
 		return array(
 			'days'             => (int) $days,
 			'checked'          => $overview['checked'],
@@ -43,7 +47,51 @@ class Summary {
 			'reasons'          => array_slice( $overview['reasons'], 0, 5, true ),
 			'buckets'          => DashboardPage::buckets( $days, $now ),
 			'usage'            => self::usage(),
+			// What was stopped, in words; in monitor mode, what would have been.
+			'kinds'            => self::kinds( wp_list_pluck( Stats::by_area( $span['from'], $span['to'] ), $which ) ),
 		);
+	}
+
+	/**
+	 * Counts per area in words, most first: "4,100 form messages, 1,300
+	 * comments, and 399 login attempts". A lockout after several wrong
+	 * passwords counts as one.
+	 *
+	 * @param array<string, int> $counts Area => count.
+	 * @return string Empty when there is nothing to name.
+	 */
+	public static function kinds( array $counts ) {
+		arsort( $counts );
+		$parts = array();
+		foreach ( $counts as $area => $count ) {
+			$number = number_format_i18n( $count );
+			if ( $count <= 0 ) {
+				continue;
+			}
+			switch ( $area ) {
+				case Areas::FORM:
+					/* translators: %s: a number. */
+					$parts[] = sprintf( _n( '%s form message', '%s form messages', $count, 'classifence' ), $number );
+					break;
+				case Areas::COMMENT:
+					/* translators: %s: a number. */
+					$parts[] = sprintf( _n( '%s comment', '%s comments', $count, 'classifence' ), $number );
+					break;
+				case Areas::LOGIN:
+					/* translators: %s: a number. */
+					$parts[] = sprintf( _n( '%s login attempt', '%s login attempts', $count, 'classifence' ), $number );
+					break;
+				case Areas::REGISTER:
+					/* translators: %s: a number. */
+					$parts[] = sprintf( _n( '%s sign-up', '%s sign-ups', $count, 'classifence' ), $number );
+					break;
+				case Areas::LOST_PASSWORD:
+					/* translators: %s: a number. */
+					$parts[] = sprintf( _n( '%s password reset', '%s password resets', $count, 'classifence' ), $number );
+					break;
+			}//end switch
+		}//end foreach
+		return array() === $parts ? '' : wp_sprintf( '%l', $parts );
 	}
 
 	/**

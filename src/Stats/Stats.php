@@ -455,6 +455,31 @@ class Stats {
 	}
 
 	/**
+	 * What was stopped, or only logged in monitor mode, per area between two days.
+	 *
+	 * @param string $from Y-m-d.
+	 * @param string $to   Y-m-d.
+	 * @return array<string, array{stopped: int, monitored: int}> Area => hits; areas with neither are left out.
+	 */
+	public static function by_area( $from, $to ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT area, outcome, SUM(hits) AS n FROM %i WHERE day BETWEEN %s AND %s AND outcome <> %s GROUP BY area, outcome ORDER BY area, outcome', self::table(), $from, $to, self::ALLOWED ), ARRAY_A );
+		$out  = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$area = (string) $row['area'];
+			if ( ! isset( $out[ $area ] ) ) {
+				$out[ $area ] = array(
+					'stopped'   => 0,
+					'monitored' => 0,
+				);
+			}
+			$out[ $area ][ self::MONITORED === $row['outcome'] ? 'monitored' : 'stopped' ] += (int) $row['n'];
+		}
+		return $out;
+	}
+
+	/**
 	 * Each form's checked and stopped hits, most checked first.
 	 *
 	 * @param string $from Y-m-d.

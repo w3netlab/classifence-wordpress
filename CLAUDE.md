@@ -202,7 +202,15 @@ PHPCS's PHPCompatibilityWP checks this.
   layout (inline styles, tables, no images). `Reports\AttackAlert` (options
   `attack_alert`, `attack_alert_threshold`) looks at the log's last hour at
   most every 5 minutes on `classifence_stopped` and sends from a single cron
-  event, at most every 6 hours. `Reports\QuotaEmail` (0.16.0, option
+  event, at most every 6 hours. `WeeklyReport` sends nothing for a week
+  without stops, and names kinds with `Summary::kinds()` (from `Stats::by_area()`),
+  shared with the review notice. `Admin\ReviewNotice` is the only request for a
+  review: on WordPress's Dashboard, the Plugins screen and, once setup is complete,
+  our own screens; earned (setup finished, 14 days, 100 stops, no monitor mode or
+  open problem); "later" and the X rest it 90 days per person, 3 asks at most;
+  "review" and "done" end it for the site. Never ask for a rating and never show
+  it on every screen (guidelines 9 and 11). `Setup::bar()` is the setup steps in
+  the box on WordPress's Dashboard. `Reports\QuotaEmail` (0.16.0, option
   `quota_email`): one plain email per product per month once its checks are
   used up (screens, emails and the readme say "checks", never "quota"), from the daily refresh or a single cron event that
   `Connection::record_issue` schedules on `quota_exceeded`. `Admin\Setup` (0.17.0) is the setup guide: six steps (`steps()`: key, forms,

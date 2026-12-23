@@ -15,6 +15,7 @@ use Classifence\Admin\DashboardPage;
 use Classifence\Admin\LogPage;
 use Classifence\Admin\Menu;
 use Classifence\Admin\ProtectionTabs;
+use Classifence\Admin\ReviewNotice;
 use Classifence\Admin\RoutingSettings;
 use Classifence\Admin\SettingsPage;
 use Classifence\Admin\Setup;
@@ -162,6 +163,7 @@ class Plugin {
 			( new Tester( $this->options ) )->register();
 			( new Setup( $this->options ) )->register();
 			( new Dashboard( $this->options ) )->register();
+			( new ReviewNotice( $this->options ) )->register();
 		}
 	}
 

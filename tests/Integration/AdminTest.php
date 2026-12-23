@@ -9,6 +9,8 @@ namespace Classifence\Tests\Integration;
 
 use Classifence\Admin\Dashboard;
 use Classifence\Admin\LogPage;
+use Classifence\Admin\ReviewNotice;
+use Classifence\Admin\Setup;
 use Classifence\Admin\LogTable;
 use Classifence\Admin\ToolsTab;
 use Classifence\Log\Log;
@@ -218,8 +220,164 @@ class AdminTest extends TestCase {
 		$this->assertStringContainsString( 'class="cf-chart"', $html, 'A bar per day.' );
 		$this->assertStringContainsString( 'Bots caught by the traps', $html );
 		$this->assertStringContainsString( 'AI spam', $html );
-		$this->assertStringContainsString( 'Finish setting up Classifence', $html );
+		$this->assertStringContainsString( '6 setup steps left.', $html );
 		$this->assertStringContainsString( 'Open the dashboard', $html );
+	}
+
+	/**
+	 * WordPress's Dashboard box.
+	 *
+	 * @return string
+	 */
+	private function box() {
+		ob_start();
+		( new Dashboard( Plugin::instance()->options() ) )->render();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Finish the setup guide.
+	 *
+	 * @param string[] $skipped Steps skipped.
+	 * @return void
+	 */
+	private function finish_setup( array $skipped = array() ) {
+		$progress = array_fill_keys( array_keys( Setup::steps() ), Setup::DONE );
+		foreach ( $skipped as $step ) {
+			$progress[ $step ] = Setup::SKIPPED;
+		}
+		update_option( Setup::PROGRESS_OPTION, $progress );
+		update_option( Setup::OPTION, 'done' );
+	}
+
+	public function test_the_dashboard_box_shows_the_setup_steps_until_all_are_done() {
+		$this->as_admin();
+		$this->finish_setup( array( 'turnstile' ) );
+		$html = $this->box();
+		$this->assertStringContainsString( '1 setup step left.</strong> Turnstile stops bots early.', $html );
+		$this->assertStringContainsString( '>Finish 1 step</a>', $html );
+		$this->assertStringContainsString( 'classifence_setup=open', $html, 'The button opens the guide.' );
+		$this->assertSame( 6, substr_count( $html, '<li class="cfw-step' ) );
+		$this->assertSame( 5, substr_count( $html, 'cfw-step is-done' ) );
+		$this->assertStringContainsString( '<span class="screen-reader-text">Turnstile: skipped</span>', $html );
+
+		$this->finish_setup( array( 'key', 'turnstile' ) );
+		$this->assertStringContainsString( '2 setup steps left.</strong> A free key adds AI spam checks.', $this->box() );
+
+		$this->finish_setup();
+		$this->assertStringNotContainsString( 'cfw-setup', $this->box() );
+	}
+
+	/**
+	 * What the review notice prints on a screen.
+	 *
+	 * @param string $screen A screen's ID.
+	 * @return string
+	 */
+	private function review_notice( $screen = 'dashboard' ) {
+		set_current_screen( $screen );
+		ob_start();
+		( new ReviewNotice( Plugin::instance()->options() ) )->render();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * A site that has earned the review notice: setup finished, three weeks
+	 * of counting, 120 stops.
+	 *
+	 * @return int The administrator.
+	 */
+	private function earned() {
+		$admin = $this->as_admin();
+		$this->finish_setup( array( 'turnstile' ) );
+		update_option( Stats::SINCE_OPTION, Stats::today( time() - 21 * DAY_IN_SECONDS ) );
+		for ( $i = 0; $i < 120; $i++ ) {
+			$area = $i < 70 ? 'form' : ( $i < 119 ? 'comment' : 'login' );
+			Stats::record( new Submission( array( 'area' => $area ) ), Verdict::block( 'honeypot', 'No.' ) );
+		}
+		return $admin;
+	}
+
+	public function test_the_review_notice_speaks_with_the_sites_own_numbers() {
+		$this->earned();
+		// Not counted: monitor mode let it through.
+		$this->entry( 'honeypot', array(), true );
+		Stats::dimension( 'team', 'sales' );
+		Stats::dimension( 'team', 'none' );
+		$html = $this->review_notice();
+		$this->assertStringContainsString( 'Classifence has stopped 120 spam and bot submissions here since ', $html );
+		$this->assertStringContainsString( 'That is 70 form messages, 49 comments, and 1 login attempt.', $html );
+		$this->assertStringNotContainsString( 'sorted', $html, 'Smart routing is off.' );
+		$this->assertStringContainsString( 'is-dismissible', $html );
+		$this->assertStringContainsString( 'honest review', $html );
+		$this->assertStringNotContainsString( '5-star', $html, 'Nobody is pressed for a rating.' );
+
+		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'routing_enabled' => true ) ) );
+		Plugin::instance()->options()->flush();
+		$this->assertStringContainsString( 'It also sorted 1 message for your teams.', $this->review_notice() );
+	}
+
+	public function test_the_review_notice_waits_until_it_is_earned() {
+		$this->earned();
+		foreach ( array( 'dashboard', 'plugins' ) as $screen ) {
+			$this->assertNotSame( '', $this->review_notice( $screen ), $screen );
+		}
+		foreach ( array( 'edit-post', 'update-core', 'plugins-network' ) as $screen ) {
+			$this->assertSame( '', $this->review_notice( $screen ), $screen );
+		}
+
+		update_option( Stats::SINCE_OPTION, Stats::today( time() - 5 * DAY_IN_SECONDS ) );
+		$this->assertSame( '', $this->review_notice(), 'Too soon.' );
+		update_option( Stats::SINCE_OPTION, Stats::today( time() - 21 * DAY_IN_SECONDS ) );
+
+		delete_option( Setup::OPTION );
+		$this->assertSame( '', $this->review_notice(), 'Setup is not finished.' );
+		update_option( Setup::OPTION, 'done' );
+
+		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'monitor_mode' => true ) ) );
+		Plugin::instance()->options()->flush();
+		$this->assertSame( '', $this->review_notice(), 'Monitor mode stops nothing.' );
+		update_option( Options::OPTION, Options::defaults() );
+		Plugin::instance()->options()->flush();
+
+		\Classifence\Connection::record_issue( 'unauthorized', 'Refused.' );
+		$this->assertSame( '', $this->review_notice(), 'Something needs fixing first.' );
+		delete_option( \Classifence\Connection::ISSUE_OPTION );
+		$this->assertNotSame( '', $this->review_notice() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( '', $this->review_notice(), 'Administrators only.' );
+	}
+
+	public function test_the_review_notice_needs_enough_stops() {
+		$this->as_admin();
+		$this->finish_setup();
+		update_option( Stats::SINCE_OPTION, Stats::today( time() - 21 * DAY_IN_SECONDS ) );
+		$this->entry( 'honeypot' );
+		$this->assertSame( '', $this->review_notice() );
+	}
+
+	public function test_the_review_notice_rests_and_ends() {
+		$first = $this->earned();
+		$now   = time();
+		$ask   = new ReviewNotice( Plugin::instance()->options() );
+		ReviewNotice::choose( 'later', $first, $now );
+		$this->assertFalse( $ask->may_ask( $now + 89 * DAY_IN_SECONDS ) );
+		$this->assertTrue( $ask->may_ask( $now + 91 * DAY_IN_SECONDS ) );
+
+		$second = $this->as_admin();
+		$this->assertTrue( $ask->may_ask( $now ), 'Later is one person\'s choice.' );
+
+		wp_set_current_user( $first );
+		ReviewNotice::choose( 'later', $first, $now + 91 * DAY_IN_SECONDS );
+		ReviewNotice::choose( 'later', $first, $now + 182 * DAY_IN_SECONDS );
+		$this->assertFalse( $ask->may_ask( $now + 1000 * DAY_IN_SECONDS ), 'Asked three times at most.' );
+
+		wp_set_current_user( $second );
+		$this->assertStringStartsWith( 'https://wordpress.org/support/plugin/classifence/reviews/', ReviewNotice::choose( 'review', $second, $now ) );
+		$this->assertFalse( $ask->may_ask( $now + 1000 * DAY_IN_SECONDS ), 'Done for the whole site.' );
+		add_filter( 'allowed_redirect_hosts', array( ReviewNotice::class, 'allow_wordpress_org' ) );
+		$this->assertSame( ReviewNotice::REVIEW_URL, wp_validate_redirect( ReviewNotice::REVIEW_URL, 'refused' ) );
 	}
 
 	public function test_the_weekly_report() {
@@ -245,7 +403,9 @@ class AdminTest extends TestCase {
 		$this->assertTrue( $report->maybe_send( time() ) );
 		$this->assertCount( 1, $this->mails );
 		$this->assertSame( 'owner@example.com', $this->mails[0]['to'] );
-		$this->assertStringContainsString( 'stopped 2 submissions this week', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'Classifence stopped 2 spam and bot submissions this week', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'Stopped this week: 2 form messages.', $this->mails[0]['message'] );
+		$this->assertStringContainsString( '100.0% of everything checked', $this->mails[0]['message'] );
 		$this->assertStringContainsString( 'Disposable email', $this->mails[0]['message'] );
 		$this->assertStringContainsString( '#087d75', $this->mails[0]['message'], 'In the Classifence colours.' );
 		$this->assertStringContainsString( 'page=classifence-dashboard', $this->mails[0]['message'] );
@@ -254,7 +414,33 @@ class AdminTest extends TestCase {
 		$this->assertStringNotContainsString( 'visitor@example.com', $this->mails[0]['message'], 'No personal data in the report.' );
 
 		$this->assertFalse( $report->maybe_send( time() + DAY_IN_SECONDS ), 'Once a week.' );
-		$this->assertTrue( $report->maybe_send( time() + 7 * DAY_IN_SECONDS ) );
+		$next = time() + 7 * DAY_IN_SECONDS;
+		Stats::record( new Submission( array( 'area' => 'form' ) ), Verdict::block( 'honeypot', 'No.' ), $next );
+		$this->assertTrue( $report->maybe_send( $next ) );
+	}
+
+	public function test_no_weekly_report_when_nothing_was_stopped() {
+		$report = new WeeklyReport( Plugin::instance()->options() );
+		Stats::record( new Submission( array( 'area' => 'form' ) ), Verdict::allow() );
+		$this->assertFalse( $report->maybe_send( time() ) );
+		$this->assertCount( 0, $this->mails );
+
+		// The week still counts as reported: the next look is a week later.
+		$next = time() + 7 * DAY_IN_SECONDS;
+		Stats::record( new Submission( array( 'area' => 'form' ) ), Verdict::block( 'honeypot', 'No.' ), $next );
+		$this->assertFalse( $report->maybe_send( time() + DAY_IN_SECONDS ) );
+		$this->assertTrue( $report->maybe_send( $next ) );
+		$this->assertCount( 1, $this->mails );
+		$this->assertStringContainsString( 'stopped 1 spam or bot submission this week', $this->mails[0]['subject'] );
+	}
+
+	public function test_the_weekly_report_in_monitor_mode_claims_nothing() {
+		$this->entry( 'honeypot', array(), true );
+		$this->entry( 'too_fast', array(), true );
+		$this->entry( 'ai_spam', array( 'area' => 'comment' ), true );
+		$this->assertTrue( ( new WeeklyReport( Plugin::instance()->options() ) )->send( time() ) );
+		$this->assertStringContainsString( 'Classifence would have stopped 3 spam and bot submissions this week', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'Would have been stopped this week: 2 form messages and 1 comment.', $this->mails[0]['message'] );
 	}
 
 	public function test_settings_export_and_import() {

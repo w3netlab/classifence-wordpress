@@ -2592,6 +2592,75 @@ body.classifence-screen #wpbody-content {
 	color: var(--cf-text);
 }
 
+/* The setup bar: six dots and a button, until every step is done. */
+.classifence-widget .cfw-setup {
+	margin: 0 0 14px;
+	padding: 0 0 14px;
+	border-bottom: 1px solid var(--cf-line);
+}
+
+.classifence-widget .cfw-setup-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+}
+
+.classifence-widget .cfw-setup-head p {
+	flex: 1 1 170px;
+	margin: 0;
+}
+
+.classifence-widget .cfw-setup-head strong {
+	color: var(--cf-ink);
+}
+
+.classifence-widget .cfw-steps {
+	display: flex;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.classifence-widget .cfw-step {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin: 0;
+	color: var(--cf-muted);
+	font-size: 11px;
+	line-height: 1.3;
+	text-align: center;
+}
+
+.classifence-widget .cfw-step-dot {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	border: 1.5px solid var(--cf-field);
+	border-radius: 50%;
+	background: var(--cf-panel);
+}
+
+.classifence-widget .cfw-step.is-done .cfw-step-dot {
+	border-color: var(--cf-accent);
+	background: var(--cf-accent);
+	color: #fff;
+}
+
+.classifence-widget .cfw-step.is-skipped .cfw-step-dot {
+	border-color: var(--cf-skip-line);
+	background: var(--cf-skip-soft);
+	color: var(--cf-skip);
+}
+
 .classifence-widget .cfw-head {
 	display: flex;
 	align-items: center;

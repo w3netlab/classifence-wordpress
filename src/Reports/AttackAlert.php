@@ -142,8 +142,11 @@ class AttackAlert {
 		$counts  = Log::counts_since( $now - HOUR_IN_SECONDS );
 		$site    = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
 		$subject = sprintf(
-			/* translators: 1: site name, 2: number of submissions. */
-			_n( '[%1$s] Classifence: %2$s submission stopped in the last hour', '[%1$s] Classifence: %2$s submissions stopped in the last hour', $counts['total'], 'classifence' ),
+			$counts['total'] > $counts['monitored']
+				/* translators: 1: site name, 2: number of submissions. */
+				? _n( '[%1$s] Classifence stopped %2$s spam or bot submission in the last hour', '[%1$s] Classifence stopped %2$s spam and bot submissions in the last hour', $counts['total'], 'classifence' )
+				/* translators: 1: site name, 2: number of submissions. */
+				: _n( '[%1$s] Classifence would have stopped %2$s spam or bot submission in the last hour', '[%1$s] Classifence would have stopped %2$s spam and bot submissions in the last hour', $counts['total'], 'classifence' ),
 			$site,
 			number_format_i18n( $counts['total'] )
 		);
@@ -178,7 +181,7 @@ class AttackAlert {
 
 		$body = Email::tiles(
 			array(
-				array( __( 'Stopped in the last hour', 'classifence' ), number_format_i18n( $counts['total'] ), __( 'submissions', 'classifence' ) ),
+				array( $counts['total'] > $counts['monitored'] ? __( 'Stopped in the last hour', 'classifence' ) : __( 'Caught in the last hour', 'classifence' ), number_format_i18n( $counts['total'] ), __( 'spam and bot submissions', 'classifence' ) ),
 				array( __( 'Usually', 'classifence' ), number_format_i18n( $usual, $usual < 10 ? 1 : 0 ), __( 'an hour, over the last 7 days', 'classifence' ) ),
 			)
 		);
@@ -204,7 +207,7 @@ class AttackAlert {
 		}
 		$body .= Email::button( admin_url( 'admin.php?page=classifence-log' ), __( 'Open the activity log', 'classifence' ) );
 		return Email::layout(
-			__( 'Many submissions are being stopped', 'classifence' ),
+			$counts['total'] > $counts['monitored'] ? __( 'Many submissions are being stopped', 'classifence' ) : __( 'Many spam and bot submissions are arriving', 'classifence' ),
 			/* translators: %s: a time of day. */
 			sprintf( __( 'The hour up to %s', 'classifence' ), wp_date( (string) get_option( 'time_format' ), $now ) ),
 			$body,
