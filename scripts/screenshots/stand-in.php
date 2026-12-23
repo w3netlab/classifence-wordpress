@@ -305,6 +305,14 @@ $classifence_shots_option(
 	}
 );
 
+// No request for a review in the pictures.
+$classifence_shots_option(
+	'classifence_review_done',
+	static function () {
+		return 1;
+	}
+);
+
 // "Test a submission" with its result.
 add_filter(
 	'pre_transient_classifence_test_result_1',

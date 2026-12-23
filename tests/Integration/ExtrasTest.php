@@ -249,7 +249,7 @@ class ExtrasTest extends TestCase {
 		$this->assertCount( 1, $this->mails );
 		$mail = $this->mails[0];
 		$this->assertSame( 'owner@example.com', $mail['to'] );
-		$this->assertStringContainsString( '12 submissions stopped in the last hour', $mail['subject'] );
+		$this->assertStringContainsString( 'Classifence stopped 12 spam and bot submissions in the last hour', $mail['subject'] );
 		$this->assertStringContainsString( 'Bot trap: hidden field filled in', $mail['message'] );
 		$this->assertStringContainsString( 'Contact Form 7', $mail['message'] );
 		$this->assertStringContainsString( 'Russia', $mail['message'] );

@@ -13,7 +13,8 @@ use Classifence\Options;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Once a week, when switched on (General tab), an email to the site owner:
+ * Once a week, when switched on (General tab) and something was stopped (or
+ * would have been, in monitor mode), an email to the site owner:
  * the week's numbers with a column per day, what was stopped by group, the
  * top reasons and this month's use of the plan. The chart is plain HTML:
  * nothing is sent to a chart service.
@@ -40,6 +41,7 @@ class WeeklyReport {
 
 	/**
 	 * Send the report if it is on and a week has passed (run by the daily job).
+	 * A week with nothing to tell passes without an email.
 	 *
 	 * @param int $now A Unix time.
 	 * @return bool Whether it was sent.
@@ -67,19 +69,25 @@ class WeeklyReport {
 	}
 
 	/**
-	 * Send the report now.
+	 * Send the report now, unless nothing was stopped.
 	 *
 	 * @param int $now A Unix time.
 	 * @return bool Whether WordPress accepted the email.
 	 */
 	public function send( $now ) {
 		$summary = Summary::build( 7, $now );
+		if ( $summary['total'] <= 0 ) {
+			return false;
+		}
 		$site    = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
 		$subject = sprintf(
-			/* translators: 1: site name, 2: number of submissions. */
-			_n( '[%1$s] Classifence stopped %2$s submission this week', '[%1$s] Classifence stopped %2$s submissions this week', $summary['total'], 'classifence' ),
+			$summary['stopped'] > 0
+				/* translators: 1: site name, 2: number of submissions. */
+				? _n( '[%1$s] Classifence stopped %2$s spam or bot submission this week', '[%1$s] Classifence stopped %2$s spam and bot submissions this week', $summary['stopped'], 'classifence' )
+				/* translators: 1: site name, 2: number of submissions. */
+				: _n( '[%1$s] Classifence would have stopped %2$s spam or bot submission this week', '[%1$s] Classifence would have stopped %2$s spam and bot submissions this week', $summary['monitored'], 'classifence' ),
 			$site,
-			number_format_i18n( $summary['total'] )
+			number_format_i18n( $summary['stopped'] > 0 ? $summary['stopped'] : $summary['monitored'] )
 		);
 		return wp_mail( $this->recipient(), $subject, $this->html( $summary ), array( 'Content-Type: text/html; charset=UTF-8' ) );
 	}
@@ -97,10 +105,22 @@ class WeeklyReport {
 			array(
 				array( __( 'Checked', 'classifence' ), number_format_i18n( (int) $summary['checked'] ), __( 'submissions', 'classifence' ) ),
 				/* translators: %s: a percentage. */
-				array( __( 'Stopped', 'classifence' ), number_format_i18n( (int) $summary['stopped'] ), sprintf( __( '%s%% of submissions', 'classifence' ), number_format_i18n( (float) $summary['rate'], 1 ) ) ),
+				array( __( 'Spam and bots stopped', 'classifence' ), number_format_i18n( (int) $summary['stopped'] ), sprintf( __( '%s%% of everything checked', 'classifence' ), number_format_i18n( (float) $summary['rate'], 1 ) ) ),
 				array( __( 'The week before', 'classifence' ), number_format_i18n( (int) $summary['previous_stopped'] ), __( 'stopped', 'classifence' ) ),
 			)
 		);
+		if ( '' !== $summary['kinds'] ) {
+			$body .= '<p style="margin:0 0 20px">' . esc_html(
+				sprintf(
+					$summary['stopped'] > 0
+						/* translators: %s: a list such as "41 form messages, 13 comments, and 4 login attempts". */
+						? __( 'Stopped this week: %s.', 'classifence' )
+						/* translators: %s: a list such as "41 form messages, 13 comments, and 4 login attempts". */
+						: __( 'Would have been stopped this week: %s.', 'classifence' ),
+					(string) $summary['kinds']
+				)
+			) . '</p>';
+		}
 		$body .= Email::columns( $summary['buckets'] );
 		if ( $summary['monitored'] > 0 ) {
 			$body .= Email::note(
@@ -123,8 +143,6 @@ class WeeklyReport {
 				$body .= '<li>' . esc_html( Reasons::label( (string) $reason ) ) . ': <strong>' . esc_html( number_format_i18n( (int) $count ) ) . '</strong></li>';
 			}
 			$body .= '</ul>';
-		} else {
-			$body .= '<p style="margin:0 0 20px">' . esc_html__( 'Nothing was stopped this week.', 'classifence' ) . '</p>';
 		}
 		if ( ! empty( $summary['usage'] ) ) {
 			$body .= Email::heading( __( 'Your plan this month', 'classifence' ) );

@@ -68,6 +68,7 @@ class Dashboard {
 	public function render() {
 		$summary = Summary::build( 7 );
 		echo '<div class="classifence-widget">';
+		Setup::bar();
 		echo '<div class="cfw-head">' . wp_kses( Chrome::logo_svg(), Chrome::svg_tags() ) . '<span class="cfw-title">' . esc_html__( 'Last 7 days', 'classifence' ) . '</span></div>';
 
 		echo '<div class="cfw-tiles">';
@@ -125,15 +126,13 @@ class Dashboard {
 	}
 
 	/**
-	 * What needs the owner's attention: setup, monitor mode, the key.
+	 * What needs the owner's attention: monitor mode, a profile, the key.
+	 * Setup has its own bar at the top.
 	 *
 	 * @return array<int, array{0: string, 1: string}> Text and link.
 	 */
 	public function attention() {
 		$notes = array();
-		if ( ! Setup::is_done() ) {
-			$notes[] = array( __( 'Finish setting up Classifence (2 minutes)', 'classifence' ), Setup::open_url() );
-		}
 		if ( $this->options->monitor_mode() ) {
 			$notes[] = array( __( 'Monitor mode is on: nothing is stopped, only logged', 'classifence' ), SettingsPage::url( 'general' ) );
 		}

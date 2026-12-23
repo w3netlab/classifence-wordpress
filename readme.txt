@@ -59,7 +59,7 @@ Paid plans add more checks a month, longer messages and Custom profiles. Plans a
 
 * Monitor mode lets you try new rules safely: it logs what would be stopped without stopping anything.
 * A setup guide opens in a window, one step at a time: a free key if you want one, the forms to protect, protect now or watch first, how visitors reach your site, Turnstile and the critical emails. Every step can be skipped, and each saves as you go, so you can close it and come back. "Test a submission" (Settings → Tools) shows what each check would decide before a real visitor meets it.
-* Critical notification emails, on by default and sent to the admin email: a weekly report of what was stopped, an attack alert when more than 100 submissions are stopped in an hour, and a note when your Classifence plan's checks for the month are used up. A box on WordPress's Dashboard sums it up too.
+* Critical notification emails, on by default and sent to the admin email: a weekly report of what was stopped (none in a week without any), an attack alert when more than 100 submissions are stopped in an hour, and a note when your Classifence plan's checks for the month are used up. A box on WordPress's Dashboard sums it up too, with the setup steps still left.
 * Settings can be copied to another site with the export and import in Settings → Tools.
 
 It protects:
@@ -210,6 +210,9 @@ Turnstile lets logins through while Cloudflare cannot be reached, Classifence ch
 * Elementor Pro: Classifence's Turnstile steps aside for a form's own CAPTCHA, as it does for the other form plugins.
 * Setup guide: new Turnstile keys are switched on only after a check with them has passed.
 * After you fix a problem with your key or upgrade your plan, the old warning goes and lead locations show cities again at the next connection test or daily refresh.
+* The weekly report says what kinds of spam and bot submissions were stopped, and is not sent for a week in which nothing was. In monitor mode it says "would have stopped".
+* Classifence's box on WordPress's Dashboard shows the setup steps still left.
+* After at least two weeks and 100 stopped submissions, administrators may see a notice asking for an honest review, on the Dashboard, Plugins and Classifence screens. "Maybe later" rests it for three months; "I already did" ends it.
 
 = 1.0.3 =
 * First release on WordPress.org.

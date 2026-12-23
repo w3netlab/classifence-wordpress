@@ -31,6 +31,8 @@ defined( 'ABSPATH' ) || exit;
  *   done; each administrator can dismiss it for good;
  * - a card under the header on Classifence's own screens until it is done,
  *   with no dismiss: setup is the plugin's own business there;
+ * - a short bar in Classifence's box on WordPress's Dashboard (which anyone
+ *   can hide in Screen Options), until every step is done;
  * - the guide itself in a dialog on Classifence's screens (assets/setup.js),
  *   and as one step per page without JavaScript
  *   (?page=classifence-dashboard&setup=1).
@@ -435,6 +437,60 @@ class Setup {
 		echo '</div>';
 		self::stepper( $finished ? '' : self::next_step(), __( 'Next', 'classifence' ) );
 		echo '</section>';
+	}
+
+	/**
+	 * The setup bar for Classifence's box on WordPress's Dashboard: one short
+	 * line, one button and the six steps' states. Nothing once setup is
+	 * complete.
+	 *
+	 * @return void
+	 */
+	public static function bar() {
+		if ( self::is_complete() ) {
+			return;
+		}
+		$steps   = self::labels();
+		$skipped = self::skipped();
+		$left    = 0;
+		foreach ( array_keys( $steps ) as $step ) {
+			$left += self::DONE === self::status( $step ) ? 0 : 1;
+		}
+		$why = __( 'Your forms are already protected.', 'classifence' );
+		if ( self::is_done() ) {
+			$why = in_array( 'key', $skipped, true ) ? __( 'A free key adds AI spam checks.', 'classifence' ) : __( 'Turnstile stops bots early.', 'classifence' );
+		}
+		echo '<div class="cfw-setup"><div class="cfw-setup-head"><p><strong>';
+		/* translators: %d: how many setup steps are left. */
+		echo esc_html( sprintf( _n( '%d setup step left.', '%d setup steps left.', $left, 'classifence' ), $left ) );
+		echo '</strong> ' . esc_html( $why ) . '</p>';
+		printf(
+			'<a class="button" href="%1$s">%2$s</a></div><ol class="cfw-steps">',
+			esc_url( self::open_url() ),
+			/* translators: %d: how many setup steps are left. */
+			esc_html( sprintf( _n( 'Finish %d step', 'Finish %d steps', $left, 'classifence' ), $left ) )
+		);
+		$number = 0;
+		foreach ( $steps as $step => $label ) {
+			$state = self::status( $step );
+			$words = array(
+				/* translators: %s: a setup step's short name, such as Key. */
+				self::DONE    => __( '%s: done', 'classifence' ),
+				/* translators: %s: a setup step's short name, such as Key. */
+				self::SKIPPED => __( '%s: skipped', 'classifence' ),
+				/* translators: %s: a setup step's short name, such as Key. */
+				''            => __( '%s: not done yet', 'classifence' ),
+			);
+			++$number;
+			printf(
+				'<li class="cfw-step%1$s"><span class="cfw-step-dot" aria-hidden="true">%2$s</span><span aria-hidden="true">%3$s</span><span class="screen-reader-text">%4$s</span></li>',
+				esc_attr( self::state_classes( $state ) ),
+				'' === $state ? esc_html( number_format_i18n( $number ) ) : wp_kses( self::icon( self::DONE === $state ? 'check' : 'skip' ), Chrome::svg_tags() ),
+				esc_html( $label ),
+				esc_html( sprintf( $words[ $state ], $label ) )
+			);
+		}
+		echo '</ol></div>';
 	}
 
 	/**
