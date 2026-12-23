@@ -73,6 +73,18 @@ class ClientTest extends TestCase {
 		$this->assertArrayNotHasKey( 'sslverify', $this->sent['args'] );
 	}
 
+	public function test_a_form_waits_longer_than_the_api_does_for_the_ai() {
+		// The API gives the AI 6 seconds, then answers with what it has.
+		$this->assertGreaterThan( 6, Client::VISITOR_TIMEOUT );
+	}
+
+	public function test_a_place_lookup_waits_less_than_a_form() {
+		$this->answer( 200, '{"country_code":"US"}' );
+		( new Client( 'clf_live_fixture', 'https://api.example.test' ) )->ip_lookup( '203.0.113.7' );
+		$this->assertSame( 'https://api.example.test/v1/ip/lookup', $this->sent['url'] );
+		$this->assertSame( 3, $this->sent['args']['timeout'] );
+	}
+
 	public function test_plan_is_a_get_with_the_admin_time_limit() {
 		$this->answer( 200, '{"products":{}}' );
 		( new Client( 'clf_live_fixture', 'https://api.example.test' ) )->plan();

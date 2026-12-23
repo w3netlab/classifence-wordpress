@@ -210,6 +210,7 @@ Turnstile lets logins through while Cloudflare cannot be reached, Classifence ch
 * Elementor Pro: Classifence's Turnstile steps aside for a form's own CAPTCHA, as it does for the other form plugins.
 * Setup guide: new Turnstile keys are switched on only after a check with them has passed.
 * After you fix a problem with your key or upgrade your plan, the old warning goes and lead locations show cities again at the next connection test or daily refresh.
+* A form waits up to 7 seconds for Classifence's answer instead of 3, so a slow AI answer still counts and the disposable email check is not lost with it. Answers usually take under half a second.
 * The weekly report says what kinds of spam and bot submissions were stopped, and is not sent for a week in which nothing was. In monitor mode it says "would have stopped".
 * Classifence's box on WordPress's Dashboard shows the setup steps still left.
 * After at least two weeks and 100 stopped submissions, administrators may see a notice asking for an honest review, on the Dashboard, Plugins and Classifence screens. "Maybe later" rests it for three months; "I already did" ends it.
