@@ -10,8 +10,8 @@ namespace Classifence\Api;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Calls the Classifence API through WordPress's HTTP API, with a short time
- * limit on visitors' requests so a slow answer never holds up a form.
+ * Calls the Classifence API through WordPress's HTTP API, with a time limit on
+ * visitors' requests so a missing answer never holds up a form for long.
  */
 class Client {
 
@@ -19,9 +19,16 @@ class Client {
 
 	/**
 	 * Seconds a visitor's request may wait for the API before the plugin lets
-	 * them through without its answer.
+	 * them through without its answer. Answers usually take under half a
+	 * second. The API itself waits up to 6 seconds for the AI, so with 7 its
+	 * answer arrives even then, with the disposable email result.
 	 */
-	const VISITOR_TIMEOUT = 3;
+	const VISITOR_TIMEOUT = 7;
+
+	/**
+	 * Seconds a place lookup may wait: it only feeds the statistics.
+	 */
+	const LOOKUP_TIMEOUT = 3;
 
 	/**
 	 * Seconds an administrator's request (Test connection) may wait.
@@ -113,7 +120,7 @@ class Client {
 	 * @return Response
 	 */
 	public function ip_lookup( $ip ) {
-		return $this->request( 'POST', '/v1/ip/lookup', array( 'ip' => (string) $ip ), self::visitor_timeout() );
+		return $this->request( 'POST', '/v1/ip/lookup', array( 'ip' => (string) $ip ), min( self::LOOKUP_TIMEOUT, self::visitor_timeout() ) );
 	}
 
 	/**
