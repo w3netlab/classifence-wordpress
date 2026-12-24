@@ -1,7 +1,7 @@
 <?php
 /**
  * Fills the screenshots' own tables (stand-in.php) with about four months of
- * example counts and a few days of log entries, or removes them:
+ * example counts and the last 30 days' log entries, or removes them:
  *
  * - wp eval-file …/seed.php fill | remove
  *
@@ -61,15 +61,17 @@ $classifence_pick = static function ( array $weights ) {
 
 // Area, integration, form, submissions a day, share stopped (%).
 $classifence_forms     = array(
-	array( 'comment', 'core', '1', 24, 63 ),
-	array( 'form', 'cf7', '12', 19, 41 ),
-	array( 'login', 'core', '', 15, 58 ),
-	array( 'form', 'wpforms', '14', 9, 33 ),
-	array( 'register', 'core', '', 8, 47 ),
-	array( 'form', 'forminator', '18', 7, 18 ),
+	array( 'comment', 'core', '1', 70, 63 ),
+	array( 'form', 'cf7', '12', 54, 41 ),
+	array( 'login', 'core', '', 46, 58 ),
+	array( 'form', 'wpforms', '14', 28, 33 ),
+	array( 'register', 'woocommerce', '', 22, 47 ),
+	array( 'form', 'forminator', '18', 19, 18 ),
+	array( 'register', 'core', '', 11, 71 ),
+	array( 'lost_password', 'core', '', 7, 36 ),
 );
 $classifence_stops     = array(
-	'comment'  => array(
+	'comment'       => array(
 		'honeypot'         => 38,
 		'too_fast'         => 14,
 		'ai_spam'          => 26,
@@ -77,7 +79,7 @@ $classifence_stops     = array(
 		'rate_limit'       => 8,
 		'disposable_email' => 6,
 	),
-	'form'     => array(
+	'form'          => array(
 		'ai_spam'          => 38,
 		'honeypot'         => 22,
 		'disposable_email' => 14,
@@ -86,17 +88,22 @@ $classifence_stops     = array(
 		'country'          => 6,
 		'blocked_domain'   => 4,
 	),
-	'register' => array(
+	'register'      => array(
 		'disposable_email'    => 46,
 		'honeypot'            => 22,
 		'undeliverable_email' => 12,
 		'country'             => 12,
 		'turnstile_failed'    => 8,
 	),
-	'login'    => array(
+	'login'         => array(
 		'login_lockout'     => 52,
 		'turnstile_missing' => 34,
 		'honeypot'          => 14,
+	),
+	'lost_password' => array(
+		'turnstile_missing' => 58,
+		'rate_limit'        => 24,
+		'honeypot'          => 18,
 	),
 );
 $classifence_spam      = array( 'ai_spam', 'honeypot', 'too_fast', 'too_many_links' );
@@ -129,6 +136,7 @@ $classifence_places    = array(
 	'GB|England|London'             => 6,
 	'GB|Scotland|Edinburgh'         => 2,
 	'AU|New South Wales|Sydney'     => 3,
+	'NZ|Auckland|Auckland'          => 2,
 	'DE|Berlin|Berlin'              => 2,
 	'IE|Leinster|Dublin'            => 2,
 	'FR|Ile-de-France|Paris'        => 2,
@@ -149,6 +157,7 @@ $classifence_languages = array(
 
 $classifence_counts = array();
 $classifence_dims   = array();
+$classifence_logged = array();
 $classifence_add    = static function ( $day, $dimension, $value ) use ( &$classifence_dims ) {
 	$key                      = $day . "\t" . $dimension . "\t" . $value;
 	$classifence_dims[ $key ] = ( isset( $classifence_dims[ $key ] ) ? $classifence_dims[ $key ] : 0 ) + 1;
@@ -166,7 +175,7 @@ for ( $classifence_d = 119; $classifence_d >= 0; $classifence_d-- ) {
 		for ( $classifence_i = 0; $classifence_i < $classifence_n; $classifence_i++ ) {
 			$classifence_stop   = mt_rand( 1, 100 ) <= min( 88, $classifence_form[4] * ( 1 + ( $classifence_wave - 1 ) * 0.35 ) );
 			$classifence_reason = $classifence_stop ? (string) $classifence_pick( $classifence_stops[ $classifence_form[0] ] ) : '';
-			$classifence_result = ! $classifence_stop ? 'allowed' : ( in_array( $classifence_reason, $classifence_spam, true ) && 'login' !== $classifence_form[0] ? 'spam' : 'blocked' );
+			$classifence_result = ! $classifence_stop ? 'allowed' : ( in_array( $classifence_reason, $classifence_spam, true ) && in_array( $classifence_form[0], array( 'comment', 'form' ), true ) ? 'spam' : 'blocked' );
 			$classifence_key    = implode( "\t", array( $classifence_day, $classifence_form[0], $classifence_form[1], $classifence_form[2], $classifence_result, $classifence_reason ) );
 
 			$classifence_counts[ $classifence_key ] = ( isset( $classifence_counts[ $classifence_key ] ) ? $classifence_counts[ $classifence_key ] : 0 ) + 1;
@@ -174,11 +183,15 @@ for ( $classifence_d = 119; $classifence_d >= 0; $classifence_d-- ) {
 				// Bots work at night, most of all early on weekdays.
 				$classifence_hour = mt_rand( 1, 100 ) <= 64 ? ( 23 + mt_rand( 0, 3 ) + mt_rand( 0, 3 ) ) % 24 : mt_rand( 6, 22 );
 				$classifence_add( $classifence_day, 'when', wp_date( 'N', $classifence_time ) . '-' . $classifence_hour );
-				$classifence_add( $classifence_day, 'country', $classifence_pick( $classifence_sources ) );
+				$classifence_from = (string) $classifence_pick( $classifence_sources );
+				$classifence_add( $classifence_day, 'country', $classifence_from );
+				if ( $classifence_d > 0 && $classifence_d < 30 ) {
+					$classifence_logged[] = array( max( 700, $classifence_d * 1440 + mt_rand( -600, 600 ) ), $classifence_form, $classifence_result, $classifence_reason, $classifence_from );
+				}
 				if ( in_array( $classifence_reason, array( 'disposable_email', 'undeliverable_email' ), true ) ) {
 					$classifence_add( $classifence_day, 'domain', $classifence_pick( $classifence_domains ) );
 				}
-			} elseif ( 'login' !== $classifence_form[0] ) {
+			} elseif ( ! in_array( $classifence_form[0], array( 'login', 'lost_password' ), true ) ) {
 				$classifence_place = explode( '|', (string) $classifence_pick( $classifence_places ) );
 				$classifence_add( $classifence_day, 'visitor_country', $classifence_place[0] );
 				$classifence_add( $classifence_day, 'visitor_region', $classifence_place[0] . '|' . $classifence_place[1] );
@@ -187,7 +200,7 @@ for ( $classifence_d = 119; $classifence_d >= 0; $classifence_d-- ) {
 					$classifence_add( $classifence_day, 'team', $classifence_pick( $classifence_teams ) );
 					$classifence_add( $classifence_day, 'language', $classifence_pick( $classifence_languages ) );
 				}
-			}
+			}//end if
 		}//end for
 	}//end foreach
 }//end for
@@ -238,12 +251,19 @@ $classifence_entries = array(
 	array( 552, 'comment', 'core', '1', 'spam', 'ai_spam', 'seo.pro@agency.example', '192.0.2.31', '', 'Nice post. We offer SEO services at affordable prices, contact us today for a free audit…', 'IN' ),
 	array( 640, 'form', 'wpforms', '14', 'block', 'disposable_email', 'quote@mail-drop.example', '203.0.113.150', 'Quote', 'Need price', 'CN' ),
 );
-$classifence_seconds = array( 'honeypot', 'too_fast', 'ai_spam', 'disposable_email', 'login_lockout', 'rate_limit', 'country' );
-for ( $classifence_i = 0; $classifence_i < 130; $classifence_i++ ) {
-	$classifence_reason    = $classifence_seconds[ mt_rand( 0, 6 ) ];
-	$classifence_login     = 'login_lockout' === $classifence_reason;
-	$classifence_entries[] = array( 700 + $classifence_i * 47, $classifence_login ? 'login' : 'comment', 'core', $classifence_login ? '' : '1', in_array( $classifence_reason, $classifence_spam, true ) ? 'spam' : 'block', $classifence_reason, $classifence_login ? '' : 'visitor' . $classifence_i . '@mailer.example', '198.51.100.' . mt_rand( 1, 254 ), '', $classifence_login ? '' : 'Example text', (string) $classifence_pick( $classifence_sources ) );
+// The days before: an entry for each stop in the counts, so the two agree.
+foreach ( $classifence_logged as $classifence_i => $classifence_stop ) {
+	list( $classifence_ago, $classifence_form, $classifence_result, $classifence_reason, $classifence_from ) = $classifence_stop;
+
+	$classifence_silent    = in_array( $classifence_form[0], array( 'login', 'lost_password' ), true );
+	$classifence_entries[] = array( $classifence_ago, $classifence_form[0], $classifence_form[1], $classifence_form[2], 'spam' === $classifence_result ? 'spam' : 'block', $classifence_reason, $classifence_silent ? '' : 'visitor' . $classifence_i . '@mailer.example', '198.51.100.' . mt_rand( 1, 254 ), '', $classifence_silent || 'register' === $classifence_form[0] ? '' : 'Example text', $classifence_from );
 }
+usort(
+	$classifence_entries,
+	static function ( $a, $b ) {
+		return $a[0] - $b[0];
+	}
+);
 foreach ( array_reverse( $classifence_entries ) as $classifence_entry ) {
 	$classifence_details = array( 'country' => $classifence_entry[10] );
 	if ( 'ai_spam' === $classifence_entry[5] ) {

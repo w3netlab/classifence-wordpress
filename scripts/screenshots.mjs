@@ -39,7 +39,7 @@ const shots = [
   { path: page + 'classifence-dashboard&cfshot=setup&classifence_setup=open', caption: 'Setup guide' },
   { path: page + 'classifence&tab=turnstile', caption: 'Turnstile' },
   { path: page + 'classifence&tab=countries', caption: 'Countries' },
-  { path: '/wp-admin/index.php?cfshot=weekly', zoom: 0.8, caption: 'Weekly report' },
+  { path: '/wp-admin/index.php?cfshot=weekly', zoom: 0.69, caption: 'Weekly report' },
 ];
 const only = process.argv.slice(2).map(Number).filter(Boolean);
 const width = 1280;
