@@ -74,7 +74,8 @@ PHPCS's PHPCompatibilityWP checks this.
   it off everywhere, the way back in if login is blocked; Cloudflare unreachable, or
   refusing the secret key (`misconfigured`, remembered in `PROBLEM_OPTION` for Site
   Health, the checklist and the tab), lets visitors through; a token works once, so
-  `assets/turnstile.js` renews the widget after each AJAX answer that carried its
+  `assets/turnstile.js` fits the widget to its form (`fit()`: Cloudflare's is at least
+  300 px, WordPress's login form has 270) and renews it after each AJAX answer that carried its
   token: jQuery's `ajaxComplete`, CF7's `wpcf7submit`, `classifenceRenewTurnstile()`), `LoginLockout` (per address only, on `authenticate`).
 - `src/Country/` (W2, 0.13.0): IP2Location LITE DB1 (`IP2LOCATION-LITE-DB1.IPV6.BIN`,
   about 12 MB, with its CC BY-SA licence) in uploads/classifence. The plugin
@@ -326,7 +327,10 @@ node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the lo
 - Release (P7, `docs/release.md`): the zip holds only Git-tracked files minus
   `.distignore` (commit or `git add` a new shipped file before building) and
   refuses credential-like names; the version must match in the header,
-  `CLASSIFENCE_VERSION` and `Stable tag`, with a changelog entry. Bump the
+  `CLASSIFENCE_VERSION` and `Stable tag`, with a changelog entry and its
+  release date (`= 1.0.4 (2026-12-24) =`). The changelog is for site owners: what they
+  gain or must do, in a few lines; never list a fault or how a weakness worked (say
+  "security and reliability improvements"), the commits have the detail. Bump the
   version, then run `make-pot.ps1` (the template names it). WordPress.org takes
   the slug from `Plugin Name` (see the guide). `.wordpress-org/` is SVN's
   `assets/`, never in the zip; screenshot N matches readme line N under

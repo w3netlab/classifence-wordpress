@@ -171,25 +171,16 @@ Visitors are let through when Cloudflare cannot be reached or stops accepting yo
 
 == Changelog ==
 
-= 1.0.4 =
-* New name: Classifence – Anti-Spam & Disposable Email Protection.
-* WooCommerce product reviews are now checked like comments. With a Classifence key, each review uses one AI analysis, as a comment does.
-* WooCommerce's My Account login, registration and lost password forms are checked however the form is sent.
-* One-line fields called a message, comment, question or enquiry are now read as the message when a form has no multi-line box filled in. With a Classifence key, each uses one AI analysis.
-* Fluent Forms and Forminator: fields are also recognised by their label.
-* WPForms: a form with its CAPTCHA switch on, but no CAPTCHA set up in WPForms, now gets Classifence's Turnstile. If you have such a form, clear your page cache after updating.
-* Elementor Pro: Classifence's Turnstile steps aside for a form's own CAPTCHA.
-* Signed-in users, administrators included, are now checked like visitors, so testing your own form shows what visitors get. When a check stops an administrator, the message also says why. A site that has saved its settings keeps its choice (Protection → Traps and limits → Who skips the checks).
-* Replies to comments sent from WordPress's admin screens are never checked.
-* The rate limit and the login lockout count IPv6 visitors by their network, so changing address no longer gets around them.
-* The activity log's CSV export: a visitor's message can no longer turn into a spreadsheet formula.
-* AI spam detection no longer offers a Registration box, which did nothing: a sign-up has no message to read. Registration keeps every other check.
-* A form waits up to 7 seconds for Classifence's answer instead of 3, so a slow answer still counts. Answers usually take under half a second.
-* Setup guide: new Turnstile keys are switched on only after a check with them has passed.
-* Old warnings about your key or plan go away at the next connection test or daily refresh after you fix them.
-* The weekly report says what kinds of spam were stopped, and is not sent for a week in which nothing was.
-* Classifence's box on WordPress's Dashboard shows the setup steps still left.
-* After at least two weeks and 100 stopped submissions, administrators may see a notice asking for an honest review. "Maybe later" rests it for three months; "I already did" ends it.
+= 1.0.4 (2026-12-24) =
+* New: WooCommerce product reviews are protected like comments. With an API key, each review uses one AI check.
+* New: AI spam detection and smart routing also read one-line message, question and enquiry fields. Each uses one AI check.
+* New: test your own forms while signed in. Administrators are checked like visitors and see why a test was stopped. If your site is already set up, choose this in Protection → Traps and limits.
+* New: the weekly report shows which kinds of spam were stopped.
+* New: the Classifence box on the WordPress Dashboard shows your setup progress.
+* Improved: Fluent Forms and Forminator fields are recognised by their labels.
+* Improved: Turnstile fits narrow forms and phones, and works better alongside the CAPTCHA settings of WPForms and Elementor Pro. If you use a page cache, clear it after updating.
+* Improved: stronger rate limits and login protection, plus other security and reliability improvements.
+* The plugin is now called Classifence – Anti-Spam & Disposable Email Protection.
 
-= 1.0.3 =
+= 1.0.3 (2026-12-16) =
 * First release on WordPress.org.

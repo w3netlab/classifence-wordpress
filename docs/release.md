@@ -105,7 +105,7 @@ The main plugin file must be directly in `trunk/` (`trunk/classifence.php`), nev
 
 ## Later releases
 
-1. Bump the version, changelog and `Stable tag` in a branch; `.\scripts\make-pot.ps1`; merge; tag on GitHub.
+1. Bump the version, changelog and `Stable tag` in a branch (the changelog heading carries the day of the release: `= 1.0.4 (2026-12-24) =`; correct it if the release moves); `.\scripts\make-pot.ps1`; merge; tag on GitHub.
 2. `.\scripts\build.ps1 -Check`
 3. In the SVN folder: `svn update`, replace `trunk/` with the new `build/classifence/` (delete files that are gone with `svn delete`), `svn status`, `svn diff`, commit, then `svn copy trunk tags/<version>` and commit.
 4. Banner, icon or screenshots changed: copy them to `assets/` and commit; they don't need a new version.
