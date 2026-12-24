@@ -124,7 +124,7 @@ $classifence_shots_option(
 			array(
 				'turnstile_site_key' => $classifence_shots_setup ? '' : '0x4AAAAAAAexample-site-key',
 				'country_mode'       => 'allow',
-				'countries'          => array( 'AU', 'CA', 'DE', 'FR', 'GB', 'IE', 'US' ),
+				'countries'          => array( 'AU', 'CA', 'DE', 'FR', 'GB', 'IE', 'NZ', 'US' ),
 				'country_areas'      => array( 'register', 'form' ),
 				'blocked_domains'    => "rankboost.example\ncheap-leads.example",
 				'blocked_keywords'   => "guest post\ncasino",
@@ -195,10 +195,10 @@ $classifence_shots_option(
 			'error_message' => '',
 			'request_id'    => 'req_4f1c9a7be2d08356',
 			'products'      => array(
-				'email'    => $product( 50000, 612 ),
-				'ip'       => $product( 50000, 418 ),
+				'email'    => $product( 50000, 3012 ),
+				'ip'       => $product( 50000, 2214 ),
 				'messages' => array_merge(
-					$product( 5000, 537 ),
+					$product( 5000, 2648 ),
 					array(
 						'features' => array( 'spam_detection', 'ticket_classification', 'sender_insights', 'language_detection' ),
 						'profiles' => 3,
