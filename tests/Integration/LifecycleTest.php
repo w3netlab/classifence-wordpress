@@ -36,9 +36,9 @@ class LifecycleTest extends TestCase {
 		$this->assertFalse( wp_next_scheduled( Plugin::CRON_DAILY ) );
 	}
 
-	public function test_an_update_brings_the_table_up_to_date() {
+	public function test_the_tables_are_made_where_activation_did_not_run() {
 		delete_option( Log::DB_VERSION_OPTION );
-		Plugin::instance()->maybe_upgrade();
+		Plugin::instance()->maybe_install();
 		$this->assertSame( Log::DB_VERSION, get_option( Log::DB_VERSION_OPTION ) );
 	}
 

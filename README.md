@@ -1,4 +1,4 @@
-# Classifence – AI-Powered Spam Protection & Lead Intelligence
+# Classifence – Anti-Spam & Disposable Email Protection
 
 The WordPress plugin for [Classifence](https://classifence.com): it protects
 comments, logins, registrations and contact forms from spam and fake accounts.

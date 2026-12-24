@@ -16,9 +16,9 @@ use Classifence\Pipeline\Verdict;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * First in line: the Rules tab's allowed addresses and emails, and signed-in
- * users (editors and above by default) skip every other check, so the site
- * owner can never lock themselves out.
+ * First in line: the Rules tab's allowed addresses and emails skip every other
+ * check, and so do signed-in users where the site chose that. By default nobody
+ * signed in skips: the owner's first test of a form shows what visitors get.
  */
 class AllowlistCheck implements Check {
 
@@ -62,7 +62,7 @@ class AllowlistCheck implements Check {
 		}
 		if ( $submission->user_id > 0 ) {
 			$who = (string) $this->options->get( 'bypass_users' );
-			if ( 'users' === $who || ( 'editors' === $who && user_can( $submission->user_id, 'edit_posts' ) ) ) {
+			if ( 'users' === $who || ( 'editors' === $who && user_can( $submission->user_id, 'edit_others_posts' ) ) ) {
 				return Verdict::allow( 'allowlist', array( 'by' => 'user' ) );
 			}
 		}

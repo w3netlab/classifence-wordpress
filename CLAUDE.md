@@ -9,7 +9,7 @@ approach; never edit the hook to unblock yourself.
 
 ## What this is
 
-"Classifence – AI-Powered Spam Protection & Lead Intelligence", slug `classifence`, for
+"Classifence – Anti-Spam & Disposable Email Protection", slug `classifence`, for
 the WordPress.org directory: one free plugin (GPL-2.0-or-later). The
 customer's Classifence plan is the "Pro": everything that runs on the site is
 free; everything the Classifence API does (disposable email, AI spam, routing,
@@ -58,7 +58,7 @@ PHPCS's PHPCompatibilityWP checks this.
   answer ends the warning and the lookup pause it disproves (`settle()`).
 - `src/Log/Log.php`: the `{prefix}classifence_log` table (stopped
   submissions, excerpt 1,000 chars, retention days, 100,000 rows max);
-  bump `DB_VERSION` when the table changes (`maybe_upgrade` reruns dbDelta).
+  bump `DB_VERSION` when the table changes (`maybe_install` reruns dbDelta).
 - `src/Checks/`: the built-in checks, registered by `Plugin::default_checks()`
   in this order (cheapest first): allowlist, rate_limit, traps, country, lists,
   content, turnstile (it calls Cloudflare, so after the local ones), classifence, then
@@ -134,7 +134,13 @@ PHPCS's PHPCompatibilityWP checks this.
   `elementor_pro/forms/validation`; tested live 2026-12-05 with Elementor
   4.4.2 + Pro; the Form widget is marked dynamic with
   `elementor/element/is_dynamic_content` so Elementor's element cache never
-  stores our fields, and Elementor's cache is cleared once per version).
+  stores our fields, and Elementor's cache is cleared once when protection starts).
+  Signed-in users are checked like visitors (`bypass_users` = none since 1.0.4: owners
+  test while signed in, and a skipped check looks like a broken plugin), except
+  comment replies from the admin screens (`wp_ajax_replyto-comment`), which carry none
+  of our fields. `Integration::explained()` adds the reason to the message for
+  administrators only; `signed_in_user()` reads the login cookie too, as Contact Form 7
+  posts to REST without a nonce, where WordPress says nobody is signed in.
   Any markup we add to a form must stay out of caches that way: a cached
   stamp disables the time trap, a cached form without Turnstile refuses
   everyone. Comments pass `settle` so a refusal kept in the Spam folder is
@@ -352,7 +358,7 @@ node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the lo
 
 - No backward compatibility for now (operator, 2026-12-24: only test sites use the
   plugin): remove an old setting, file or table layout outright, with no code that
-  converts or cleans up after it. Ask again once real sites run it.
+  converts or cleans up after it, and nothing that runs once per plugin version. Ask again once real sites run it.
 - The operator approves every commit, PR, tag, release and WordPress.org
   submission, and merges PRs; work on a branch.
 - Everything a visitor sends is untrusted: sanitize on input, escape on output,

@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
  * would be refused. The Form widget is marked dynamic with
  * elementor/element/is_dynamic_content (Element_Base::should_render_shortcode),
  * so Elementor renders it on every request, and Elementor's cache is cleared
- * once per Classifence version so pages cached before lose the old form.
+ * once when protection starts, so forms cached without our fields go.
  *
  * Smart routing changes the Email action's recipients and subject through
  * elementor_pro/forms/wp_mail_fields (Email and Email 2, Elementor Pro 3.x);
@@ -44,6 +44,7 @@ class Elementor extends Integration {
 	 */
 	public function register() {
 		if ( ! $this->options->get( 'protect_elementor' ) ) {
+			add_action( 'admin_init', array( self::class, 'forget_cache_cleared' ) );
 			return;
 		}
 		add_filter( 'elementor/widget/render_content', array( $this, 'add_fields' ), 20, 2 );
@@ -95,17 +96,30 @@ class Elementor extends Integration {
 	}
 
 	/**
-	 * Clear Elementor's cache once for this Classifence version, so no page
-	 * keeps a form cached before the Form widget was marked dynamic.
+	 * Clear Elementor's cache once when protection starts: a form cached while
+	 * nothing marked it dynamic has no fields, and with Turnstile on every
+	 * visitor would be refused.
 	 *
 	 * @return void
 	 */
 	public function clear_cache_once() {
-		if ( CLASSIFENCE_VERSION === get_option( self::CACHE_CLEARED_OPTION ) || ! current_user_can( 'manage_options' ) ) {
+		if ( get_option( self::CACHE_CLEARED_OPTION ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		update_option( self::CACHE_CLEARED_OPTION, CLASSIFENCE_VERSION, false );
+		update_option( self::CACHE_CLEARED_OPTION, '1', false );
 		self::clear_elementor_cache();
+	}
+
+	/**
+	 * Protection stops (the plugin is deactivated, or Elementor's forms are
+	 * switched off): Elementor caches forms again, so clear when it restarts.
+	 *
+	 * @return void
+	 */
+	public static function forget_cache_cleared() {
+		if ( get_option( self::CACHE_CLEARED_OPTION ) ) {
+			delete_option( self::CACHE_CLEARED_OPTION );
+		}
 	}
 
 	/**

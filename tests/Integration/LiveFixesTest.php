@@ -41,14 +41,26 @@ class LiveFixesTest extends TestCase {
 		$this->assertNotFalse( has_filter( 'elementor/element/is_dynamic_content', array( $elementor, 'is_dynamic' ) ) );
 	}
 
-	public function test_elementors_cache_is_cleared_once_per_version() {
+	public function test_elementors_cache_is_cleared_once_when_protection_starts() {
 		$elementor = new Elementor( Plugin::instance() );
 		$elementor->clear_cache_once();
 		$this->assertFalse( get_option( Elementor::CACHE_CLEARED_OPTION ), 'Only for administrators.' );
 
 		$this->as_admin();
 		$elementor->clear_cache_once();
-		$this->assertSame( CLASSIFENCE_VERSION, get_option( Elementor::CACHE_CLEARED_OPTION ), 'Without Elementor nothing breaks.' );
+		$this->assertSame( '1', get_option( Elementor::CACHE_CLEARED_OPTION ), 'Without Elementor nothing breaks.' );
+
+		Plugin::deactivate();
+		$this->assertFalse( get_option( Elementor::CACHE_CLEARED_OPTION ), 'Forms cached while the plugin is off are cleared when it is back.' );
+		Plugin::activate();
+
+		$elementor->clear_cache_once();
+		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'protect_elementor' => false ) ) );
+		Plugin::instance()->options()->flush();
+		( new Elementor( Plugin::instance() ) )->register();
+		$this->assertNotFalse( has_action( 'admin_init', array( Elementor::class, 'forget_cache_cleared' ) ) );
+		Elementor::forget_cache_cleared();
+		$this->assertFalse( get_option( Elementor::CACHE_CLEARED_OPTION ), 'The same for forms cached while Elementor is switched off.' );
 	}
 
 	public function test_a_trapped_comment_is_logged_as_spam() {

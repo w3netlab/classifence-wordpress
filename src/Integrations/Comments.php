@@ -18,7 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * Spam-like catches (traps, lists, words, links) go to the Spam folder by
  * default, where the site owner can rescue a mistake; the country rule, the
  * rate limit and Turnstile refuse the comment with the visitor's message, as
- * a visitor can act on those.
+ * a visitor can act on those. Replies sent from the admin screens are not
+ * checked: that box has none of our fields, so Turnstile would refuse them all.
  */
 class Comments extends Integration {
 
@@ -87,6 +88,12 @@ class Comments extends Integration {
 	public function filter_approved( $approved, $commentdata ) {
 		// Already refused or binned by WordPress (duplicate, flood, disallowed words).
 		if ( $approved instanceof \WP_Error || 'spam' === $approved || 'trash' === $approved ) {
+			return $approved;
+		}
+		// A reply from the admin screens (Comments, Reviews, the editor's comment
+		// box). WordPress runs this action for signed-in users only, and has
+		// checked its nonce and the user's rights by now.
+		if ( doing_action( 'wp_ajax_replyto-comment' ) ) {
 			return $approved;
 		}
 		// Only comments and WooCommerce's product reviews from their form: not

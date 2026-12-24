@@ -8,15 +8,15 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T03:17:47+00:00\n"
-"Project-Id-Version: Classifence – AI-Powered Spam Protection & Lead Intelligence 1.0.4\n"
+"POT-Creation-Date: 2026-12-24T06:59:42+00:00\n"
+"Project-Id-Version: Classifence – Anti-Spam & Disposable Email Protection 1.0.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: classifence.php:3
-msgid "Classifence – AI-Powered Spam Protection & Lead Intelligence"
+msgid "Classifence – Anti-Spam & Disposable Email Protection"
 msgstr ""
 
 #. Plugin URI of the plugin
@@ -1204,7 +1204,7 @@ msgid "For Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator. 
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:263
-msgid "Testing it? Send the form logged out, or from a private window: by default editors and administrators skip every check (Protection, Traps and limits, Who skips the checks), so their messages are not analysed or routed. Settings, Tools, Test a submission shows the routing without sending anything."
+msgid "Testing it? Send the form as a visitor would, or use Settings, Tools, Test a submission, which shows the routing without sending anything."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:279
@@ -1212,19 +1212,19 @@ msgid "Who skips the checks"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:283
-msgid "Signed-in editors and administrators (recommended)"
+msgid "Nobody: signed-in users are checked like visitors, so your own tests show what visitors get (recommended)"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:284
-msgid "Every signed-in user"
+msgid "Signed-in editors and administrators"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:285
-msgid "Nobody: check signed-in users too"
+msgid "Every signed-in user"
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:288
-msgid "Addresses and emails on the Rules tab's allowlists always skip the checks too."
+msgid "Addresses and emails on the Rules tab's allowlists always skip the checks, and so do replies to comments sent from WordPress's admin screens. When a check stops an administrator, the form's message also says why; visitors never see that part."
 msgstr ""
 
 #: src/Admin/ProtectionTabs.php:291
@@ -3068,6 +3068,12 @@ msgstr ""
 
 #: src/Consent.php:128
 msgid "Tick the box to agree before saving the key."
+msgstr ""
+
+#. translators: 1: the message a visitor sees, 2: why the submission was stopped, a full sentence or two.
+#: src/Integrations/Integration.php:114
+#, php-format
+msgid "%1$s [Only administrators see this part: Classifence stopped this. %2$s See Classifence, Activity log.]"
 msgstr ""
 
 #: src/Log/Reasons.php:25

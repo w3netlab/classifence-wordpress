@@ -125,7 +125,7 @@ class Plugin {
 		}
 		$this->booted = true;
 
-		add_action( 'plugins_loaded', array( $this, 'maybe_upgrade' ) );
+		add_action( 'plugins_loaded', array( $this, 'maybe_install' ) );
 		add_action( self::CRON_DAILY, array( $this, 'daily' ) );
 		add_action( Updater::UPDATE_ACTION, array( $this, 'update_countries' ) );
 		add_filter( 'classifence_checks', array( $this, 'default_checks' ), 5 );
@@ -312,7 +312,7 @@ class Plugin {
 		if ( $log && $stats ) {
 			delete_transient( self::DB_RETRY );
 		} else {
-			// A table could not be made: maybe_upgrade tries again in an hour.
+			// A table could not be made: maybe_install tries again in an hour.
 			set_transient( self::DB_RETRY, 1, HOUR_IN_SECONDS );
 		}
 		if ( ! wp_next_scheduled( self::CRON_DAILY ) ) {
@@ -333,14 +333,16 @@ class Plugin {
 		wp_clear_scheduled_hook( QuotaEmail::CHECK_ACTION );
 		wp_clear_scheduled_hook( AttackAlert::SEND_ACTION );
 		wp_clear_scheduled_hook( Profiles::REFRESH_ACTION );
+		Elementor::forget_cache_cleared();
 	}
 
 	/**
-	 * Bring the table up to date after an update (activation does not run then).
+	 * Create the tables where activation did not: on a new site of a network,
+	 * or where they could not be made at first. A new DB_VERSION runs it too.
 	 *
 	 * @return void
 	 */
-	public function maybe_upgrade() {
+	public function maybe_install() {
 		if ( ( get_option( Log::DB_VERSION_OPTION ) !== Log::DB_VERSION || get_option( Stats::DB_VERSION_OPTION ) !== Stats::DB_VERSION ) && ! get_transient( self::DB_RETRY ) ) {
 			self::activate();
 		}
