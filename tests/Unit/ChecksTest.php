@@ -110,11 +110,14 @@ class ChecksTest extends TestCase {
 	public function test_signed_in_users_skip_by_role() {
 		Functions\when( 'user_can' )->alias(
 			static function ( $user, $cap ) {
-				return 1 === $user && 'edit_posts' === $cap;
+				// 1 is an editor; 3 an author, who writes posts but edits nobody else's.
+				return ( 1 === $user && 'edit_others_posts' === $cap ) || ( in_array( $user, array( 1, 3 ), true ) && 'edit_posts' === $cap );
 			}
 		);
-		$editors = new AllowlistCheck( $this->options() );
+		$this->assertNull( ( new AllowlistCheck( $this->options() ) )->inspect( $this->submission( array( 'user_id' => 1 ) ) ), 'by default nobody signed in skips the checks' );
+		$editors = new AllowlistCheck( $this->options( array( 'bypass_users' => 'editors' ) ) );
 		$this->assertNotNull( $editors->inspect( $this->submission( array( 'user_id' => 1 ) ) ) );
+		$this->assertNull( $editors->inspect( $this->submission( array( 'user_id' => 3 ) ) ), 'an author is not an editor' );
 		$this->assertNull( $editors->inspect( $this->submission( array( 'user_id' => 2 ) ) ) );
 		$this->assertNotNull( ( new AllowlistCheck( $this->options( array( 'bypass_users' => 'users' ) ) ) )->inspect( $this->submission( array( 'user_id' => 2 ) ) ) );
 		$this->assertNull( ( new AllowlistCheck( $this->options( array( 'bypass_users' => 'none' ) ) ) )->inspect( $this->submission( array( 'user_id' => 1 ) ) ) );

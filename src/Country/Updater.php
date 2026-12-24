@@ -78,8 +78,8 @@ class Updater {
 	}
 
 	/**
-	 * Fetch the database in the background soon (a key was saved, or the
-	 * plugin was updated), unless that is already planned.
+	 * Fetch the database in the background soon (a key was saved, or a
+	 * country rule was turned on), unless that is already planned.
 	 *
 	 * @return void
 	 */

@@ -260,7 +260,7 @@ class ProtectionTabs {
 		);
 		$this->checkbox( 'subject_tags', __( 'Tag the notification\'s subject with the team, Urgent and the language, such as [Billing · Urgent · ES]', 'classifence' ) );
 		$this->description( __( 'For Contact Form 7, WPForms, Elementor Pro, Fluent Forms and Forminator. It uses the same single analysis as spam detection, and never changes a copy sent to the visitor. Set each team\'s addresses below; a message whose team has none goes as usual.', 'classifence' ) );
-		$this->description( __( 'Testing it? Send the form logged out, or from a private window: by default editors and administrators skip every check (Protection, Traps and limits, Who skips the checks), so their messages are not analysed or routed. Settings, Tools, Test a submission shows the routing without sending anything.', 'classifence' ) );
+		$this->description( __( 'Testing it? Send the form as a visitor would, or use Settings, Tools, Test a submission, which shows the routing without sending anything.', 'classifence' ) );
 		$this->row_end();
 
 		( new RoutingSettings( $this->options ) )->render();
@@ -280,12 +280,12 @@ class ProtectionTabs {
 		$this->radios(
 			'bypass_users',
 			array(
-				'editors' => __( 'Signed-in editors and administrators (recommended)', 'classifence' ),
+				'none'    => __( 'Nobody: signed-in users are checked like visitors, so your own tests show what visitors get (recommended)', 'classifence' ),
+				'editors' => __( 'Signed-in editors and administrators', 'classifence' ),
 				'users'   => __( 'Every signed-in user', 'classifence' ),
-				'none'    => __( 'Nobody: check signed-in users too', 'classifence' ),
 			)
 		);
-		$this->description( __( 'Addresses and emails on the Rules tab\'s allowlists always skip the checks too.', 'classifence' ) );
+		$this->description( __( 'Addresses and emails on the Rules tab\'s allowlists always skip the checks, and so do replies to comments sent from WordPress\'s admin screens. When a check stops an administrator, the form\'s message also says why; visitors never see that part.', 'classifence' ) );
 		$this->row_end();
 
 		$this->row_start( __( 'Rate limit', 'classifence' ) );

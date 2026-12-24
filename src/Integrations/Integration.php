@@ -8,6 +8,7 @@
 namespace Classifence\Integrations;
 
 use Classifence\Html;
+use Classifence\Log\Reasons;
 use Classifence\Options;
 use Classifence\Pipeline\Submission;
 use Classifence\Pipeline\Verdict;
@@ -75,11 +76,47 @@ abstract class Integration {
 					'area'        => $area,
 					'integration' => $integration,
 					'ip'          => $this->plugin->client_ip(),
-					'user_id'     => get_current_user_id(),
+					'user_id'     => self::signed_in_user(),
 				)
 			)
 		);
-		return $this->plugin->pipeline()->run( $submission );
+		return self::explained( $this->plugin->pipeline()->run( $submission ), $submission->user_id );
+	}
+
+	/**
+	 * Who is signed in, 0 for visitors. Contact Form 7 sends its forms to the
+	 * REST API without a nonce, where WordPress treats everyone as a visitor, so
+	 * the login cookie is asked too. It is signed and checked by WordPress, but
+	 * without a nonce another site could have sent the form: use this only to
+	 * choose which checks and words apply, never to allow an action.
+	 *
+	 * @return int
+	 */
+	private static function signed_in_user() {
+		$id = get_current_user_id();
+		return $id > 0 ? $id : (int) wp_validate_auth_cookie( '', 'logged_in' );
+	}
+
+	/**
+	 * The decision, with the reason added to its message when an administrator
+	 * is the one stopped: someone testing their own form sees which check acted,
+	 * and that the plugin works. Visitors only ever get the plain message, so a
+	 * spammer learns nothing.
+	 *
+	 * @param Verdict $verdict The decision.
+	 * @param int     $user_id Who sent the form, 0 for visitors.
+	 * @return Verdict
+	 */
+	private static function explained( Verdict $verdict, $user_id ) {
+		if ( $verdict->stops() && '' !== $verdict->message && $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
+			$verdict->message = sprintf(
+				/* translators: 1: the message a visitor sees, 2: why the submission was stopped, a full sentence or two. */
+				__( '%1$s [Only administrators see this part: Classifence stopped this. %2$s See Classifence, Activity log.]', 'classifence' ),
+				$verdict->message,
+				Reasons::explain( $verdict->reason )[0]
+			);
+		}
+		return $verdict;
 	}
 
 	/**

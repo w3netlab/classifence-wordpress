@@ -129,10 +129,10 @@ class StatsTest extends TestCase {
 		$this->assertFalse( get_option( Stats::DB_VERSION_OPTION ), 'Not marked, so it is tried again.' );
 		$this->assertNotFalse( get_transient( Plugin::DB_RETRY ), 'Not on every page load: in an hour.' );
 
-		Plugin::instance()->maybe_upgrade();
+		Plugin::instance()->maybe_install();
 		$this->assertFalse( get_option( Stats::DB_VERSION_OPTION ), 'Waits for the hour.' );
 		delete_transient( Plugin::DB_RETRY );
-		Plugin::instance()->maybe_upgrade();
+		Plugin::instance()->maybe_install();
 		$this->assertSame( Stats::DB_VERSION, get_option( Stats::DB_VERSION_OPTION ) );
 		$this->assertFalse( get_transient( Plugin::DB_RETRY ) );
 		Stats::record( $this->submission(), Verdict::block( 'honeypot', 'No.' ) );

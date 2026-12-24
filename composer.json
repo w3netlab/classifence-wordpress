@@ -1,6 +1,6 @@
 {
     "name": "w3netlab/classifence-wordpress",
-    "description": "Classifence – AI-Powered Spam Protection & Lead Intelligence, the WordPress plugin.",
+    "description": "Classifence – Anti-Spam & Disposable Email Protection, the WordPress plugin.",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
     "homepage": "https://classifence.com/wordpress",

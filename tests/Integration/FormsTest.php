@@ -240,6 +240,105 @@ class FormsTest extends TestCase {
 		$this->assertNotSame( 'spam', get_comment( $id )->comment_approved );
 	}
 
+	public function test_an_administrators_own_comment_is_checked_like_a_visitors() {
+		$this->as_admin();
+		$id = $this->comment( array( Traps::HONEYPOT => 'filled in' ) );
+		$this->assertSame( 'spam', wp_get_comment_status( $id ) );
+		$this->assertSame( array( 'honeypot' ), $this->logged() );
+
+		$this->settings( array( 'bypass_users' => 'editors' ) );
+		$id = $this->comment( array( Traps::HONEYPOT => 'filled in' ) );
+		$this->assertSame( 'unapproved', wp_get_comment_status( $id ), 'the site can still choose to skip its team: WordPress decides, not the trap' );
+		$this->assertCount( 1, $this->logged() );
+	}
+
+	public function test_a_reply_from_the_admin_screens_is_not_checked() {
+		$this->as_admin();
+		$this->settings(
+			array(
+				'turnstile_site_key' => '1x00000000000000000000AA',
+				'turnstile_areas'    => array( 'comment' ),
+			)
+		);
+		update_option( Options::TURNSTILE_SECRET_OPTION, 'fixture-turnstile-secret' );
+		// The reply box posts none of the plugin's fields.
+		$bare    = function () {
+			$post_id = self::factory()->post->create();
+			$_POST   = array( 'comment_post_ID' => (string) $post_id );
+			return wp_new_comment(
+				array(
+					'comment_post_ID'      => $post_id,
+					'comment_author'       => 'The Owner',
+					'comment_author_email' => 'owner@example.com',
+					'comment_author_url'   => '',
+					'comment_content'      => 'Thank you. ' . wp_generate_password( 8, false ),
+					'comment_type'         => 'comment',
+					'user_id'              => get_current_user_id(),
+				),
+				true
+			);
+		};
+		$refused = $bare();
+		$this->assertInstanceOf( \WP_Error::class, $refused, 'the same comment sent outside the admin screens has no Turnstile check' );
+
+		$reply = null;
+		$send  = static function () use ( $bare, &$reply ) {
+			$reply = $bare();
+		};
+		// Only our callback: WordPress's own ends the request.
+		remove_all_actions( 'wp_ajax_replyto-comment' );
+		add_action( 'wp_ajax_replyto-comment', $send );
+		do_action( 'wp_ajax_replyto-comment' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WordPress.NamingConventions.ValidHookName.UseUnderscores -- WordPress's own hook.
+		remove_action( 'wp_ajax_replyto-comment', $send );
+		$this->assertIsInt( $reply );
+		$this->assertSame( 'approved', wp_get_comment_status( $reply ) );
+		$this->assertSame( array( 'turnstile_missing' ), $this->logged(), 'only the first one was checked' );
+	}
+
+	public function test_only_an_administrator_reads_why_they_were_stopped() {
+		$plain  = 'Too many attempts. Please wait a few minutes, then try again.';
+		$refuse = function () {
+			$this->settings( array( 'rate_limit_max' => 1 ) );
+			$this->comment();
+			return $this->comment();
+		};
+		$this->assertSame( $plain, $refuse()->get_error_message(), 'a visitor' );
+
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( $plain, $refuse()->get_error_message(), 'an editor' );
+
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.8';
+		$this->as_admin();
+		$message = $refuse()->get_error_message();
+		$this->assertStringStartsWith( $plain . ' [Only administrators see this part: Classifence stopped this. This address sent more submissions', $message );
+		$this->assertStringContainsString( 'Activity log', $message );
+	}
+
+	public function test_an_administrator_is_known_by_their_cookie_where_wordpress_drops_the_user() {
+		// As in Contact Form 7's REST requests, which carry the cookie but no nonce.
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$stop  = function () {
+			$this->settings( array( 'blocked_keywords' => 'casino' ) );
+			return classifence_check(
+				array(
+					'message' => 'Best casino',
+					'form'    => 'cookie-test',
+				)
+			)['message'];
+		};
+		wp_set_current_user( 0 );
+		$cookie                      = wp_generate_auth_cookie( $admin, time() + HOUR_IN_SECONDS, 'logged_in' );
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $cookie;
+		$known                       = $stop();
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $cookie . 'x';
+		$forged                      = $stop();
+		unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
+		$this->assertStringContainsString( 'Only administrators see this part', $known );
+		$this->assertStringNotContainsString( 'administrators', $forged, 'a forged cookie is a visitor' );
+		$this->assertStringNotContainsString( 'administrators', $stop() );
+	}
+
 	public function test_comment_statuses_for_each_verdict() {
 		$comments = new Comments( Plugin::instance() );
 		$this->assertSame( 1, $comments->status( \Classifence\Pipeline\Verdict::allow(), 1 ) );

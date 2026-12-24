@@ -31,16 +31,15 @@ by email.
 
 ## B. "Smart routing (or AI spam detection) does nothing when I test it"
 
-> Hi, thanks for the report. Most often this is because the form was sent while
-> logged in: by default, editors and administrators skip every check
-> (Classifence → Protection → Traps and limits → "Who skips the checks"), so
-> their messages are not analysed or routed.
->
-> Two ways to see it work:
-> 1. Send the form from a private browser window, logged out.
-> 2. Or use Classifence → Settings → Tools → "Test a submission", which shows
->    each check's decision, the team, the addresses and the subject tag,
->    without sending anything.
+> Hi, thanks for the report. Please check three things:
+> 1. You have the newest version, and Classifence → Protection → Traps and
+>    limits → "Who skips the checks" is set to "Nobody". Before 1.0.4, editors
+>    and administrators skipped every check, and a site keeps the setting it saved.
+> 2. Smart routing is on in Classifence → AI and email, with an address for the
+>    team.
+> 3. Classifence → Settings → Tools → "Test a submission" shows each check's
+>    decision, the team, the addresses and the subject tag, without sending
+>    anything.
 >
 > If it still does nothing, could you tell us which form plugin and version you
 > use, and what the test shows? Please leave out any keys.
@@ -58,8 +57,8 @@ by email.
 >
 > To see what a form's checks decide, use Classifence → Settings → Tools →
 > "Test a submission". Anything a check stops is listed in Classifence →
-> Activity. When you send the form yourself, do it from a private window,
-> logged out: editors and administrators skip every check.
+> Activity. If nothing you send yourself is checked, set Classifence →
+> Protection → Traps and limits → "Who skips the checks" to "Nobody".
 
 ## D. "A real message was stopped by mistake"
 

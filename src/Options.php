@@ -149,7 +149,7 @@ class Options {
 			'attack_alert'             => true,
 			'attack_alert_threshold'   => 100,
 			'quota_email'              => true,
-			'bypass_users'             => 'editors',
+			'bypass_users'             => 'none',
 			'rate_limit_enabled'       => true,
 			'rate_limit_max'           => 5,
 			'rate_limit_window'        => 60,
