@@ -406,7 +406,7 @@ class AdminTest extends TestCase {
 		$this->assertStringContainsString( 'Classifence stopped 2 spam and bot submissions this week', $this->mails[0]['subject'] );
 		$this->assertStringContainsString( 'Stopped this week: 2 form messages.', $this->mails[0]['message'] );
 		$this->assertStringContainsString( '100.0% of everything checked', $this->mails[0]['message'] );
-		$this->assertStringContainsString( 'Disposable email', $this->mails[0]['message'] );
+		$this->assertStringContainsString( 'Disposable or invalid email', $this->mails[0]['message'] );
 		$this->assertStringContainsString( '#087d75', $this->mails[0]['message'], 'In the Classifence colours.' );
 		$this->assertStringContainsString( 'page=classifence-dashboard', $this->mails[0]['message'] );
 		$this->assertStringNotContainsString( 'quickchart', $this->mails[0]['message'] );

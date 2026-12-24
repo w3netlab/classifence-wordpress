@@ -171,14 +171,9 @@ class LogTable extends \WP_List_Table {
 	 * @return string
 	 */
 	protected function column_decision( $item ) {
-		$actions = array(
-			'block' => __( 'Refused', 'classifence' ),
-			'spam'  => __( 'Marked as spam', 'classifence' ),
-			'hold'  => __( 'Held for review', 'classifence' ),
-		);
-		$action  = isset( $actions[ (string) $item['action'] ] ) ? $actions[ (string) $item['action'] ] : (string) $item['action'];
-		$reason  = (string) $item['reason'];
-		$html    = '<span class="cf-chip cf-chip-' . esc_attr( Reasons::group( $reason ) ) . '">' . esc_html( Reasons::label( $reason ) ) . '</span><br>' . esc_html( $action );
+		$action = Reasons::decision( (string) $item['action'], (string) $item['area'] );
+		$reason = (string) $item['reason'];
+		$html   = '<span class="cf-chip cf-chip-' . esc_attr( Reasons::group( $reason ) ) . '">' . esc_html( Reasons::label( $reason ) ) . '</span><br>' . esc_html( $action );
 		if ( ! empty( $item['monitored'] ) ) {
 			$html .= ' <span class="classifence-badge">' . esc_html__( 'monitor mode: let through', 'classifence' ) . '</span>';
 		}

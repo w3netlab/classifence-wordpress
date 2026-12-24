@@ -7,6 +7,9 @@
 
 namespace Classifence\Log;
 
+use Classifence\Areas;
+use Classifence\Pipeline\Verdict;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -45,6 +48,24 @@ class Reasons {
 	}
 
 	/**
+	 * What happened to a stopped submission, in words. Only comments have a Spam
+	 * folder: a message sent through a form is refused, whatever the check said.
+	 *
+	 * @param string $action The verdict's action.
+	 * @param string $area   Where it was sent.
+	 * @return string
+	 */
+	public static function decision( $action, $area ) {
+		if ( Verdict::HOLD === $action ) {
+			return __( 'Held for review', 'classifence' );
+		}
+		if ( Verdict::SPAM === $action && Areas::COMMENT === $area ) {
+			return __( 'Marked as spam', 'classifence' );
+		}
+		return __( 'Refused', 'classifence' );
+	}
+
+	/**
 	 * The groups, in display order: slug => label.
 	 *
 	 * @return array<string, string>
@@ -53,7 +74,7 @@ class Reasons {
 		return array(
 			'bots'      => __( 'Bots caught by the traps', 'classifence' ),
 			'ai'        => __( 'AI spam', 'classifence' ),
-			'email'     => __( 'Disposable email', 'classifence' ),
+			'email'     => __( 'Disposable or invalid email', 'classifence' ),
 			'rules'     => __( 'Your rules', 'classifence' ),
 			'country'   => __( 'Country rule', 'classifence' ),
 			'turnstile' => __( 'Turnstile', 'classifence' ),

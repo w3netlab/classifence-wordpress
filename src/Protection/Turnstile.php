@@ -187,6 +187,8 @@ class Turnstile {
 				/* translators: %s: Cloudflare's error code. */
 				'browser' => __( 'Cloudflare could not verify this browser (code %s). Try another browser or network, or turn off extensions that block scripts.', 'classifence' ),
 				'expired' => __( 'The security check expired. It renews by itself.', 'classifence' ),
+				'waiting' => __( 'Finishing the security check. Your form is then sent by itself.', 'classifence' ),
+				'tick'    => __( 'Please tick the box above. Your form is then sent by itself.', 'classifence' ),
 			)
 		);
 	}

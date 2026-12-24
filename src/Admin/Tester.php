@@ -96,7 +96,7 @@ class Tester {
 	 *
 	 * @param array<string, string> $input area, email, name, subject, message, ip.
 	 * @param bool                  $ask   Whether to ask Classifence too (uses quota).
-	 * @return array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string}
+	 * @return array{area: string, outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string}
 	 */
 	public function run( array $input, $ask ) {
 		$submission = new Submission(
@@ -113,6 +113,7 @@ class Tester {
 			)
 		);
 		$result     = array(
+			'area'    => $submission->area,
 			'outcome' => 'allowed',
 			'reason'  => '',
 			'message' => '',
@@ -190,11 +191,11 @@ class Tester {
 	/**
 	 * Add a local check's decision to the result.
 	 *
-	 * @param array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string} $result     The result so far.
-	 * @param string                                                                                                                                                                                         $name       The step's name.
-	 * @param string                                                                                                                                                                                         $id         The check's ID.
-	 * @param Submission                                                                                                                                                                                     $submission The test.
-	 * @param Verdict|null                                                                                                                                                                                   $verdict    What the check decided.
+	 * @param array{area: string, outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string} $result     The result so far.
+	 * @param string                                                                                                                                                                                                       $name       The step's name.
+	 * @param string                                                                                                                                                                                                       $id         The check's ID.
+	 * @param Submission                                                                                                                                                                                                   $submission The test.
+	 * @param Verdict|null                                                                                                                                                                                                 $verdict    What the check decided.
 	 * @return bool Whether it decided (later checks are not reached).
 	 */
 	private function apply( array &$result, $name, $id, Submission $submission, $verdict ) {
@@ -247,9 +248,9 @@ class Tester {
 	/**
 	 * Ask Classifence, and add what it found to the result.
 	 *
-	 * @param array{outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string} $result     The result so far.
-	 * @param string                                                                                                                                                                                         $name       The step's name.
-	 * @param Submission                                                                                                                                                                                     $submission The test.
+	 * @param array{area: string, outcome: string, reason: string, message: string, steps: array<int, array{name: string, state: string, text: string}>, notes: string[], routing: array<string, string>, profile: string} $result     The result so far.
+	 * @param string                                                                                                                                                                                                       $name       The step's name.
+	 * @param Submission                                                                                                                                                                                                   $submission The test.
 	 * @return void
 	 */
 	private function ask( array &$result, $name, Submission $submission ) {
@@ -377,13 +378,9 @@ class Tester {
 	 * @return void
 	 */
 	public static function render_result( array $result ) {
-		$outcomes = array(
-			'allowed'      => array( 'ok', __( 'Let through', 'classifence' ) ),
-			Verdict::BLOCK => array( 'stop', __( 'Refused', 'classifence' ) ),
-			Verdict::SPAM  => array( 'stop', __( 'Marked as spam', 'classifence' ) ),
-			Verdict::HOLD  => array( 'stop', __( 'Held for review', 'classifence' ) ),
-		);
-		$outcome  = isset( $outcomes[ $result['outcome'] ] ) ? $outcomes[ $result['outcome'] ] : $outcomes['allowed'];
+		$outcome = 'allowed' === $result['outcome']
+			? array( 'ok', __( 'Let through', 'classifence' ) )
+			: array( 'stop', Reasons::decision( (string) $result['outcome'], (string) $result['area'] ) );
 		echo '<div class="cf-test-result" role="status">';
 		printf( '<p class="cf-test-outcome is-%1$s">%2$s</p>', esc_attr( $outcome[0] ), esc_html( $outcome[1] ) );
 		if ( '' !== (string) $result['message'] ) {

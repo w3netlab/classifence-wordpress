@@ -9,6 +9,10 @@
  *
  * Cloudflare's normal and full-width widgets are never narrower than 300 px, so
  * in a narrow form (WordPress's login form has 270) they would stick out of it.
+ *
+ * The check takes a few seconds after a page opens, and again after each AJAX
+ * answer. A form sent sooner (a saved password, a quick visitor) has no token
+ * and would be refused, so it is held and sends itself once the check is done.
  */
 ( function () {
 	'use strict';
@@ -17,6 +21,8 @@
 	var FIELD = 'cf-turnstile-response';
 	var watchingAjax = false;
 	var LEAST = 300;
+	// The longest a form is held, unless Cloudflare waits for the visitor.
+	var PATIENCE = 15000;
 
 	function words( code ) {
 		var value = String( code || '' );
@@ -59,34 +65,58 @@
 		return 'compact';
 	}
 
+	// A line under the widget: a problem in red, or a plain word about waiting.
+	function say( box, message, plain ) {
+		var note = box.classifenceNote;
+		if ( ! note ) {
+			if ( ! message ) {
+				return;
+			}
+			note = document.createElement( 'p' );
+			note.className = 'classifence-turnstile-problem';
+			note.style.margin = '4px 0 8px';
+			note.setAttribute( 'role', 'alert' );
+			box.parentNode.insertBefore( note, box.nextSibling );
+			box.classifenceNote = note;
+		}
+		note.style.color = plain ? 'inherit' : '#b32d2e';
+		note.textContent = message || '';
+		note.hidden = ! message;
+	}
+
 	function render( box ) {
 		if ( box.getAttribute( 'data-rendered' ) || ! window.turnstile ) {
 			return;
 		}
 		box.setAttribute( 'data-rendered', '1' );
-		var note = document.createElement( 'p' );
-		note.className = 'classifence-turnstile-problem';
-		note.style.color = '#b32d2e';
-		note.style.margin = '4px 0 8px';
-		note.setAttribute( 'role', 'alert' );
-		note.hidden = true;
-		box.parentNode.insertBefore( note, box.nextSibling );
-		var say = function ( message ) {
-			note.textContent = message || '';
-			note.hidden = ! message;
-		};
 		var options = {
 			sitekey: box.getAttribute( 'data-sitekey' ),
 			theme: box.getAttribute( 'data-theme' ) || 'auto',
 			action: box.getAttribute( 'data-action' ) || undefined,
 			callback: function () {
-				say( '' );
+				box.classifenceAsks = false;
+				say( box, '' );
+				sendHeld( box.classifenceHeld );
 			},
 			'expired-callback': function () {
-				say( text.expired );
+				say( box, text.expired );
 			},
 			'error-callback': function ( code ) {
-				say( words( code ) );
+				say( box, words( code ) );
+				waitFor( box.classifenceHeld );
+			},
+			// Cloudflare shows a box to tick: only the visitor can go on.
+			'before-interactive-callback': function () {
+				var held = box.classifenceHeld;
+				box.classifenceAsks = true;
+				if ( held ) {
+					window.clearTimeout( held.timer );
+					held.timer = null;
+					say( box, text.tick, true );
+				}
+			},
+			'after-interactive-callback': function () {
+				box.classifenceAsks = false;
 			},
 		};
 		var draw = function ( size ) {
@@ -140,6 +170,69 @@
 
 	function token( box ) {
 		return ( window.turnstile && window.turnstile.getResponse( box.getAttribute( 'data-widget' ) ) ) || '';
+	}
+
+	// Hold a form sent before its check is done. It is never held for good: a
+	// site in monitor mode, or a person who skips the checks, needs no token.
+	function hold( event ) {
+		var form = event.target;
+		var box = form && form.querySelector ? form.querySelector( '.classifence-turnstile' ) : null;
+		if ( ! box || form.classifencePass || token( box ) ) {
+			return;
+		}
+		if ( ! window.turnstile && document.readyState === 'complete' ) {
+			// Cloudflare's script is blocked: the server's answer says so.
+			return;
+		}
+		var held = box.classifenceHeld;
+		if ( held && box.classifenceAsks && Date.now() - held.at > 2000 ) {
+			// Asked to tick the box, they press the button again: let it go.
+			forget( held );
+			return;
+		}
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		if ( held ) {
+			return;
+		}
+		held = { box: box, form: form, button: event.submitter || null, at: Date.now(), timer: null };
+		box.classifenceHeld = held;
+		if ( ! box.classifenceAsks ) {
+			waitFor( held );
+		}
+		say( box, box.classifenceAsks ? text.tick : text.waiting, true );
+	}
+
+	function waitFor( held ) {
+		if ( held && ! held.timer ) {
+			held.timer = window.setTimeout( function () {
+				sendHeld( held );
+			}, PATIENCE );
+		}
+	}
+
+	function forget( held ) {
+		window.clearTimeout( held.timer );
+		held.box.classifenceHeld = null;
+	}
+
+	// Send a held form as its own button would, with the button's name and value.
+	function sendHeld( held ) {
+		if ( ! held ) {
+			return;
+		}
+		forget( held );
+		var form = held.form;
+		var button = held.button;
+		say( held.box, '' );
+		form.classifencePass = true;
+		if ( window.HTMLFormElement.prototype.requestSubmit ) {
+			// Called this way because a button named "submit" hides form.submit.
+			window.HTMLFormElement.prototype.requestSubmit.call( form, button && button.form === form ? button : undefined );
+		} else if ( button ) {
+			button.click();
+		}
+		form.classifencePass = false;
 	}
 
 	// Whether a finished request carried this token, as form data or as text.
@@ -197,6 +290,8 @@
 	} else {
 		start();
 	}
+	// First in line, before any form plugin's own handler.
+	window.addEventListener( 'submit', hold, true );
 	// jQuery may load after this script.
 	window.addEventListener( 'load', watchAjax );
 	// Contact Form 7 sends with fetch() and says when the answer is in.
