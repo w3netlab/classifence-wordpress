@@ -44,8 +44,10 @@ function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } 
 	const sizes = {};
 	const notes = [];
 	const observers = [];
-	const timers = [];
-	const wait = () => timers.splice( 0 ).forEach( ( run ) => run() );
+	const timers = new Map();
+	let timerId = 0;
+	const runTimers = ( until ) => [ ...timers ].filter( ( [ , timer ] ) => timer.due <= until ).forEach( ( [ id, timer ] ) => { timers.delete( id ); timer.run(); } );
+	const wait = () => runTimers( Infinity );
 	let issued = 0;
 	let ajaxComplete = null;
 	const document = {
@@ -61,8 +63,8 @@ function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } 
 		classifenceTurnstile: { waiting: 'waiting', tick: 'tick', failed: 'failed %s', browser: 'browser %s' },
 		setInterval,
 		clearInterval,
-		setTimeout: ( run ) => { timers.push( run ); return timers.length; },
-		clearTimeout: ( id ) => { timers[ id - 1 ] = () => {}; },
+		setTimeout: ( run, ms ) => { timers.set( ++timerId, { run, due: now + ms } ); return timerId; },
+		clearTimeout: ( id ) => { timers.delete( id ); },
 		getComputedStyle: ( element ) => element.look,
 		ResizeObserver: class {
 			constructor( callback ) { this.callback = callback; observers.push( this ); }
@@ -96,7 +98,7 @@ function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } 
 	}
 	listeners[ 'window:load' ]();
 	const solve = ( index ) => { tokens[ 'cf-' + index ] = 'token.' + ( ++issued ); checks[ 'cf-' + index ].callback(); };
-	const later = ( ms ) => { now += ms; };
+	const later = ( ms ) => { now += ms; runTimers( now ); };
 	return { forms, checks, delivered, notes, send, solve, later, tokens, sizes, observers, wait, listeners, window, ajax: ( data ) => ajaxComplete( {}, {}, { data } ) };
 }
 
@@ -131,6 +133,15 @@ test( 'forms with their own fetch() can renew theirs', () => {
 	const { forms, tokens, window } = page();
 	window.classifenceRenewTurnstile( forms[ 0 ] );
 	assert.deepEqual( { ...tokens }, { 'cf-0': 'token.3', 'cf-1': 'token.2' } );
+} );
+
+test( 'an early form\'s answer does not restart a check that is still running', () => {
+	const { forms, tokens, listeners, solve } = page( { slow: true } );
+	listeners.wpcf7submit( { target: forms[ 0 ] } );
+	assert.deepEqual( { ...tokens }, {}, 'not reset' );
+	solve( 0 );
+	listeners.wpcf7submit( { target: forms[ 0 ] } );
+	assert.equal( tokens[ 'cf-0' ], 'token.2', 'once it is done, renewed as usual' );
 } );
 
 test( 'the widget never sticks out of a narrow form', () => {
@@ -209,6 +220,45 @@ test( 'a form is never held for good', () => {
 	assert.equal( delivered.length, 0, 'the widget tries again by itself' );
 	wait();
 	assert.deepEqual( delivered.map( ( d ) => d.token ), [ '' ], 'the site decides' );
+} );
+
+test( 'a slow check gets 30 seconds, a failed one 15', () => {
+	const slow = page( { slow: true } );
+	slow.send( slow.forms[ 0 ] );
+	slow.later( 29000 );
+	assert.equal( slow.delivered.length, 0 );
+	slow.later( 1000 );
+	assert.equal( slow.delivered.length, 1 );
+
+	const failed = page( { slow: true } );
+	failed.send( failed.forms[ 0 ] );
+	failed.later( 5000 );
+	failed.checks[ 'cf-0' ][ 'error-callback' ]( '300010' );
+	failed.later( 5000 );
+	failed.checks[ 'cf-0' ][ 'error-callback' ]( '300010' );
+	failed.later( 4000 );
+	assert.equal( failed.delivered.length, 0 );
+	failed.later( 1000 );
+	assert.equal( failed.delivered.length, 1, '15 seconds in all, however often it fails' );
+
+	failed.checks[ 'cf-1' ][ 'error-callback' ]( '300010' );
+	failed.send( failed.forms[ 1 ] );
+	failed.later( 15000 );
+	assert.equal( failed.delivered.length, 2, 'failed before the button was pressed' );
+} );
+
+test( 'the time to tick the box does not count, and the limit starts after it', () => {
+	const { forms, delivered, checks, send, later } = page( { slow: true } );
+	send( forms[ 0 ] );
+	later( 5000 );
+	checks[ 'cf-0' ][ 'before-interactive-callback' ]();
+	later( 60000 );
+	assert.equal( delivered.length, 0 );
+	checks[ 'cf-0' ][ 'after-interactive-callback' ]();
+	later( 29000 );
+	assert.equal( delivered.length, 0 );
+	later( 1000 );
+	assert.equal( delivered.length, 1, 'never held for good' );
 } );
 
 test( 'a box to tick waits for the visitor, and a second press lets the form go', () => {

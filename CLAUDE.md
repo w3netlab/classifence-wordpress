@@ -76,8 +76,8 @@ PHPCS's PHPCompatibilityWP checks this.
   Health, the checklist and the tab), lets visitors through; a token works once, so
   `assets/turnstile.js` fits the widget to its form (`fit()`: Cloudflare's is at least
   300 px, WordPress's login form has 270), holds a form sent before the check is done and
-  sends it with its own button once it is (`hold()`: 15 s at most, or until the visitor ticks
-  Cloudflare's box; never for good, as monitor mode needs no token) and renews it after each AJAX answer that carried its
+  sends it with its own button once it is (`hold()`: 30 s at most, 15 s once the check has failed, or until the visitor ticks
+  Cloudflare's box; never for good, as monitor mode needs no token) and renews it, never while it still runs, after each AJAX answer that carried its
   token: jQuery's `ajaxComplete`, CF7's `wpcf7submit`, `classifenceRenewTurnstile()`), `LoginLockout` (per address only, on `authenticate`).
 - `src/Country/` (W2, 0.13.0): IP2Location LITE DB1 (`IP2LOCATION-LITE-DB1.IPV6.BIN`,
   about 12 MB, with its CC BY-SA licence) in uploads/classifence. The plugin
