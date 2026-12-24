@@ -640,6 +640,7 @@ class ProtectionTabs {
 			)
 		);
 		echo '</p>';
+		$this->description( __( 'Where a form is too narrow for the size you choose, the compact widget is shown instead.', 'classifence' ) );
 		$this->row_end();
 		$this->form_end();
 

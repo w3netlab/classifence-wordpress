@@ -6,6 +6,9 @@
  * Cloudflare accepts each token once. A form that is sent without loading a
  * new page (AJAX) would send the used token again when the visitor corrects
  * something, so the widget is renewed after every answer that used its token.
+ *
+ * Cloudflare's normal and full-width widgets are never narrower than 300 px, so
+ * in a narrow form (WordPress's login form has 270) they would stick out of it.
  */
 ( function () {
 	'use strict';
@@ -13,6 +16,7 @@
 	var text = window.classifenceTurnstile || {};
 	var FIELD = 'cf-turnstile-response';
 	var watchingAjax = false;
+	var LEAST = 300;
 
 	function words( code ) {
 		var value = String( code || '' );
@@ -35,6 +39,26 @@
 		return fill( text.failed );
 	}
 
+	// The size that fits the form: the site's choice where there is room. A
+	// little too narrow, the widget is centred over its container's own side
+	// padding; narrower still, Cloudflare's compact widget (150 px) takes over.
+	function fit( box ) {
+		var wanted = box.getAttribute( 'data-size' ) || 'flexible';
+		var room = box.clientWidth;
+		if ( wanted === 'compact' || ! room || room >= LEAST ) {
+			return wanted;
+		}
+		var side = Math.ceil( ( LEAST - room ) / 2 );
+		var around = window.getComputedStyle( box.parentNode );
+		var free = Math.min( parseFloat( around.paddingLeft ) || 0, parseFloat( around.paddingRight ) || 0 );
+		if ( around.display === 'block' && free >= side + 4 ) {
+			box.style.marginLeft = box.style.marginRight = -side + 'px';
+			box.style.marginBottom = '12px';
+			return wanted;
+		}
+		return 'compact';
+	}
+
 	function render( box ) {
 		if ( box.getAttribute( 'data-rendered' ) || ! window.turnstile ) {
 			return;
@@ -51,10 +75,9 @@
 			note.textContent = message || '';
 			note.hidden = ! message;
 		};
-		var id = window.turnstile.render( box, {
+		var options = {
 			sitekey: box.getAttribute( 'data-sitekey' ),
 			theme: box.getAttribute( 'data-theme' ) || 'auto',
-			size: box.getAttribute( 'data-size' ) || 'flexible',
 			action: box.getAttribute( 'data-action' ) || undefined,
 			callback: function () {
 				say( '' );
@@ -65,10 +88,39 @@
 			'error-callback': function ( code ) {
 				say( words( code ) );
 			},
-		} );
-		if ( id ) {
-			box.setAttribute( 'data-widget', id );
+		};
+		var draw = function ( size ) {
+			options.size = size;
+			var id = window.turnstile.render( box, options );
+			if ( id ) {
+				box.setAttribute( 'data-widget', id );
+			}
+		};
+		var hidden = ! box.clientWidth;
+		var drawn = fit( box );
+		draw( drawn );
+		if ( ! hidden || ! window.ResizeObserver ) {
+			return;
 		}
+		// In a popup or a closed tab: its room is known once it has opened, and
+		// has kept its size for a moment (popups often grow into place).
+		var settled = null;
+		var opened = new window.ResizeObserver( function () {
+			window.clearTimeout( settled );
+			settled = window.setTimeout( refit, 250 );
+		} );
+		function refit() {
+			if ( ! box.clientWidth ) {
+				return;
+			}
+			opened.disconnect();
+			var size = fit( box );
+			if ( size !== drawn ) {
+				window.turnstile.remove( box.getAttribute( 'data-widget' ) );
+				draw( size );
+			}
+		}
+		opened.observe( box );
 	}
 
 	function boxes( root ) {

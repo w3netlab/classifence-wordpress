@@ -39,8 +39,8 @@ $stable = [regex]::Match($readme, '(?m)^Stable tag:\s*(\S+)').Groups[1].Value
 if (-not $header -or $header -ne $constant -or $header -ne $stable) {
     throw "Versions disagree: header '$header', CLASSIFENCE_VERSION '$constant', readme Stable tag '$stable'."
 }
-if ($readme -notmatch "(?m)^= $([regex]::Escape($header)) =") {
-    throw "readme.txt has no changelog entry '= $header ='."
+if ($readme -notmatch "(?m)^= $([regex]::Escape($header)) \(\d{4}-\d{2}-\d{2}\) =") {
+    throw "readme.txt has no changelog entry with its release date, '= $header (YYYY-MM-DD) ='."
 }
 
 # .distignore: '/x' is a path from the root (a file or a folder); 'x' is a file

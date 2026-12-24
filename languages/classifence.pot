@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T06:59:42+00:00\n"
+"POT-Creation-Date: 2026-12-24T07:43:42+00:00\n"
 "Project-Id-Version: Classifence – Anti-Spam & Disposable Email Protection 1.0.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
@@ -317,7 +317,7 @@ msgstr[1] ""
 #: src/Admin/DashboardPage.php:1027
 #: src/Admin/LogPage.php:93
 #: src/Admin/LogPage.php:587
-#: src/Admin/ProtectionTabs.php:795
+#: src/Admin/ProtectionTabs.php:796
 #: src/Admin/ReviewNotice.php:269
 #: src/Admin/RoutingSettings.php:74
 #: src/Admin/SettingsPage.php:143
@@ -1606,19 +1606,23 @@ msgstr ""
 msgid "Compact (150 px)"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:646
+#: src/Admin/ProtectionTabs.php:643
+msgid "Where a form is too narrow for the size you choose, the compact widget is shown instead."
+msgstr ""
+
+#: src/Admin/ProtectionTabs.php:647
 msgid "Test the keys"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:648
+#: src/Admin/ProtectionTabs.php:649
 msgid "Save both keys first."
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:660
+#: src/Admin/ProtectionTabs.php:661
 msgid "Test"
 msgstr ""
 
-#: src/Admin/ProtectionTabs.php:749
+#: src/Admin/ProtectionTabs.php:750
 msgid "Cloudflare no longer accepts the saved Turnstile secret key, so visitors are let through without its check. It was probably replaced in Cloudflare, or the widget was deleted. Copy the secret key from the widget again and save it."
 msgstr ""
 
