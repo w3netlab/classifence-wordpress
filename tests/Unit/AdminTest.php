@@ -42,6 +42,13 @@ class AdminTest extends TestCase {
 		$this->assertSame( array(), Reasons::in_group( 'nonsense' ) );
 	}
 
+	public function test_only_a_comment_is_marked_as_spam() {
+		$this->assertSame( 'Marked as spam', Reasons::decision( 'spam', 'comment' ) );
+		$this->assertSame( 'Refused', Reasons::decision( 'spam', 'form' ), 'a form has no Spam folder' );
+		$this->assertSame( 'Refused', Reasons::decision( 'block', 'comment' ) );
+		$this->assertSame( 'Held for review', Reasons::decision( 'hold', 'comment' ) );
+	}
+
 	public function test_bars() {
 		$this->assertSame( 0, Summary::percent( 0, 0 ) );
 		$this->assertSame( 100, Summary::percent( 10, 10 ) );

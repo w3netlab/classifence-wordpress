@@ -199,11 +199,6 @@ class LogPage {
 		$details = is_array( $details ) ? $details : array();
 		$reason  = (string) $row['reason'];
 		$explain = Reasons::explain( $reason );
-		$actions = array(
-			'block' => __( 'Refused', 'classifence' ),
-			'spam'  => __( 'Marked as spam', 'classifence' ),
-			'hold'  => __( 'Held for review', 'classifence' ),
-		);
 		$when    = (int) strtotime( (string) $row['created_at'] . ' UTC' );
 
 		printf( '<a class="cf-drawer-backdrop" href="%1$s" aria-label="%2$s"></a>', esc_url( $back ), esc_attr__( 'Close the details', 'classifence' ) );
@@ -212,7 +207,7 @@ class LogPage {
 		printf( '<span class="cf-chip cf-chip-%1$s">%2$s</span>', esc_attr( Reasons::group( $reason ) ), esc_html( Reasons::label( $reason ) ) );
 		printf( '<a class="cf-drawer-close" href="%1$s" aria-label="%2$s">&times;</a>', esc_url( $back ), esc_attr__( 'Close the details', 'classifence' ) );
 		echo '</div>';
-		$decision = isset( $actions[ (string) $row['action'] ] ) ? $actions[ (string) $row['action'] ] : (string) $row['action'];
+		$decision = Reasons::decision( (string) $row['action'], (string) $row['area'] );
 		if ( ! empty( $row['monitored'] ) ) {
 			/* translators: %s: what would have happened, such as Refused. */
 			$decision = sprintf( __( 'Monitor mode: let through (would have been: %s)', 'classifence' ), $decision );
@@ -548,7 +543,7 @@ class LogPage {
 			static function ( $row ) use ( $out ) {
 				$cells = array(
 					$row['created_at'],
-					$row['action'],
+					Reasons::decision( (string) $row['action'], (string) $row['area'] ),
 					Reasons::label( (string) $row['reason'] ),
 					$row['monitored'] ? 'yes' : 'no',
 					$row['area'],

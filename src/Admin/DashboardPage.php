@@ -808,7 +808,8 @@ class DashboardPage {
 	}
 
 	/**
-	 * Where stopped visitors came from, and refused temporary domains.
+	 * Where stopped visitors came from, and the email domains refused: temporary
+	 * ones, and those without a mail server.
 	 *
 	 * @param array<string, string> $span The span.
 	 * @return void
@@ -827,7 +828,7 @@ class DashboardPage {
 			echo wp_kses( Charts::bar_list( $countries, 'mid' ), Html::allowed() );
 		}
 		if ( array() !== $domains ) {
-			echo '<h3 class="cf-subhead">' . esc_html__( 'Temporary email domains refused', 'classifence' ) . '</h3>';
+			echo '<h3 class="cf-subhead">' . esc_html__( 'Email domains refused', 'classifence' ) . '</h3>';
 			echo wp_kses( Charts::bar_list( $domains, 'warn' ), Html::allowed() );
 		}
 		echo '</section>';

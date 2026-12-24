@@ -178,6 +178,7 @@ Visitors are let through when Cloudflare cannot be reached or stops accepting yo
 * New: the weekly report shows which kinds of spam were stopped.
 * New: the Classifence box on the WordPress Dashboard shows your setup progress.
 * Improved: Fluent Forms and Forminator fields are recognised by their labels.
+* New: a form sent before Turnstile has finished waits a moment and then sends by itself, so quick logins and saved passwords just work.
 * Improved: Turnstile fits narrow forms and phones, and works better alongside the CAPTCHA settings of WPForms and Elementor Pro. If you use a page cache, clear it after updating.
 * Improved: stronger rate limits and login protection, plus other security and reliability improvements.
 * The plugin is now called Classifence – Anti-Spam & Disposable Email Protection.

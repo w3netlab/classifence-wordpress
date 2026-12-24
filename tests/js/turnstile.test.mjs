@@ -23,11 +23,26 @@ function box( { width = 640, padding = 0, display = 'block', size = null } = {} 
 }
 
 // A page with two forms, each with its own widget.
-function page( { jQueryLate = false, widgets = [ box(), box() ] } = {} ) {
-	const forms = widgets.map( ( widget ) => ( { widget, querySelectorAll: ( selector ) => ( selector.includes( '[data-widget]' ) && ! widget.attributes[ 'data-widget' ] ? [] : [ widget ] ) } ) );
+// slow: Cloudflare's check is not done until solve() is called.
+function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } = {} ) {
+	const forms = widgets.map( ( widget ) => ( { widget, querySelectorAll: ( selector ) => ( selector.includes( '[data-widget]' ) && ! widget.attributes[ 'data-widget' ] ? [] : [ widget ] ), querySelector: () => widget } ) );
 	const listeners = {};
+	const checks = {};
+	const delivered = [];
+	const send = ( form, submitter ) => {
+		let stopped = false;
+		listeners[ 'window:submit' ]( { target: form, submitter, preventDefault() { stopped = true; }, stopImmediatePropagation() {} } );
+		if ( ! stopped ) {
+			delivered.push( { form, submitter, token: tokens[ 'cf-' + forms.indexOf( form ) ] || '' } );
+		}
+	};
+	class HTMLFormElement {
+		requestSubmit( submitter ) { send( this, submitter ); }
+	}
+	let now = 1000;
 	const tokens = {};
 	const sizes = {};
+	const notes = [];
 	const observers = [];
 	const timers = [];
 	const wait = () => timers.splice( 0 ).forEach( ( run ) => run() );
@@ -36,12 +51,14 @@ function page( { jQueryLate = false, widgets = [ box(), box() ] } = {} ) {
 	const document = {
 		readyState: 'complete',
 		querySelectorAll: ( selector ) => forms.flatMap( ( form ) => form.querySelectorAll( selector ) ),
-		createElement: () => ( { style: {}, setAttribute() {} } ),
+		createElement: () => { const note = { style: {}, setAttribute() {} }; notes.push( note ); return note; },
 		addEventListener: ( name, listener ) => { listeners[ name ] = listener; },
 	};
 	const window = {
 		document,
 		FormData,
+		HTMLFormElement,
+		classifenceTurnstile: { waiting: 'waiting', tick: 'tick', failed: 'failed %s', browser: 'browser %s' },
 		setInterval,
 		clearInterval,
 		setTimeout: ( run ) => { timers.push( run ); return timers.length; },
@@ -54,10 +71,14 @@ function page( { jQueryLate = false, widgets = [ box(), box() ] } = {} ) {
 		},
 		addEventListener: ( name, listener ) => { listeners[ 'window:' + name ] = listener; },
 		turnstile: {
-			render: ( element, { size } ) => {
+			render: ( element, options ) => {
+				const { size } = options;
 				const id = 'cf-' + forms.findIndex( ( form ) => form.widget === element );
 				sizes[ id ] = size;
-				tokens[ id ] = 'token.' + ( ++issued );
+				checks[ id ] = options;
+				if ( ! slow ) {
+					tokens[ id ] = 'token.' + ( ++issued );
+				}
 				return id;
 			},
 			remove: ( id ) => { delete tokens[ id ]; },
@@ -69,12 +90,14 @@ function page( { jQueryLate = false, widgets = [ box(), box() ] } = {} ) {
 	if ( ! jQueryLate ) {
 		window.jQuery = jQuery;
 	}
-	vm.runInNewContext( source, { window, document, FormData, encodeURIComponent } );
+	vm.runInNewContext( source, { window, document, FormData, encodeURIComponent, Date: { now: () => now } } );
 	if ( jQueryLate ) {
 		window.jQuery = jQuery;
 	}
 	listeners[ 'window:load' ]();
-	return { forms, tokens, sizes, observers, wait, listeners, window, ajax: ( data ) => ajaxComplete( {}, {}, { data } ) };
+	const solve = ( index ) => { tokens[ 'cf-' + index ] = 'token.' + ( ++issued ); checks[ 'cf-' + index ].callback(); };
+	const later = ( ms ) => { now += ms; };
+	return { forms, checks, delivered, notes, send, solve, later, tokens, sizes, observers, wait, listeners, window, ajax: ( data ) => ajaxComplete( {}, {}, { data } ) };
 }
 
 test( 'a widget is renewed when the request that carried its token is answered', () => {
@@ -152,4 +175,70 @@ test( 'a popup that grows into place keeps the full widget', () => {
 	assert.equal( sizes[ 'cf-0' ], 'flexible' );
 	assert.equal( tokens[ 'cf-0' ], 'token.1', 'not drawn again' );
 	assert.equal( observers[ 0 ].watching, false );
+} );
+
+const button = ( form ) => ( { name: 'login', form } );
+
+test( 'a form sent before the check is done waits, then sends itself once', () => {
+	const { forms, delivered, notes, send, solve, wait } = page( { slow: true } );
+	const login = button( forms[ 0 ] );
+	send( forms[ 0 ], login );
+	send( forms[ 0 ], login );
+	assert.equal( delivered.length, 0, 'held, however often the button is pressed' );
+	assert.equal( notes.length, 1, 'one line says why' );
+	assert.deepEqual( [ notes[ 0 ].textContent, notes[ 0 ].hidden ], [ 'waiting', false ] );
+	solve( 1 );
+	assert.equal( delivered.length, 0, 'the other form\'s check changes nothing' );
+	solve( 0 );
+	assert.deepEqual( delivered.map( ( d ) => [ d.submitter, d.token ] ), [ [ login, 'token.2' ] ], 'as its own button would, with the token' );
+	assert.equal( notes[ 0 ].hidden, true );
+	wait();
+	assert.equal( delivered.length, 1, 'the time limit does not send it again' );
+} );
+
+test( 'a form whose check is done is sent at once', () => {
+	const { forms, delivered, send } = page();
+	send( forms[ 0 ], button( forms[ 0 ] ) );
+	assert.equal( delivered.length, 1 );
+} );
+
+test( 'a form is never held for good', () => {
+	const { forms, delivered, checks, send, wait } = page( { slow: true } );
+	send( forms[ 0 ] );
+	checks[ 'cf-0' ][ 'error-callback' ]( '300010' );
+	assert.equal( delivered.length, 0, 'the widget tries again by itself' );
+	wait();
+	assert.deepEqual( delivered.map( ( d ) => d.token ), [ '' ], 'the site decides' );
+} );
+
+test( 'a box to tick waits for the visitor, and a second press lets the form go', () => {
+	const { forms, delivered, checks, send, solve, wait, later } = page( { slow: true } );
+	send( forms[ 0 ] );
+	checks[ 'cf-0' ][ 'before-interactive-callback' ]();
+	wait();
+	assert.equal( delivered.length, 0, 'no time limit while Cloudflare asks' );
+	later( 300 );
+	send( forms[ 0 ] );
+	assert.equal( delivered.length, 0, 'a double click is one press' );
+	later( 5000 );
+	send( forms[ 0 ] );
+	assert.equal( delivered.length, 1 );
+
+	checks[ 'cf-1' ][ 'before-interactive-callback' ]();
+	send( forms[ 1 ] );
+	wait();
+	assert.equal( delivered.length, 1 );
+	checks[ 'cf-1' ][ 'after-interactive-callback' ]();
+	solve( 1 );
+	assert.equal( delivered[ 1 ].form, forms[ 1 ], 'ticked: sent' );
+} );
+
+test( 'nothing is held when Cloudflare\'s script is blocked, or in a form without the widget', () => {
+	const { forms, delivered, send, window } = page( { slow: true } );
+	forms[ 1 ].querySelector = () => null;
+	send( forms[ 1 ] );
+	assert.equal( delivered.length, 1 );
+	delete window.turnstile;
+	send( forms[ 0 ] );
+	assert.equal( delivered.length, 2 );
 } );
