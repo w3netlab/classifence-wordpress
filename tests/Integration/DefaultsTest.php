@@ -129,15 +129,13 @@ class DefaultsTest extends TestCase {
 	}
 
 	public function test_ai_spam_detection_always_covers_comments_and_contact_forms() {
-		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'cloud_spam_areas' => array( 'register' ) ) ) );
+		update_option( Options::OPTION, Options::defaults() );
 		Plugin::instance()->options()->flush();
-		$this->assertSame( array( 'register', 'comment', 'form' ), Plugin::instance()->options()->strings( 'cloud_spam_areas' ), 'Even a setting saved before 0.16.0 includes them.' );
-
 		$this->as_admin();
 		$html = $this->settings_tab( 'cloud' );
-		$this->assertSame( 2, substr_count( $html, 'classifence-area is-locked' ), 'Comments and contact forms are shown fixed.' );
-		$this->assertStringContainsString( 'name="classifence_settings[cloud_spam_areas][]" value="register"', $html, 'Registration stays a choice.' );
-		$this->assertStringNotContainsString( 'name="classifence_settings[cloud_spam_areas][]" value="comment"', $html );
+		$this->assertStringContainsString( 'name="classifence_settings[cloud_spam]"', $html );
+		$this->assertStringNotContainsString( 'cloud_spam_areas', $html, 'No box for registration: a sign-up has no message to read.' );
+		$this->assertStringContainsString( 'Reads the message in comments and contact forms.', $html );
 	}
 
 	public function test_the_turnstile_keys_are_one_form_and_the_secret_is_checked_with_cloudflare() {

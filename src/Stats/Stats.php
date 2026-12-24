@@ -104,7 +104,6 @@ class Stats {
 		$charset = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		$suppress = $wpdb->suppress_errors( true );
-		self::migrate();
 		dbDelta(
 			"CREATE TABLE {$table} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -148,36 +147,6 @@ class Stats {
 	}
 
 	/**
-	 * Bring tables made before version 3 to the `entry_key` layout: add the
-	 * column, fill it for the rows already there (the same MD5 `key()` makes),
-	 * and swap the old wide index for the new one. Rows stay as they are.
-	 *
-	 * @return void
-	 */
-	private static function migrate() {
-		global $wpdb;
-		$table = self::table();
-		$dims  = self::dims_table();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables, once, on upgrade.
-		if ( self::has_index( $table, 'entry' ) ) {
-			if ( ! self::has_column( $table, 'entry_key' ) ) {
-				$wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD COLUMN entry_key char(32) NOT NULL DEFAULT '' AFTER id", $table ) );
-			}
-			$wpdb->query( $wpdb->prepare( 'UPDATE %i SET entry_key = MD5(CONCAT_WS(CHAR(31), day, area, integration, form_id, outcome, reason))', $table ) );
-			// One statement: if it fails, the old index still keeps rows unique.
-			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX entry, ADD UNIQUE KEY entry_key (entry_key)', $table ) );
-		}
-		if ( self::has_index( $dims, 'entry' ) ) {
-			if ( ! self::has_column( $dims, 'entry_key' ) ) {
-				$wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD COLUMN entry_key char(32) NOT NULL DEFAULT '' AFTER id", $dims ) );
-			}
-			$wpdb->query( $wpdb->prepare( 'UPDATE %i SET entry_key = MD5(CONCAT_WS(CHAR(31), day, dimension, value))', $dims ) );
-			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX entry, ADD UNIQUE KEY entry_key (entry_key)', $dims ) );
-		}
-		// phpcs:enable
-	}
-
-	/**
 	 * Whether a table has an index (false when the table is missing).
 	 *
 	 * @param string $table The table.
@@ -192,22 +161,8 @@ class Stats {
 	}
 
 	/**
-	 * Whether a table has a column (false when the table is missing).
-	 *
-	 * @param string $table  The table.
-	 * @param string $column The column.
-	 * @return bool
-	 */
-	private static function has_column( $table, $column ) {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, read on install.
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table, $column ) );
-		return is_array( $rows ) && array() !== $rows;
-	}
-
-	/**
 	 * The `entry_key` of a row: the MD5 of the columns that make it, joined by
-	 * the unit separator (the same as MD5(CONCAT_WS(CHAR(31), ...)) in SQL).
+	 * the unit separator.
 	 *
 	 * @param array<int, string> $parts The columns, in table order.
 	 * @return string

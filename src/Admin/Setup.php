@@ -161,7 +161,6 @@ class Setup {
 
 	/**
 	 * Each step reached so far, in the steps' order: step => done or skipped.
-	 * Before 1.0.3 the option was a list of steps, read here as done.
 	 *
 	 * @return array<string, string>
 	 */
@@ -174,8 +173,6 @@ class Setup {
 		foreach ( array_keys( self::steps() ) as $step ) {
 			if ( isset( $stored[ $step ] ) && in_array( $stored[ $step ], array( self::DONE, self::SKIPPED ), true ) ) {
 				$out[ $step ] = (string) $stored[ $step ];
-			} elseif ( in_array( $step, $stored, true ) ) {
-				$out[ $step ] = self::DONE;
 			}
 		}
 		return $out;

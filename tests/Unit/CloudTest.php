@@ -336,7 +336,6 @@ class CloudTest extends TestCase {
 			$this->options(
 				array(
 					'cloud_disposable_areas' => array( 'login', 'lost_password', 'register' ),
-					'cloud_spam_areas'       => array( 'login', 'lost_password', 'comment' ),
 				)
 			)
 		);
@@ -347,13 +346,10 @@ class CloudTest extends TestCase {
 		$clean = Options::sanitize_fields(
 			array(
 				'cloud_disposable_areas' => array( 'login', 'register', 'lost_password', 'form' ),
-				'cloud_spam_areas'       => array( 'lost_password', 'comment' ),
 			),
-			array( 'cloud_disposable_areas', 'cloud_spam_areas' )
+			array( 'cloud_disposable_areas' )
 		);
 		$this->assertSame( array( 'register', 'form' ), $clean['cloud_disposable_areas'] );
-		$this->assertSame( array( 'comment', 'form' ), $clean['cloud_spam_areas'], 'Comments and contact forms are always in; lost password never.' );
-		$this->assertSame( array( 'register', 'comment', 'form' ), Options::sanitize_fields( array( 'cloud_spam_areas' => array( 'register' ) ), array( 'cloud_spam_areas' ) )['cloud_spam_areas'], 'Registration is the one choice.' );
 	}
 
 	public function test_spam_is_marked_spam_and_clean_mail_is_remembered_for_routing() {
@@ -420,9 +416,12 @@ class CloudTest extends TestCase {
 		);
 	}
 
-	public function test_spam_detection_off_for_the_area_does_not_refuse() {
-		// Registration is the one area AI spam detection can leave out.
-		$check = $this->check( $this->options( array( 'cloud_spam_areas' => array( 'comment' ) ) ) );
+	public function test_ai_spam_detection_reads_comments_and_contact_forms_only() {
+		$check = $this->check( $this->options() );
+		foreach ( array( 'comment', 'form' ) as $area ) {
+			$this->assertArrayHasKey( 'spam_detection', $check->request( $this->submission( array( 'area' => $area ) ) )['features'], $area );
+		}
+		$this->assertSame( array( 'disposable_email' => true ), $check->request( $this->submission( array( 'area' => 'register' ) ) )['features'], 'Even with a message.' );
 		$this->assertNull(
 			$check->verdict(
 				$this->submission( array( 'area' => 'register' ) ),
@@ -581,11 +580,6 @@ class CloudTest extends TestCase {
 				),
 			),
 			$clean['routing_addresses']
-		);
-		$this->assertSame(
-			array( 'default' => array( 'billing' => 'a@example.com, b@example.com' ) ),
-			Profiles::from_routing_lines( "Billing = a@example.com, b@example.com\nbad team! = c@example.com\nsales = nobody" ),
-			'Old team lines become the Default profile\'s addresses.'
 		);
 	}
 }

@@ -161,7 +161,7 @@ class ClassifenceCheck implements Check {
 		$email      = is_email( $submission->email ) ? $submission->email : '';
 		$text       = trim( $submission->message );
 		$disposable = '' !== $email && $this->options->get( 'cloud_disposable' ) && in_array( $area, $this->options->strings( 'cloud_disposable_areas' ), true );
-		$spam       = '' !== $text && $this->options->get( 'cloud_spam' ) && in_array( $area, $this->options->strings( 'cloud_spam_areas' ), true );
+		$spam       = '' !== $text && $this->options->get( 'cloud_spam' ) && in_array( $area, Areas::message_slugs(), true );
 		$routing    = '' !== $text && Areas::FORM === $area && ( $this->options->get( 'routing_enabled' ) || $this->options->get( 'subject_tags' ) );
 		if ( ! $disposable && ! $spam && ! $routing ) {
 			return null;
@@ -230,7 +230,7 @@ class ClassifenceCheck implements Check {
 
 	/**
 	 * A submission's form, as the AI and email tab names it: integration:form
-	 * for form plugins, area:comment or area:register for WordPress's own.
+	 * for form plugins, area:comment for comments.
 	 *
 	 * @param Submission $submission What the visitor sent.
 	 * @return string
@@ -268,7 +268,7 @@ class ClassifenceCheck implements Check {
 		}
 
 		$spam     = self::component( $data, 'spam' );
-		$spam_on  = $this->options->get( 'cloud_spam' ) && in_array( $submission->area, $this->options->strings( 'cloud_spam_areas' ), true );
+		$spam_on  = $this->options->get( 'cloud_spam' ) && in_array( $submission->area, Areas::message_slugs(), true );
 		$is_spam  = null !== $spam && isset( $spam['is_spam'] ) && 1 === (int) $spam['is_spam'];
 		$ticket   = self::component( $data, 'ticket' );
 		$language = self::component( $data, 'language' );

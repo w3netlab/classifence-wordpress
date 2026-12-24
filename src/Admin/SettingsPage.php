@@ -680,8 +680,8 @@ class SettingsPage {
 	}
 
 	/**
-	 * Agree to use the key already set (wp-config.php's, or one saved before
-	 * consent was asked), then test it.
+	 * Agree to use the key already set (wp-config.php's, or a saved one after
+	 * consent was withdrawn), then test it.
 	 *
 	 * @param bool $agreed Whether the consent box was ticked.
 	 * @return string The notice code to show.

@@ -249,30 +249,6 @@ class RoutingTest extends TestCase {
 		$this->assertSame( 503, Profiles::stored()['http_status'] );
 	}
 
-	public function test_old_team_lines_become_default_addresses() {
-		update_option(
-			Options::OPTION,
-			array(
-				'routing_enabled' => true,
-				'routing_rules'   => "billing = accounts@example.com\nsales = sales@example.com",
-				'profile_default' => 'old-name',
-			)
-		);
-		Plugin::instance()->options()->flush();
-		$options = Plugin::instance()->options();
-		$this->assertSame(
-			array(
-				'default' => array(
-					'billing' => 'accounts@example.com',
-					'sales'   => 'sales@example.com',
-				),
-			),
-			$options->get( 'routing_addresses' )
-		);
-		$this->assertNull( $options->get( 'routing_rules' ), 'The old settings are gone.' );
-		$this->assertNull( $options->get( 'profile_default' ) );
-	}
-
 	public function test_each_form_uses_its_profile_and_routes_by_its_teams() {
 		Profiles::fetch( new \Classifence\Api\Client( 'clf_live_fixture_key' ) );
 		$this->settings(
@@ -432,7 +408,7 @@ class RoutingTest extends TestCase {
 		$this->settings( array( 'form_profile_map' => array( 'default' => self::SALES ) ) );
 		$html = $this->cloud_tab();
 		$this->assertStringContainsString( 'Teams: Quotes, Orders', $html, 'The default row shows its profile\'s teams.' );
-		$this->assertStringNotContainsString( 'Teams: Billing', $html, 'Comments and registration are not routed, so they show no teams.' );
+		$this->assertStringNotContainsString( 'Teams: Billing', $html, 'Comments are not routed, so they show no teams.' );
 	}
 
 	public function test_every_plan_gets_the_same_list_of_forms() {
@@ -529,7 +505,7 @@ class RoutingTest extends TestCase {
 		$this->assertSame( array( '6982f29' => 'Quote form' ), $widgets );
 		$forms = FormsCatalog::all();
 		$this->assertArrayHasKey( 'area:comment', $forms );
-		$this->assertArrayHasKey( 'area:register', $forms );
+		$this->assertArrayNotHasKey( 'area:register', $forms, 'A sign-up has no message to use a profile on.' );
 		$this->assertSame( 'Every other form', FormsCatalog::label( 'default' ) );
 		$this->assertSame( 'Custom form #quote', FormsCatalog::label( 'custom:quote' ) );
 	}

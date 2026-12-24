@@ -269,8 +269,7 @@ class DashboardPage {
 			$items[] = array( 'warn', __( 'Your Classifence key is not working', 'classifence' ), SettingsPage::url( 'connection' ) );
 		} else {
 			$items[] = array( 'ok', __( 'Classifence key connected', 'classifence' ), SettingsPage::url( 'connection' ) );
-			$ai      = $this->options->get( 'cloud_spam' ) && array() !== $this->options->strings( 'cloud_spam_areas' );
-			$items[] = $ai
+			$items[] = $this->options->get( 'cloud_spam' )
 				? array( 'ok', __( 'AI spam detection is on', 'classifence' ), SettingsPage::url( 'cloud' ) )
 				: array( 'off', __( 'AI spam detection is off', 'classifence' ), SettingsPage::url( 'cloud' ) );
 		}

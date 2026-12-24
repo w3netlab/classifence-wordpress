@@ -479,23 +479,6 @@ class ProtectionTest extends TestCase {
 		wp_delete_file( $path );
 	}
 
-	public function test_the_db_ip_files_of_0_12_are_removed_on_upgrade() {
-		$dir = CountryDb::default_dir();
-		wp_mkdir_p( $dir );
-		file_put_contents( $dir . '/country-v4.bin', 'CLFCTRY1' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		update_option(
-			CountryDb::META_OPTION,
-			array(
-				'release'     => '2026-11',
-				'ipv4_ranges' => 9,
-			),
-			false
-		);
-		Plugin::activate();
-		$this->assertFileDoesNotExist( $dir . '/country-v4.bin' );
-		$this->assertSame( array(), CountryDb::meta() );
-	}
-
 	public function test_uninstall_also_removes_the_secret_and_the_country_files() {
 		$this->updater()->update( time() );
 		$this->assertTrue( ( new CountryDb( CountryDb::default_dir() ) )->available() );

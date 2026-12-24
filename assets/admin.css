@@ -705,16 +705,6 @@ body.classifence-screen #wpbody-content {
 	margin: 0;
 }
 
-/* An area that is always on while its check is: checked, not changeable. */
-.cf-app .classifence-area.is-locked {
-	cursor: default;
-	opacity: .85;
-}
-
-.cf-app .classifence-area.is-locked input[type="checkbox"] {
-	opacity: .7;
-}
-
 /* Why a setting matters, above its choices. */
 .cf-app .cf-setting-why {
 	max-width: 720px;
