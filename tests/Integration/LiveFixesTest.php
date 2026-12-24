@@ -119,7 +119,6 @@ class LiveFixesTest extends TestCase {
 		unset( $_GET['tab'] );
 		remove_all_filters( 'classifence_settings_tabs' );
 		$this->assertStringNotContainsString( 'cloud_disposable_areas][]" value="login"', $html );
-		$this->assertStringNotContainsString( 'cloud_spam_areas][]" value="lost_password"', $html );
 		$this->assertStringContainsString( 'cloud_disposable_areas][]" value="register"', $html );
 	}
 }

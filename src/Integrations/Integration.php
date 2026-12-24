@@ -96,18 +96,27 @@ abstract class Integration {
 
 	/**
 	 * The email, name, subject and message among a form's fields, found by
-	 * field type first, then by the field's name or label.
+	 * field type first, then by the field's name or label. The message is the
+	 * first multi-line box filled in; in a form without one, the first one-line
+	 * field called a message, comment, question or enquiry.
 	 *
 	 * @param array<int, array{key: string, type: string, label: string, value: mixed}> $items The fields.
 	 * @return array{email: string, name: string, subject: string, message: string}
 	 */
 	public static function guess( array $items ) {
-		$out = array(
+		$out   = array(
 			'email'   => '',
 			'name'    => '',
 			'subject' => '',
 			'message' => '',
 		);
+		$boxed = false;
+		foreach ( $items as $item ) {
+			if ( 'textarea' === strtolower( (string) $item['type'] ) && '' !== self::flat( isset( $item['value'] ) ? $item['value'] : '' ) ) {
+				$boxed = true;
+				break;
+			}
+		}
 		foreach ( $items as $item ) {
 			$value = self::flat( isset( $item['value'] ) ? $item['value'] : '' );
 			if ( '' === $value ) {
@@ -121,11 +130,27 @@ abstract class Integration {
 				$out['message'] = $value;
 			} elseif ( '' === $out['subject'] && false !== strpos( $hint, 'subject' ) ) {
 				$out['subject'] = $value;
+			} elseif ( ! $boxed && '' === $out['message'] && self::is_one_line_message( $type, $hint ) ) {
+				$out['message'] = $value;
 			} elseif ( '' === $out['name'] && ( 'name' === $type || preg_match( '/name|first|last/', $hint ) ) ) {
 				$out['name'] = $value;
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Whether a field is a one-line text field called a message. A field that
+	 * also says "name" is a name ("Name shown with your comment").
+	 *
+	 * @param string $type The field's type, lower case ("input_text" is Fluent Forms').
+	 * @param string $hint Its name and label, lower case.
+	 * @return bool
+	 */
+	private static function is_one_line_message( $type, $hint ) {
+		return in_array( $type, array( 'text', 'input_text' ), true )
+			&& false === strpos( $hint, 'name' )
+			&& 1 === preg_match( '/message|comment|question(?!n)|enquir|inquir/', $hint );
 	}
 
 	/**

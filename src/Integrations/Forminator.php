@@ -53,6 +53,29 @@ class Forminator extends Integration {
 	}
 
 	/**
+	 * The labels of a form's fields. Forminator names a field by its kind
+	 * ("text-1"): only the label says what it is for.
+	 *
+	 * @param int $form_id The form's ID.
+	 * @return array<string, string> Field ID => label.
+	 */
+	private static function labels( $form_id ) {
+		$api = array( 'Forminator_API', 'get_form_fields' );
+		if ( ! is_callable( $api ) ) {
+			return array();
+		}
+		$fields = call_user_func( $api, $form_id );
+		$out    = array();
+		foreach ( is_array( $fields ) ? $fields : array() as $field ) {
+			$field = is_object( $field ) && method_exists( $field, 'to_array' ) ? $field->to_array() : $field;
+			if ( is_array( $field ) && isset( $field['element_id'], $field['field_label'] ) && is_scalar( $field['field_label'] ) ) {
+				$out[ (string) $field['element_id'] ] = (string) $field['field_label'];
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Add the protection fields to the form's hidden fields.
 	 *
 	 * @param string $html    The markup.
@@ -75,8 +98,9 @@ class Forminator extends Integration {
 		if ( ! empty( $errors ) || ! is_array( $data ) ) {
 			return $errors;
 		}
-		$items = array();
-		$first = '';
+		$items  = array();
+		$first  = '';
+		$labels = self::labels( (int) $form_id );
 		foreach ( $data as $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['name'] ) ) {
 				continue;
@@ -86,7 +110,7 @@ class Forminator extends Integration {
 			$items[] = array(
 				'key'   => $name,
 				'type'  => (string) preg_replace( '/-\d+$/', '', $name ),
-				'label' => '',
+				'label' => isset( $labels[ $name ] ) ? $labels[ $name ] : '',
 				'value' => isset( $field['value'] ) ? $field['value'] : '',
 			);
 		}

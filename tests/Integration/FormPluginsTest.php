@@ -127,6 +127,116 @@ class FormPluginsTest extends TestCase {
 		$this->assertSame( 'Asha Rao', $parts['name'] );
 	}
 
+	/**
+	 * What is found when a form has these fields.
+	 *
+	 * @param array<int, array{0: string, 1: string, 2: string, 3: string}> $fields Each field's name, type, label and value.
+	 * @return array<string, string>
+	 */
+	private function found( array $fields ) {
+		return Integration::guess(
+			array_map(
+				static function ( $field ) {
+					return array_combine( array( 'key', 'type', 'label', 'value' ), $field );
+				},
+				$fields
+			)
+		);
+	}
+
+	public function test_a_one_line_message_is_read_when_the_form_has_no_box() {
+		foreach ( array( array( 'your-message', '' ), array( '3', 'Comments' ), array( '3', 'Your question about a first order' ), array( 'field_1', 'Enquiry' ), array( 'inquiry', '' ) ) as $field ) {
+			$found = $this->found(
+				array(
+					array( 'your-name', 'text', '', 'Asha Rao' ),
+					array( $field[0], 'text', $field[1], 'Cheap pills' ),
+				)
+			);
+			$this->assertSame( 'Cheap pills', $found['message'], implode( ' ', $field ) );
+			$this->assertSame( 'Asha Rao', $found['name'] );
+		}
+
+		$box = $this->found(
+			array(
+				array( 'question', 'text', '', 'Blue' ),
+				array( 'body', 'textarea', '', 'Where is it?' ),
+			)
+		);
+		$this->assertSame( 'Where is it?', $box['message'], 'A box always wins, also after the one-line field.' );
+		$empty = $this->found(
+			array(
+				array( 'body', 'textarea', '', '' ),
+				array( 'message', 'text', '', 'Where is it?' ),
+			)
+		);
+		$this->assertSame( 'Where is it?', $empty['message'], 'A box left empty does not hide it.' );
+
+		$other = $this->found(
+			array(
+				array( 'subject', 'text', 'Message subject', 'Order' ),
+				array( 'nick', 'text', 'Name shown with your comment', 'Asha' ),
+				array( 'message', 'hidden', '', 'from-the-footer' ),
+				array( 'question', 'select', '', 'Sales' ),
+				array( 'questionnaire', 'text', '', 'Q-12' ),
+				array( 'city', 'text', 'City', 'Pune' ),
+			)
+		);
+		$this->assertSame(
+			array(
+				'email'   => '',
+				'name'    => 'Asha',
+				'subject' => 'Order',
+				'message' => '',
+			),
+			$other
+		);
+	}
+
+	public function test_a_one_line_message_is_found_by_its_label() {
+		require_once __DIR__ . '/stubs/forminator-api.php';
+		update_option( Options::OPTION, array_merge( Options::defaults(), array( 'blocked_keywords' => 'cheap pills' ) ) );
+		Plugin::instance()->options()->flush();
+
+		// Both plugins name the field by its kind: only the label says "Message".
+		$data   = array(
+			'input_text'     => 'Cheap pills here',
+			Traps::HONEYPOT  => '',
+			Traps::TIMESTAMP => Traps::stamp( time() - 30 ),
+		);
+		$fields = array(
+			'input_text' => array(
+				'element' => 'input_text',
+				'raw'     => array( 'settings' => array( 'label' => 'Your Message' ) ),
+			),
+		);
+		$errors = ( new FluentForms( Plugin::instance() ) )->validate( array(), $data, (object) array( 'id' => 1 ), $fields );
+		$this->assertArrayHasKey( 'classifence', $errors );
+		$this->assertSame( array( 'fluentforms', 'blocked_keyword', 'Cheap pills here' ), $this->logged_message() );
+
+		$errors = ( new Forminator( Plugin::instance() ) )->validate(
+			array(),
+			18,
+			array(
+				array(
+					'name'  => 'text-1',
+					'value' => 'Cheap pills again',
+				),
+			)
+		);
+		$this->assertSame( array( 'text-1' ), array_keys( $errors[0] ) );
+		$this->assertSame( array( 'forminator', 'blocked_keyword', 'Cheap pills again' ), $this->logged_message() );
+	}
+
+	/**
+	 * The newest log entry's form plugin, reason and message.
+	 *
+	 * @return string[]
+	 */
+	private function logged_message() {
+		$row = $this->last_log();
+		return array( (string) $row['integration'], (string) $row['reason'], (string) $row['excerpt'] );
+	}
+
 	public function test_contact_form_7() {
 		$cf7  = new ContactForm7( Plugin::instance() );
 		$html = $cf7->add_fields( '<p>[fields]</p><input class="wpcf7-submit" type="submit" value="Send">' );

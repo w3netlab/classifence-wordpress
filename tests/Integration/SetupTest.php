@@ -321,17 +321,6 @@ class SetupTest extends TestCase {
 		$this->assertSame( '', Setup::status( 'emails' ), 'Not reached yet.' );
 	}
 
-	public function test_progress_saved_before_1_0_3_reads_as_done() {
-		update_option( Setup::PROGRESS_OPTION, array( 'forms', 'key', 'unknown' ) );
-		$this->assertSame(
-			array(
-				'key'   => Setup::DONE,
-				'forms' => Setup::DONE,
-			),
-			Setup::progress()
-		);
-	}
-
 	public function test_a_skipped_key_or_turnstile_turns_green_once_set_up_elsewhere() {
 		$this->setup->save_step( 'key', 'skip', array() );
 		$this->setup->save_step( 'turnstile', 'skip', array() );

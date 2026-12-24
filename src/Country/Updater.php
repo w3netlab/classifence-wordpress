@@ -339,41 +339,15 @@ class Updater {
 	}
 
 	/**
-	 * Delete the files and what is known about them, and the files of the
-	 * DB-IP database the plugin kept before 0.13.0.
+	 * Delete the files and what is known about them.
 	 *
 	 * @return void
 	 */
 	public function remove() {
-		foreach ( array_merge( self::KEPT, self::LEGACY ) as $name ) {
+		foreach ( self::KEPT as $name ) {
 			wp_delete_file( $this->dir . '/' . $name );
 		}
 		$this->clear( $this->dir . '/.new' );
 		delete_option( CountryDb::META_OPTION );
-	}
-
-	/**
-	 * The DB-IP files of 0.12 and earlier.
-	 */
-	const LEGACY = array( 'country-v4.bin', 'country-v6.bin', 'country-v4.bin.tmp', 'country-v6.bin.tmp' );
-
-	/**
-	 * Delete the DB-IP files of 0.12 and earlier, and their meta, once.
-	 *
-	 * @return bool Whether there was anything to delete.
-	 */
-	public function remove_legacy() {
-		$meta  = CountryDb::meta();
-		$found = isset( $meta['ipv4_ranges'] ) || isset( $meta['built_at'] );
-		foreach ( self::LEGACY as $name ) {
-			if ( file_exists( $this->dir . '/' . $name ) ) {
-				wp_delete_file( $this->dir . '/' . $name );
-				$found = true;
-			}
-		}
-		if ( isset( $meta['ipv4_ranges'] ) || isset( $meta['built_at'] ) ) {
-			delete_option( CountryDb::META_OPTION );
-		}
-		return $found;
 	}
 }

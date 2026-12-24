@@ -35,12 +35,8 @@ class FormsCatalog {
 	 */
 	public static function all() {
 		$forms = array(
-			'area:' . Areas::COMMENT  => array(
+			'area:' . Areas::COMMENT => array(
 				'label'  => __( 'Comments', 'classifence' ),
-				'plugin' => 'WordPress',
-			),
-			'area:' . Areas::REGISTER => array(
-				'label'  => __( 'Registration', 'classifence' ),
 				'plugin' => 'WordPress',
 			),
 		);

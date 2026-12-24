@@ -88,8 +88,7 @@ PHPCS's PHPCompatibilityWP checks this.
   unzips (ZipArchive, else WordPress's PclZip; only the `KEPT` files, into
   memory: the WordPress.org review refused `unzip_file`), stages in `.new`,
   checks known answers, then swaps the files in. Fetched when a key is saved,
-  on activation/upgrade (which also deletes 0.12's DB-IP files,
-  `remove_legacy()`) and by the daily job; nothing without a key, so country
+  and by the daily job; nothing without a key, so country
   rules need one. `CountryDb` reads the BIN in place (64-byte header, the
   16-bit index, binary search on rows, little-endian addresses; IPv4-mapped,
   6to4 and Teredo as IPv4); checked against IP2Location's own CSV, 0
@@ -141,7 +140,10 @@ PHPCS's PHPCompatibilityWP checks this.
   everyone. Comments pass `settle` so a refusal kept in the Spam folder is
   logged as spam. Classifence's checks never run on login or lost password
   (`Areas::cloud_slugs()`, enforced in `ClassifenceCheck::request()` and the
-  `cloud_areas` sanitizer). A form with its plugin's own CAPTCHA passes
+  `cloud_areas` sanitizer), and AI spam detection only where there is a message
+  (`Areas::message_slugs()`: comments and contact forms, never registration).
+  `Integration::guess()` finds the message: the first filled textarea, else a
+  one-line text field whose name or label says message, comment, question or enquiry. A form with its plugin's own CAPTCHA passes
   `skip => turnstile` and draws no Classifence widget (tokens verify once), but only
   when that CAPTCHA works: WPForms and Elementor show none until their keys are set.
   `Custom` backs `classifence_form_fields()` / `classifence_check()` (src/functions.php).
@@ -227,8 +229,7 @@ PHPCS's PHPCompatibilityWP checks this.
   upgrade box in place of a setting); Turnstile's step saves the keys, switches it off
   everywhere when they are new, loads Cloudflare's script only then, and turns every
   form on once a check passes (all but login when Cloudflare cannot be reached).
-  Progress in `classifence_setup_progress` (step => done or skipped; a
-  plain list from before 1.0.3 reads as done), `classifence_setup` = done when
+  Progress in `classifence_setup_progress` (step => done or skipped), `classifence_setup` = done when
   all six are reached. The dialog (960 x 760, header, progress bar and buttons
   fixed, the step scrolls) has a progress bar (`stepper()`): a dot per step
   joined by a line to the furthest step reached, green with a check when done,
@@ -255,9 +256,8 @@ PHPCS's PHPCompatibilityWP checks this.
   a saved key, the daily job, and `Profiles::REFRESH_ACTION` (scheduled by
   `refresh_soon()`, at most every 10 min). Settings `routing_addresses` (profile
   ID => team, `_none`, `_urgent` => addresses) and `form_profile_map` (form key
-  => profile ID; keys `default`, `area:comment`, `area:register`,
-  `integration:form_id` as `ClassifenceCheck::form_key()`); old `routing_rules`
-  lines become Default's addresses in `Options::all()`. `ClassifenceCheck`
+  => profile ID; keys `default`, `area:comment`,
+  `integration:form_id` as `ClassifenceCheck::form_key()`). `ClassifenceCheck`
   sends a mapped profile by its current name, never one missing from the list
   or not usable (Default instead), and on `profile_not_found` /
   `feature_not_in_plan` retries once with Default and calls `refresh_soon()`.
@@ -350,6 +350,9 @@ node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the lo
 
 ## Working rules
 
+- No backward compatibility for now (operator, 2026-12-24: only test sites use the
+  plugin): remove an old setting, file or table layout outright, with no code that
+  converts or cleans up after it. Ask again once real sites run it.
 - The operator approves every commit, PR, tag, release and WordPress.org
   submission, and merges PRs; work on a branch.
 - Everything a visitor sends is untrusted: sanitize on input, escape on output,

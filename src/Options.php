@@ -38,7 +38,7 @@ class Options {
 		'protection' => array( 'bypass_users', 'rate_limit_enabled', 'rate_limit_max', 'rate_limit_window', 'rate_limit_block_minutes', 'login_lockout_enabled', 'login_max_failures', 'login_window_minutes', 'login_lockout_minutes', 'traps_enabled', 'trap_min_seconds' ),
 		'countries'  => array( 'country_mode', 'countries', 'country_areas' ),
 		'rules'      => array( 'blocked_ips', 'blocked_domains', 'blocked_emails', 'blocked_keywords', 'max_links', 'block_plus_alias', 'block_suspicious_gmail', 'allowed_ips', 'allowed_emails', 'msg_blocked', 'msg_disposable', 'msg_undeliverable', 'msg_country', 'msg_rate_limit', 'msg_turnstile' ),
-		'cloud'      => array( 'cloud_disposable', 'cloud_disposable_areas', 'cloud_check_dns', 'cloud_spam', 'cloud_spam_areas', 'form_profile_map', 'routing_enabled', 'routing_mode', 'routing_addresses', 'subject_tags' ),
+		'cloud'      => array( 'cloud_disposable', 'cloud_disposable_areas', 'cloud_check_dns', 'cloud_spam', 'form_profile_map', 'routing_enabled', 'routing_mode', 'routing_addresses', 'subject_tags' ),
 		'turnstile'  => array( 'turnstile_site_key', 'turnstile_areas', 'turnstile_theme', 'turnstile_size' ),
 		'forms'      => array( 'protect_comments', 'protect_login', 'protect_register', 'protect_lost_password', 'protect_woocommerce', 'protect_cf7', 'protect_wpforms', 'protect_elementor', 'protect_fluentforms', 'protect_forminator', 'comment_caught', 'comment_remove_url' ),
 	);
@@ -109,7 +109,6 @@ class Options {
 		'cloud_disposable_areas'   => array( 'cloud_areas' ),
 		'cloud_check_dns'          => array( 'bool' ),
 		'cloud_spam'               => array( 'bool' ),
-		'cloud_spam_areas'         => array( 'spam_areas' ),
 		'form_profile_map'         => array( 'profile_map' ),
 		'routing_enabled'          => array( 'bool' ),
 		'routing_mode'             => array( 'enum', array( 'add', 'replace' ) ),
@@ -198,7 +197,6 @@ class Options {
 			'cloud_disposable_areas'   => array( Areas::REGISTER, Areas::COMMENT, Areas::FORM ),
 			'cloud_check_dns'          => true,
 			'cloud_spam'               => true,
-			'cloud_spam_areas'         => array( Areas::COMMENT, Areas::FORM ),
 			'form_profile_map'         => array(),
 			'routing_enabled'          => false,
 			'routing_mode'             => 'add',
@@ -215,12 +213,8 @@ class Options {
 	 */
 	public function all() {
 		if ( null === $this->cache ) {
-			$stored = get_option( self::OPTION, array() );
-			$stored = is_array( $stored ) ? $stored : array();
-			// Settings saved before profiles: the team lines become the Default profile's addresses.
-			if ( ! isset( $stored['routing_addresses'] ) && isset( $stored['routing_rules'] ) && is_string( $stored['routing_rules'] ) ) {
-				$stored['routing_addresses'] = Profiles::from_routing_lines( $stored['routing_rules'] );
-			}
+			$stored      = get_option( self::OPTION, array() );
+			$stored      = is_array( $stored ) ? $stored : array();
 			$this->cache = array_intersect_key( array_merge( self::defaults(), $stored ), self::defaults() );
 		}
 		return $this->cache;
@@ -440,8 +434,6 @@ class Options {
 			case 'cloud_areas':
 				$areas = is_array( $value ) ? $value : array();
 				return array_values( array_intersect( Areas::cloud_slugs(), $areas ) );
-			case 'spam_areas':
-				return self::with_spam_areas( array_filter( is_array( $value ) ? $value : array(), 'is_string' ) );
 			case 'message':
 				return mb_substr( sanitize_text_field( $text ), 0, 300 );
 			case 'email':
@@ -553,25 +545,7 @@ class Options {
 	 */
 	public function strings( $name ) {
 		$value = $this->get( $name );
-		$list  = is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : array();
-		// AI spam detection always covers comments and contact forms; registration is the choice.
-		return 'cloud_spam_areas' === $name ? self::with_spam_areas( $list ) : $list;
-	}
-
-	/**
-	 * The areas AI spam detection always covers while it is on.
-	 */
-	const SPAM_AREAS = array( Areas::COMMENT, Areas::FORM );
-
-	/**
-	 * AI spam detection's areas: always comments and contact forms, plus the
-	 * chosen ones.
-	 *
-	 * @param string[] $areas The chosen areas.
-	 * @return string[]
-	 */
-	public static function with_spam_areas( array $areas ) {
-		return array_values( array_intersect( Areas::cloud_slugs(), array_unique( array_merge( self::SPAM_AREAS, $areas ) ) ) );
+		return is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : array();
 	}
 
 	/**

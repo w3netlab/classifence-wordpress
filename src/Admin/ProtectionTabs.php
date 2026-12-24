@@ -246,8 +246,7 @@ class ProtectionTabs {
 
 		$this->row_start( __( 'AI spam detection', 'classifence' ) );
 		$this->checkbox( 'cloud_spam', __( 'Catch spam with Classifence\'s AI', 'classifence' ) );
-		$this->areas( 'cloud_spam_areas', Areas::cloud_slugs(), Options::SPAM_AREAS );
-		$this->description( __( 'Comments and contact forms are always checked while this is on, since that is where spam arrives; registration is your choice. Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one AI analysis of your plan (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
+		$this->description( __( 'Reads the message in comments and contact forms. A sign-up has no message to read: the other checks protect it. Spam comments go to the Spam folder; spam sent through a form is refused. Each message uses one AI analysis of your plan (Free: 100 a month), and only after every local check has passed, so bots caught by the traps cost nothing.', 'classifence' ) );
 		$this->row_end();
 
 		$this->row_start( __( 'Smart routing', 'classifence' ) );
@@ -956,25 +955,16 @@ class ProtectionTabs {
 	/**
 	 * A checkbox per area.
 	 *
-	 * @param string        $field  The setting.
-	 * @param string[]|null $only   The areas to offer; null for all.
-	 * @param string[]      $locked Areas that are always on (shown checked, not changeable).
+	 * @param string        $field The setting.
+	 * @param string[]|null $only  The areas to offer; null for all.
 	 * @return void
 	 */
-	private function areas( $field, $only = null, array $locked = array() ) {
+	private function areas( $field, $only = null ) {
 		$chosen = $this->options->strings( $field );
 		printf( '<input type="hidden" name="%1$s[%2$s][]" value="">', esc_attr( Options::OPTION ), esc_attr( $field ) );
 		echo '<fieldset>';
 		$areas = null === $only ? Areas::all() : array_intersect_key( Areas::all(), array_flip( $only ) );
 		foreach ( $areas as $area => $label ) {
-			if ( in_array( $area, $locked, true ) ) {
-				printf(
-					'<label class="classifence-area is-locked" title="%1$s"><input type="checkbox" checked disabled> %2$s</label>',
-					esc_attr__( 'Always on while this is on', 'classifence' ),
-					esc_html( $label )
-				);
-				continue;
-			}
 			printf(
 				'<label class="classifence-area"><input type="checkbox" name="%1$s[%2$s][]" value="%3$s"%4$s> %5$s</label>',
 				esc_attr( Options::OPTION ),

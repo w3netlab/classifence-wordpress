@@ -326,8 +326,8 @@ class Profiles {
 
 	/**
 	 * Check the form_profile_map setting: form key (default, area:comment,
-	 * area:register, cf7:12, elementor:6982f29, …) => profile ID, or empty
-	 * for "as every other form" (for default: the key's own profile).
+	 * cf7:12, elementor:6982f29, …) => profile ID, or empty for "as every
+	 * other form" (for default: the key's own profile).
 	 *
 	 * @param mixed $value The posted value.
 	 * @return array<string, string>
@@ -346,23 +346,5 @@ class Profiles {
 			}
 		}
 		return $out;
-	}
-
-	/**
-	 * Turn the old "team = address" routing lines into the Default profile's
-	 * addresses (settings saved before profiles were fetched).
-	 *
-	 * @param string $lines The old routing_rules setting.
-	 * @return array<string, array<string, string>>
-	 */
-	public static function from_routing_lines( $lines ) {
-		$teams = array();
-		foreach ( Options::lines( (string) $lines ) as $line ) {
-			$parts = array_map( 'trim', explode( '=', $line, 2 ) );
-			if ( 2 === count( $parts ) && self::is_team( strtolower( $parts[0] ) ) ) {
-				$teams[ strtolower( $parts[0] ) ] = $parts[1];
-			}
-		}
-		return array() === $teams ? array() : self::clean_addresses( array( self::DEFAULT_ID => $teams ) );
 	}
 }

@@ -54,4 +54,14 @@ class Areas {
 	public static function cloud_slugs() {
 		return array( self::REGISTER, self::COMMENT, self::FORM );
 	}
+
+	/**
+	 * Where visitors write a message, so where AI spam detection reads one: a
+	 * sign-up is a name and an email, with nothing for the AI to read.
+	 *
+	 * @return string[]
+	 */
+	public static function message_slugs() {
+		return array( self::COMMENT, self::FORM );
+	}
 }

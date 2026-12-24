@@ -96,10 +96,12 @@ class FluentForms extends Integration {
 				continue;
 			}
 			$element = is_array( $fields ) && isset( $fields[ $name ]['element'] ) ? (string) $fields[ $name ]['element'] : '';
+			// Fluent Forms names a field by its kind ("input_text"): only the label says what it is for.
+			$label   = is_array( $fields ) && isset( $fields[ $name ]['raw']['settings']['label'] ) ? $fields[ $name ]['raw']['settings']['label'] : '';
 			$items[] = array(
 				'key'   => $name,
 				'type'  => self::type_of( $element ),
-				'label' => '',
+				'label' => is_string( $label ) ? $label : '',
 				'value' => $value,
 			);
 		}

@@ -241,7 +241,7 @@ class RoutingSettings {
 			$this->form_row( (string) $key, (string) $form['label'], (string) $form['plugin'], $profiles, $map, __( 'As every other form', 'classifence' ), $fallback );
 		}
 		echo '</div>';
-		echo '<p class="description">' . esc_html__( 'Comments and registration use the profile for disposable email and spam detection only; smart routing is for contact forms.', 'classifence' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Comments use the profile for spam detection only; smart routing is for contact forms.', 'classifence' ) . '</p>';
 		if ( count( $profiles ) < 2 ) {
 			echo wp_kses( '<p class="description">' . esc_html__( 'Your own profiles, with your teams and questions, are made in your Classifence account on a paid plan and then appear in this list.', 'classifence' ) . ' ' . Upgrade::link( Upgrade::PROFILES_URL, __( 'About Custom profiles', 'classifence' ), 'cf-link' ) . '</p>', Html::allowed() );
 		}

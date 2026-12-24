@@ -319,21 +319,6 @@ class CountryTest extends TestCase {
 		$this->assertSame( array(), $this->asked );
 	}
 
-	public function test_the_db_ip_files_of_earlier_versions_are_removed() {
-		file_put_contents( $this->dir . '/country-v4.bin', 'old' );
-		file_put_contents( $this->dir . '/country-v6.bin', 'old' );
-		$this->saved[ CountryDb::META_OPTION ] = array(
-			'release'     => '2026-11',
-			'ipv4_ranges' => 9,
-			'built_at'    => 1,
-		);
-		$this->assertTrue( $this->updater()->remove_legacy() );
-		$this->assertFileDoesNotExist( $this->dir . '/country-v4.bin' );
-		$this->assertFileDoesNotExist( $this->dir . '/country-v6.bin' );
-		$this->assertArrayNotHasKey( CountryDb::META_OPTION, $this->saved );
-		$this->assertFalse( $this->updater()->remove_legacy() );
-	}
-
 	public function test_the_resolver_uses_the_api_only_without_a_database_and_remembers() {
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
 		$calls = 0;
