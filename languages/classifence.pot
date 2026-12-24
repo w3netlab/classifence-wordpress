@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T09:32:13+00:00\n"
+"POT-Creation-Date: 2026-12-24T13:51:59+00:00\n"
 "Project-Id-Version: Classifence – Anti-Spam & Disposable Email Protection 1.0.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/classifence\n"
 "X-Domain: classifence\n"
@@ -3373,41 +3373,41 @@ msgid "Leave this field empty"
 msgstr ""
 
 #. translators: %s: Cloudflare's error code.
-#: src/Protection/Turnstile.php:182
+#: src/Protection/Turnstile.php:196
 #, php-format
 msgid "The security check did not pass (code %s). Wait a few seconds: it tries again by itself."
 msgstr ""
 
-#: src/Protection/Turnstile.php:183
+#: src/Protection/Turnstile.php:197
 msgid "The security check could not load: something in this browser or network blocks Cloudflare's check, often an ad or privacy blocker."
 msgstr ""
 
-#: src/Protection/Turnstile.php:184
+#: src/Protection/Turnstile.php:198
 msgid "The security check could not finish. Check that your computer's date and time are right, then reload the page."
 msgstr ""
 
 #. translators: %s: Cloudflare's error code.
-#: src/Protection/Turnstile.php:186
+#: src/Protection/Turnstile.php:200
 #, php-format
 msgid "The security check is not set up correctly (code %s). Please tell the site owner."
 msgstr ""
 
 #. translators: %s: Cloudflare's error code.
-#: src/Protection/Turnstile.php:188
+#: src/Protection/Turnstile.php:202
 #, php-format
 msgid "Cloudflare could not verify this browser (code %s). Try another browser or network, or turn off extensions that block scripts."
 msgstr ""
 
-#: src/Protection/Turnstile.php:189
+#: src/Protection/Turnstile.php:203
 msgid "The security check expired. It renews by itself."
 msgstr ""
 
-#: src/Protection/Turnstile.php:190
-msgid "Finishing the security check. Your form is then sent by itself."
+#: src/Protection/Turnstile.php:205
+msgid "Please tick the box above. Your form is then sent by itself."
 msgstr ""
 
-#: src/Protection/Turnstile.php:191
-msgid "Please tick the box above. Your form is then sent by itself."
+#: src/Protection/Turnstile.php:245
+msgid "Finishing the security check. Your form is then sent by itself."
 msgstr ""
 
 #: src/Reports/AttackAlert.php:147

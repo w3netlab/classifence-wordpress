@@ -433,6 +433,24 @@ class ProtectionTest extends TestCase {
 		$this->assertStringContainsString( 'name="classifence_hp"', $html );
 		$this->assertStringContainsString( 'data-sitekey="0x4AAAAAAAsite-fixture"', $html );
 		$this->assertTrue( wp_script_is( 'classifence-turnstile', 'enqueued' ) );
+
+		// The lines that hold a form until the files have loaded: once, ahead of them.
+		remove_action( 'wp_footer', 'the_block_template_skip_link' ); // Deprecated, and still hooked by WordPress.
+		ob_start();
+		do_action( 'wp_footer' );
+		$footer = (string) ob_get_clean();
+		$this->assertSame( 1, substr_count( $footer, 'window.classifenceTurnstileWaiting = ' ) );
+		$this->assertLessThan( strpos( $footer, 'turnstile/v0/api.js' ), strpos( $footer, 'window.classifenceTurnstileWaiting = ' ) );
+
+		// A form drawn in the footer itself (a popup), on a page with none before.
+		$printed = new \ReflectionProperty( Turnstile::class, 'early_printed' );
+		$printed->setAccessible( true );
+		$printed->setValue( null, false );
+		wp_deregister_script( 'classifence-turnstile-api' );
+		Plugin::instance()->form_fields( 'comment' );
+		Plugin::instance()->form_fields( 'comment' );
+		$this->assertSame( 1, substr_count( implode( '', (array) wp_scripts()->get_data( 'classifence-turnstile-api', 'before' ) ), 'window.classifenceTurnstileWaiting = ' ) );
+
 		$this->assertStringContainsString( 'data-action="login"', Plugin::instance()->form_fields( 'login' ), 'Login is in the default areas (0.16.0).' );
 
 		$tokens = Plugin::request_tokens(

@@ -166,13 +166,27 @@ class Turnstile {
 
 	/**
 	 * Queue Cloudflare's script and ours, which renders each widget and says
-	 * in words why a check failed.
+	 * in words why a check failed. A few lines of it go in the page itself, so
+	 * that a form sent before the files have loaded (a slow site, a saved
+	 * password) is held too: ahead of every script in the footer, or, where the
+	 * footer has begun, just before Cloudflare's.
 	 *
 	 * @return void
 	 */
 	public static function enqueue() {
+		if ( did_action( 'wp_footer' ) || did_action( 'login_footer' ) ) {
+			if ( ! self::$early_printed && ! wp_scripts()->get_data( 'classifence-turnstile-api', 'before' ) ) {
+				$early = self::early_script();
+			}
+		} else {
+			add_action( 'wp_footer', array( __CLASS__, 'print_early_script' ), 1 );
+			add_action( 'login_footer', array( __CLASS__, 'print_early_script' ), 1 );
+		}
 		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Cloudflare serves the current version at this address.
 		wp_enqueue_script( 'classifence-turnstile-api', self::SCRIPT_URL, array(), null, array( 'in_footer' => true ) );
+		if ( isset( $early ) ) {
+			wp_add_inline_script( 'classifence-turnstile-api', $early, 'before' );
+		}
 		wp_enqueue_script( 'classifence-turnstile', plugins_url( 'assets/turnstile.js', CLASSIFENCE_FILE ), array( 'classifence-turnstile-api' ), CLASSIFENCE_VERSION, array( 'in_footer' => true ) );
 		wp_localize_script(
 			'classifence-turnstile',
@@ -187,10 +201,48 @@ class Turnstile {
 				/* translators: %s: Cloudflare's error code. */
 				'browser' => __( 'Cloudflare could not verify this browser (code %s). Try another browser or network, or turn off extensions that block scripts.', 'classifence' ),
 				'expired' => __( 'The security check expired. It renews by itself.', 'classifence' ),
-				'waiting' => __( 'Finishing the security check. Your form is then sent by itself.', 'classifence' ),
+				'waiting' => self::waiting_text(),
 				'tick'    => __( 'Please tick the box above. Your form is then sent by itself.', 'classifence' ),
 			)
 		);
+	}
+
+	/**
+	 * Whether this page has the early script already.
+	 *
+	 * @var bool
+	 */
+	private static $early_printed = false;
+
+	/**
+	 * Print the script that holds a form until ours has loaded.
+	 *
+	 * @return void
+	 */
+	public static function print_early_script() {
+		if ( ! self::$early_printed ) {
+			self::$early_printed = true;
+			wp_print_inline_script_tag( self::early_script() );
+		}
+	}
+
+	/**
+	 * The early script, with its one text.
+	 *
+	 * @return string
+	 */
+	private static function early_script() {
+		$code = (string) file_get_contents( dirname( CLASSIFENCE_FILE ) . '/assets/turnstile-early.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- the plugin's own file.
+		return 'window.classifenceTurnstileWaiting = ' . wp_json_encode( self::waiting_text() ) . ";\n" . $code;
+	}
+
+	/**
+	 * What a visitor reads while their form is held.
+	 *
+	 * @return string
+	 */
+	private static function waiting_text() {
+		return __( 'Finishing the security check. Your form is then sent by itself.', 'classifence' );
 	}
 
 	/**
