@@ -1,4 +1,4 @@
-// assets/turnstile.js: each token is sent once. Run with: node --test "tests/js/*.test.mjs"
+// assets/turnstile.js and turnstile-early.js: each token is sent once. Run with: node --test "tests/js/*.test.mjs"
 // The page, Cloudflare's script and jQuery are small stand-ins.
 
 import { test } from 'node:test';
@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync( new URL( '../../assets/turnstile.js', import.meta.url ), 'utf8' );
+const earlySource = readFileSync( new URL( '../../assets/turnstile-early.js', import.meta.url ), 'utf8' );
 
 // width: the room for the widget; padding and display: its container's.
 function box( { width = 640, padding = 0, display = 'block', size = null } = {} ) {
@@ -24,14 +25,15 @@ function box( { width = 640, padding = 0, display = 'block', size = null } = {} 
 
 // A page with two forms, each with its own widget.
 // slow: Cloudflare's check is not done until solve() is called.
-function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } = {} ) {
+// early: only the early script runs, until arrive() brings turnstile.js.
+function page( { jQueryLate = false, slow = false, early = false, widgets = [ box(), box() ] } = {} ) {
 	const forms = widgets.map( ( widget ) => ( { widget, querySelectorAll: ( selector ) => ( selector.includes( '[data-widget]' ) && ! widget.attributes[ 'data-widget' ] ? [] : [ widget ] ), querySelector: () => widget } ) );
 	const listeners = {};
 	const checks = {};
 	const delivered = [];
 	const send = ( form, submitter ) => {
 		let stopped = false;
-		listeners[ 'window:submit' ]( { target: form, submitter, preventDefault() { stopped = true; }, stopImmediatePropagation() {} } );
+		listeners[ 'window:submit' ]( { target: form, submitter, preventDefault() { stopped = true; }, stopImmediatePropagation() { this.ended = true; } } );
 		if ( ! stopped ) {
 			delivered.push( { form, submitter, token: tokens[ 'cf-' + forms.indexOf( form ) ] || '' } );
 		}
@@ -51,7 +53,7 @@ function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } 
 	let issued = 0;
 	let ajaxComplete = null;
 	const document = {
-		readyState: 'complete',
+		readyState: early ? 'interactive' : 'complete',
 		querySelectorAll: ( selector ) => forms.flatMap( ( form ) => form.querySelectorAll( selector ) ),
 		createElement: () => { const note = { style: {}, setAttribute() {} }; notes.push( note ); return note; },
 		addEventListener: ( name, listener ) => { listeners[ name ] = listener; },
@@ -60,8 +62,9 @@ function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } 
 		document,
 		FormData,
 		HTMLFormElement,
+		classifenceTurnstileWaiting: 'waiting early',
 		classifenceTurnstile: { waiting: 'waiting', tick: 'tick', failed: 'failed %s', browser: 'browser %s' },
-		setInterval,
+		setInterval: ( run, ms ) => setInterval( run, ms ).unref(),
 		clearInterval,
 		setTimeout: ( run, ms ) => { timers.set( ++timerId, { run, due: now + ms } ); return timerId; },
 		clearTimeout: ( id ) => { timers.delete( id ); },
@@ -71,7 +74,15 @@ function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } 
 			observe() { this.watching = true; }
 			disconnect() { this.watching = false; }
 		},
-		addEventListener: ( name, listener ) => { listeners[ 'window:' + name ] = listener; },
+		addEventListener: ( name, listener ) => {
+			const before = listeners[ 'window:' + name ];
+			listeners[ 'window:' + name ] = ! before ? listener : ( event = {} ) => {
+				before( event );
+				if ( ! event.ended ) {
+					listener( event );
+				}
+			};
+		},
 		turnstile: {
 			render: ( element, options ) => {
 				const { size } = options;
@@ -92,14 +103,21 @@ function page( { jQueryLate = false, slow = false, widgets = [ box(), box() ] } 
 	if ( ! jQueryLate ) {
 		window.jQuery = jQuery;
 	}
-	vm.runInNewContext( source, { window, document, FormData, encodeURIComponent, Date: { now: () => now } } );
-	if ( jQueryLate ) {
-		window.jQuery = jQuery;
+	const run = ( code ) => vm.runInNewContext( code, { window, document, FormData, encodeURIComponent, Date: { now: () => now } } );
+	const loaded = () => { document.readyState = 'complete'; listeners[ 'window:load' ](); };
+	const arrive = () => run( source );
+	if ( early ) {
+		run( earlySource );
+	} else {
+		arrive();
+		if ( jQueryLate ) {
+			window.jQuery = jQuery;
+		}
+		loaded();
 	}
-	listeners[ 'window:load' ]();
 	const solve = ( index ) => { tokens[ 'cf-' + index ] = 'token.' + ( ++issued ); checks[ 'cf-' + index ].callback(); };
 	const later = ( ms ) => { now += ms; runTimers( now ); };
-	return { forms, checks, delivered, notes, send, solve, later, tokens, sizes, observers, wait, listeners, window, ajax: ( data ) => ajaxComplete( {}, {}, { data } ) };
+	return { arrive, loaded, forms, checks, delivered, notes, send, solve, later, tokens, sizes, observers, wait, listeners, window, ajax: ( data ) => ajaxComplete( {}, {}, { data } ) };
 }
 
 test( 'a widget is renewed when the request that carried its token is answered', () => {
@@ -291,4 +309,78 @@ test( 'nothing is held when Cloudflare\'s script is blocked, or in a form withou
 	delete window.turnstile;
 	send( forms[ 0 ] );
 	assert.equal( delivered.length, 2 );
+} );
+
+test( 'a form sent before turnstile.js has loaded is held, then handed over', () => {
+	const { arrive, loaded, forms, delivered, notes, send, solve, later } = page( { early: true, slow: true } );
+	const login = button( forms[ 0 ] );
+	send( forms[ 0 ], login );
+	send( forms[ 0 ], login );
+	assert.equal( delivered.length, 0 );
+	assert.equal( notes.length, 1 );
+	assert.equal( notes[ 0 ].textContent, 'waiting early' );
+	later( 10000 );
+	arrive();
+	loaded();
+	send( forms[ 0 ], login );
+	assert.equal( delivered.length, 0, 'still held, by turnstile.js' );
+	later( 5000 );
+	solve( 0 );
+	assert.deepEqual( delivered.map( ( d ) => [ d.submitter, d.token ] ), [ [ login, 'token.1' ] ], 'once, with its button and the token' );
+	assert.deepEqual( [ notes.length, notes[ 0 ].hidden ], [ 1, true ], 'the same line, gone' );
+	later( 60000 );
+	assert.equal( delivered.length, 1 );
+} );
+
+test( 'the 30 seconds count from the button, whichever script holds the form', () => {
+	const { arrive, loaded, forms, delivered, send, later } = page( { early: true, slow: true } );
+	send( forms[ 0 ] );
+	later( 20000 );
+	arrive();
+	loaded();
+	later( 9000 );
+	assert.equal( delivered.length, 0 );
+	later( 1000 );
+	assert.equal( delivered.length, 1 );
+} );
+
+test( 'without turnstile.js, or without Cloudflare\'s script, a held form goes when the page has loaded', () => {
+	const alone = page( { early: true, slow: true } );
+	alone.send( alone.forms[ 0 ], button( alone.forms[ 0 ] ) );
+	alone.send( alone.forms[ 1 ] );
+	assert.equal( alone.delivered.length, 0 );
+	alone.loaded();
+	assert.equal( alone.delivered.length, 2 );
+	alone.send( alone.forms[ 0 ] );
+	assert.equal( alone.delivered.length, 3, 'and is not held again' );
+
+	const hanging = page( { early: true, slow: true } );
+	hanging.send( hanging.forms[ 0 ] );
+	hanging.later( 30000 );
+	assert.equal( hanging.delivered.length, 1, 'never for good, even when the page never finishes loading' );
+
+	const blocked = page( { early: true, slow: true } );
+	delete blocked.window.turnstile;
+	blocked.send( blocked.forms[ 0 ] );
+	blocked.arrive();
+	assert.equal( blocked.delivered.length, 0 );
+	blocked.loaded();
+	assert.equal( blocked.delivered.length, 1 );
+} );
+
+test( 'a widget that is not drawn yet has no token, whatever the others have', () => {
+	const { arrive, loaded, forms, delivered, send, tokens, window } = page( { early: true, slow: true } );
+	const answer = window.turnstile.getResponse;
+	window.turnstile.getResponse = ( id ) => {
+		assert.ok( id, 'Cloudflare throws, or answers for another widget' );
+		return answer( id );
+	};
+	const render = window.turnstile.render;
+	window.turnstile.render = () => undefined;
+	arrive();
+	send( forms[ 0 ] );
+	assert.equal( delivered.length, 0, 'held' );
+	window.turnstile.render = render;
+	loaded();
+	assert.deepEqual( { ...tokens }, {} );
 } );

@@ -13,6 +13,7 @@
  * The check takes a few seconds after a page opens, and again after each AJAX
  * answer. A form sent sooner (a saved password, a quick visitor) has no token
  * and would be refused, so it is held and sends itself once the check is done.
+ * turnstile-early.js, printed in the page, does so until this script has loaded.
  */
 ( function () {
 	'use strict';
@@ -174,8 +175,10 @@
 		boxes( root ).forEach( renew );
 	}
 
+	// Without its widget's ID, Cloudflare would answer for another one, or throw.
 	function token( box ) {
-		return ( window.turnstile && window.turnstile.getResponse( box.getAttribute( 'data-widget' ) ) ) || '';
+		var id = box.getAttribute( 'data-widget' );
+		return ( id && window.turnstile && window.turnstile.getResponse( id ) ) || '';
 	}
 
 	// Hold a form sent before its check is done. It is never held for good: a
@@ -247,6 +250,16 @@
 		form.classifencePass = false;
 	}
 
+	// The forms held so far, on the whole page.
+	function eachHeld( run ) {
+		var all = document.querySelectorAll( '.classifence-turnstile' );
+		for ( var i = 0; i < all.length; i++ ) {
+			if ( all[ i ].classifenceHeld ) {
+				run( all[ i ].classifenceHeld );
+			}
+		}
+	}
+
 	// Whether a finished request carried this token, as form data or as text.
 	function carried( data, value ) {
 		if ( ! value || ! data ) {
@@ -304,8 +317,16 @@
 	}
 	// First in line, before any form plugin's own handler.
 	window.addEventListener( 'submit', hold, true );
-	// jQuery may load after this script.
-	window.addEventListener( 'load', watchAjax );
+	// Those turnstile-early.js holds are ours from here on.
+	eachHeld( waitFor );
+	window.addEventListener( 'load', function () {
+		// jQuery may load after this script.
+		watchAjax();
+		if ( ! window.turnstile ) {
+			// Cloudflare's script is blocked: as in hold().
+			eachHeld( sendHeld );
+		}
+	} );
 	// Contact Form 7 sends with fetch() and says when the answer is in.
 	document.addEventListener( 'wpcf7submit', function ( event ) {
 		renewAll( event.target );
