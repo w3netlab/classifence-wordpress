@@ -21,8 +21,10 @@
 	var FIELD = 'cf-turnstile-response';
 	var watchingAjax = false;
 	var LEAST = 300;
-	// The longest a form is held, unless Cloudflare waits for the visitor.
-	var PATIENCE = 15000;
+	// The longest a form is held, unless Cloudflare waits for the visitor: on a
+	// slow connection the check needs its time, but one that failed seldom passes.
+	var PATIENCE = 30000;
+	var PATIENCE_FAILED = 15000;
 
 	function words( code ) {
 		var value = String( code || '' );
@@ -95,6 +97,7 @@
 			action: box.getAttribute( 'data-action' ) || undefined,
 			callback: function () {
 				box.classifenceAsks = false;
+				box.classifenceFailed = false;
 				say( box, '' );
 				sendHeld( box.classifenceHeld );
 			},
@@ -102,6 +105,7 @@
 				say( box, text.expired );
 			},
 			'error-callback': function ( code ) {
+				box.classifenceFailed = true;
 				say( box, words( code ) );
 				waitFor( box.classifenceHeld );
 			},
@@ -111,12 +115,13 @@
 				box.classifenceAsks = true;
 				if ( held ) {
 					window.clearTimeout( held.timer );
-					held.timer = null;
+					held.since = 0;
 					say( box, text.tick, true );
 				}
 			},
 			'after-interactive-callback': function () {
 				box.classifenceAsks = false;
+				waitFor( box.classifenceHeld );
 			},
 		};
 		var draw = function ( size ) {
@@ -157,8 +162,9 @@
 		return Array.prototype.slice.call( ( root && root.querySelectorAll ? root : document ).querySelectorAll( '.classifence-turnstile[data-widget]' ) );
 	}
 
+	// Only a check that is done: one still running would have to start again.
 	function renew( box ) {
-		if ( window.turnstile ) {
+		if ( token( box ) ) {
 			window.turnstile.reset( box.getAttribute( 'data-widget' ) );
 		}
 	}
@@ -195,7 +201,7 @@
 		if ( held ) {
 			return;
 		}
-		held = { box: box, form: form, button: event.submitter || null, at: Date.now(), timer: null };
+		held = { box: box, form: form, button: event.submitter || null, at: Date.now(), since: 0, timer: null };
 		box.classifenceHeld = held;
 		if ( ! box.classifenceAsks ) {
 			waitFor( held );
@@ -203,12 +209,18 @@
 		say( box, box.classifenceAsks ? text.tick : text.waiting, true );
 	}
 
+	// Start the time limit, or shorten it once the check has failed. The time
+	// Cloudflare waited for the visitor does not count.
 	function waitFor( held ) {
-		if ( held && ! held.timer ) {
-			held.timer = window.setTimeout( function () {
-				sendHeld( held );
-			}, PATIENCE );
+		if ( ! held ) {
+			return;
 		}
+		held.since = held.since || Date.now();
+		var limit = held.box.classifenceFailed ? PATIENCE_FAILED : PATIENCE;
+		window.clearTimeout( held.timer );
+		held.timer = window.setTimeout( function () {
+			sendHeld( held );
+		}, Math.max( 0, held.since + limit - Date.now() ) );
 	}
 
 	function forget( held ) {
