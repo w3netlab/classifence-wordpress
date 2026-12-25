@@ -4,8 +4,33 @@
       <stop offset="0" stop-color="#12a594"/>
       <stop offset="1" stop-color="#065b55"/>
     </linearGradient>
+    <!-- A clear ring that travels with the dot, so the dot never touches the C. -->
+    <mask id="clear" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+      <rect width="32" height="32" fill="#fff"/>
+      <circle class="orbit" cx="24.2" cy="16" r="3.3" fill="#000"/>
+    </mask>
   </defs>
+  <style>
+    /* Without these rules this is the normal logo, which is also the first frame. */
+    @media (prefers-reduced-motion: no-preference) {
+      .orbit { transform-origin: 16px 16px; animation: orbit 6s infinite; }
+      .dot { transform-origin: 24.2px 16px; animation: arrive 6s infinite; }
+    }
+    @keyframes orbit {
+      0%, 16% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.6, 0, .3, 1); }
+      58%, 100% { transform: rotate(-360deg); }
+    }
+    @keyframes arrive {
+      0%, 55% { transform: scale(1); animation-timing-function: ease-out; }
+      61% { transform: scale(1.25); animation-timing-function: ease-in-out; }
+      71%, 100% { transform: scale(1); }
+    }
+  </style>
   <rect width="32" height="32" rx="7" fill="url(#bg)"/>
-  <path d="M21.66 10.34A8 8 0 1 0 21.66 21.66" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="24.2" cy="16" r="2.2" fill="#8ff0d8"/>
+  <g mask="url(#clear)">
+    <path d="M21.66 10.34A8 8 0 1 0 21.66 21.66" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+  <g class="orbit">
+    <circle class="dot" cx="24.2" cy="16" r="2.2" fill="#8ff0d8"/>
+  </g>
 </svg>
