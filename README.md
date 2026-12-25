@@ -1,3 +1,5 @@
+<img src=".wordpress-org/icon.svg" width="96" height="96" alt="Classifence logo">
+
 # Classifence – Anti-Spam & Disposable Email Protection
 
 The WordPress plugin for [Classifence](https://classifence.com): it protects

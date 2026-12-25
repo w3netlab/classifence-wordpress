@@ -322,7 +322,7 @@ npm run test:integration
 npm run plugin-check   # WordPress.org's Plugin Check, inside wp-env
 .\scripts\make-pot.ps1 [-Verify]   # languages/classifence.pot (wp-env); -Verify fails if stale
 .\scripts\build.ps1 [-Check]       # build/classifence-<version>.zip; -Check runs Plugin Check on it
-.\scripts\render-assets.ps1        # banner and icon PNGs from .wordpress-org/source (headless Edge)
+.\scripts\render-assets.ps1        # banner and icon PNGs from .wordpress-org/source, icon.svg from animated/ (headless Edge)
 node scripts/screenshots.mjs       # .wordpress-org/screenshot-N.png from the local site
 .\scripts\check.ps1 -Integration   # all checks, including the pot, the zip and Plugin Check
 ```

@@ -6,8 +6,9 @@
 
 .DESCRIPTION
     banner-772x250.png and banner-1544x500.png come from source/banner.html,
-    icon-128x128.png and icon-256x256.png from source/icon.svg, which is also
-    copied as icon.svg (WordPress.org prefers it where browsers support it).
+    icon-128x128.png and icon-256x256.png from source/icon.svg, the still logo.
+    icon.svg is a copy of animated/icon.svg, whose first frame is that logo
+    (WordPress.org and wp-admin show icon.svg before any PNG).
     These files go to the plugin's SVN assets folder, never into the zip.
     Screenshots are taken separately (scripts/screenshots.mjs).
 
@@ -54,7 +55,7 @@ try {
     Set-Content $iconPage "<!DOCTYPE html><html><body style=`"margin:0;background:transparent`"><div style=`"width:128px;height:128px`">$($svg -replace 'width=`"256`" height=`"256`"', 'width="128" height="128"')</div></body></html>"
     Save-Shot $iconPage 128 128 1 'icon-128x128.png'
     Save-Shot $iconPage 128 128 2 'icon-256x256.png'
-    Copy-Item (Join-Path $src 'icon.svg') (Join-Path $out 'icon.svg') -Force
+    Copy-Item (Join-Path $out 'animated/icon.svg') (Join-Path $out 'icon.svg') -Force
     Write-Host 'Wrote .wordpress-org/icon.svg'
 } finally {
     Remove-Item -Recurse -Force $profileDir -ErrorAction SilentlyContinue

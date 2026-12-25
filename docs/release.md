@@ -13,11 +13,11 @@ locally. Sources for the WordPress.org rules quoted here (read 2026-12-05):
 | Path | What | Where it goes |
 |---|---|---|
 | `build/classifence-<version>.zip` | The plugin, made by `scripts/build.ps1` from files tracked by Git, minus `.distignore` | Uploaded once for review; afterwards its contents go to SVN `trunk/` |
-| `.wordpress-org/banner-*.png`, `icon-*.png`, `icon.svg` | Banner and icon, made by `scripts/render-assets.ps1` from `.wordpress-org/source/` | SVN `assets/` (top level, beside `trunk/`) |
+| `.wordpress-org/banner-*.png`, `icon-*.png`, `icon.svg` | Banner and icon, made by `scripts/render-assets.ps1` from `.wordpress-org/source/`; `icon.svg` is the animated `.wordpress-org/animated/icon.svg` | SVN `assets/` (top level, beside `trunk/`) |
 | `.wordpress-org/screenshot-N.png` | Screenshots, made by `node scripts/screenshots.mjs` from the local site | SVN `assets/`; number N matches line N of `== Screenshots ==` in `readme.txt` |
 | `languages/classifence.pot` | Translation template, made by `scripts/make-pot.ps1` | In the zip |
 
-`.wordpress-org/source/` is never uploaded anywhere.
+`.wordpress-org/source/` and `.wordpress-org/animated/` are never uploaded anywhere. The GIFs in `animated/` (made by `render-gif.mjs` there) are for places that don't take SVG.
 
 ## 1. Before the first submission
 
