@@ -249,7 +249,7 @@ class Stats {
 		if ( '' !== $country ) {
 			self::dimension( 'country', $country, $time );
 		}
-		if ( in_array( $verdict->reason, array( 'disposable_email', 'undeliverable_email' ), true ) ) {
+		if ( in_array( $verdict->reason, array( 'disposable_email', 'undeliverable_email', 'relay_email' ), true ) ) {
 			$domain = isset( $verdict->details['domain'] ) && is_string( $verdict->details['domain'] ) && '' !== $verdict->details['domain'] ? $verdict->details['domain'] : $submission->email_domain();
 			if ( '' !== $domain ) {
 				self::dimension( 'domain', strtolower( $domain ), $time );

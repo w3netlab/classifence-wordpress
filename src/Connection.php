@@ -176,7 +176,7 @@ class Connection {
 
 	/**
 	 * What to remember of a /v1/plan response: each product's tier, quota and
-	 * usage, and the Messages AI features.
+	 * usage, relay detection (Email) and the Messages AI features.
 	 *
 	 * @param Response $response The response.
 	 * @return array<string, mixed>
@@ -203,6 +203,9 @@ class Connection {
 				'quota' => isset( $plan['quota_per_month'] ) && is_numeric( $plan['quota_per_month'] ) ? (int) $plan['quota_per_month'] : null,
 				'used'  => isset( $plan['used_this_month'] ) && is_numeric( $plan['used_this_month'] ) ? (int) $plan['used_this_month'] : 0,
 			);
+			if ( 'email' === $name ) {
+				$item['relays'] = ! empty( $plan['relay_detection'] );
+			}
 			if ( 'messages' === $name ) {
 				$ai               = isset( $plan['ai'] ) && is_array( $plan['ai'] ) ? $plan['ai'] : array();
 				$item['features'] = isset( $ai['features'] ) && is_array( $ai['features'] ) ? array_values( array_filter( $ai['features'], 'is_string' ) ) : array();

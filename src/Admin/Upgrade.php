@@ -21,7 +21,8 @@ defined( 'ABSPATH' ) || exit;
  *   free key; on a paid plan, nothing;
  * - for any plan, an Upgrade button on the Dashboard's plan card only once a
  *   product has used 80% of its month, and short links where a paid feature
- *   (Custom profiles, city counts after the IP lookups run out) is named.
+ *   (Custom profiles, relay detection, city counts after the IP lookups run
+ *   out) is named.
  *
  * Nothing in the plugin is locked: a plan only changes what the Classifence
  * service does for the key. No prices or amounts are written here, so an old
@@ -130,6 +131,23 @@ class Upgrade {
 	}
 
 	/**
+	 * The note under the relay setting: relay detection comes with a paid Email
+	 * plan. Empty once the connection test has seen that the plan has it, and on
+	 * a paid plan last tested before 1.0.5, which did not ask about relays.
+	 *
+	 * @param array<string, mixed> $status The last connection test.
+	 * @return string
+	 */
+	public static function relay_note( array $status ) {
+		$email = ! empty( $status['ok'] ) && isset( $status['products']['email'] ) && is_array( $status['products']['email'] ) ? $status['products']['email'] : array();
+		$paid  = isset( $email['tier'] ) && ! in_array( $email['tier'], array( '', 'free' ), true );
+		if ( isset( $email['relays'] ) ? $email['relays'] : $paid ) {
+			return '';
+		}
+		return '<p class="description">' . esc_html__( 'Recognising relay addresses comes with Email Pro or Business, or a Bundle. On the free plan this setting changes nothing.', 'classifence' ) . ' ' . self::link( self::PRICING_URL, __( 'Compare plans', 'classifence' ) ) . '</p>';
+	}
+
+	/**
 	 * The Connection tab's panel for the free plan: what a paid plan adds,
 	 * after what the free one already does.
 	 *
@@ -140,6 +158,7 @@ class Upgrade {
 			__( 'More checks every month: AI spam analyses, disposable email checks and IP lookups.', 'classifence' ),
 			__( 'Longer messages, analysed in full.', 'classifence' ),
 			__( 'Custom profiles: your business context and your own teams and questions, so smart routing fits how you work.', 'classifence' ),
+			__( 'Email relay detection, so you can refuse addresses such as Firefox Relay if you need to.', 'classifence' ),
 			__( 'Higher rate limits for busy forms.', 'classifence' ),
 		);
 		$html  = '<div class="classifence-card cf-upgrade-panel"><div class="cf-upgrade-copy">';
