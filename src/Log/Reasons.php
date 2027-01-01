@@ -43,6 +43,7 @@ class Reasons {
 			'too_many_links'      => array( __( 'Too many links', 'classifence' ), 'rules' ),
 			'disposable_email'    => array( __( 'Disposable email address', 'classifence' ), 'email' ),
 			'undeliverable_email' => array( __( 'Email domain cannot receive mail', 'classifence' ), 'email' ),
+			'relay_email'         => array( __( 'Email relay address', 'classifence' ), 'email' ),
 			'ai_spam'             => array( __( 'AI spam detection', 'classifence' ), 'ai' ),
 		);
 	}
@@ -148,6 +149,7 @@ class Reasons {
 			'too_many_links'      => array( __( 'The message holds more links than you allow (Rules).', 'classifence' ), __( 'Raise the link limit on the Rules tab.', 'classifence' ) ),
 			'disposable_email'    => array( __( 'Classifence knows the email\'s domain as a temporary (disposable) email service.', 'classifence' ), __( 'If the domain is a real mail provider, report it below: people check reports before the list changes.', 'classifence' ) ),
 			'undeliverable_email' => array( __( 'The email\'s domain has no mail server, so nothing sent to it could arrive. Often a typo.', 'classifence' ), $allow ),
+			'relay_email'         => array( __( 'The email belongs to a relay service, such as Firefox Relay or Apple Hide My Email, which you chose to refuse.', 'classifence' ), __( 'Real people use these for privacy: turn the setting off on AI and email, or always allow the email below.', 'classifence' ) ),
 			'ai_spam'             => array( __( 'Classifence\'s AI read the message and judged it spam.', 'classifence' ), __( 'If this was a real message, always allow the sender below. A Custom profile (AI and email) can teach the AI what your business expects.', 'classifence' ) ),
 		);
 		return isset( $texts[ $reason ] ) ? $texts[ $reason ] : array( __( 'A check stopped this submission.', 'classifence' ), $allow );

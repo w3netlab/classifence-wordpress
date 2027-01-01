@@ -331,6 +331,50 @@ class CloudTest extends TestCase {
 		$this->assertStringContainsString( 'cannot receive mail', $undeliverable->message, 'A typo in the domain is not called a temporary inbox.' );
 	}
 
+	public function test_a_relay_address_is_refused_only_when_the_owner_chose_to() {
+		$relay = array(
+			'disposable_email' => array(
+				'verdict'    => 'clean',
+				'disposable' => false,
+				'domain'     => 'mozmail.com',
+				'relay'      => array(
+					'status'  => 'found',
+					'service' => 'Firefox Relay',
+				),
+			),
+		);
+		$this->assertNull( $this->check( $this->options() )->verdict( $this->submission(), array(), $this->answer( $relay ) ), 'Off by default.' );
+
+		$strict  = $this->check( $this->options( array( 'cloud_block_relays' => true ) ) );
+		$verdict = $strict->verdict( $this->submission(), array(), $this->answer( $relay ) );
+		$this->assertSame( Verdict::BLOCK, $verdict->action );
+		$this->assertSame( 'relay_email', $verdict->reason );
+		$this->assertStringContainsString( 'your own email address', $verdict->message );
+		$this->assertSame( 'Firefox Relay', $verdict->details['relay'] );
+		$this->assertSame( 'mozmail.com', $verdict->details['domain'] );
+
+		// No relay, a plan without relay detection, an API that does not say, and a disposable address keep their own answers.
+		$none     = array(
+			'status'  => 'none',
+			'service' => null,
+		);
+		$unpaid   = array( 'status' => 'plan_required' ) + $none;
+		$silences = array( array( 'relay' => $none ), array( 'relay' => $unpaid ), array() );
+		foreach ( $silences as $field ) {
+			$clean = array(
+				'disposable_email' => array(
+					'verdict'    => 'clean',
+					'disposable' => false,
+					'domain'     => 'example.org',
+				) + $field,
+			);
+			$this->assertNull( $strict->verdict( $this->submission(), array(), $this->answer( $clean ) ) );
+		}
+		$relay['disposable_email']['verdict']    = 'disposable';
+		$relay['disposable_email']['disposable'] = true;
+		$this->assertSame( 'disposable_email', $strict->verdict( $this->submission(), array(), $this->answer( $relay ) )->reason );
+	}
+
 	public function test_login_and_lost_password_are_never_sent_whatever_is_stored() {
 		$check = $this->check(
 			$this->options(

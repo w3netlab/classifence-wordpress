@@ -119,6 +119,7 @@ class DefaultsTest extends TestCase {
 	public function test_a_new_site_starts_with_the_stronger_defaults() {
 		$defaults = Options::defaults();
 		$this->assertTrue( $defaults['cloud_check_dns'] );
+		$this->assertFalse( $defaults['cloud_block_relays'], 'Real customers use relay addresses.' );
 		$this->assertTrue( $defaults['subject_tags'] );
 		$this->assertTrue( $defaults['weekly_report'] );
 		$this->assertTrue( $defaults['attack_alert'] );

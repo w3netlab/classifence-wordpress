@@ -6,22 +6,35 @@ info:
     Detects disposable (throwaway) email addresses and domains.
 
     Checks against our blocklist of disposable email domains, which refreshes
-    every 12 hours and is checked entirely in memory.
-    No manual seed lists or heuristics are used.
+    every 12 hours and is checked entirely in memory: a public list, plus a
+    short one of our own for what it misses. No guesses are made from how a
+    name looks.
 
     Set `check_dns` to also ask whether the domain can receive email: an MX
     lookup, then A/AAAA when there is no MX. It is off by default; without it a
     check makes no network calls. Answers are cached, so most checks stay fast;
     the first check of an unfamiliar domain adds a DNS lookup (about 20 ms on
     average, at most about 1.5 seconds before it gives up with `unknown`).
+    The same lookup also finds new disposable domains that no list has yet: a
+    domain whose mail goes to a known disposable email service is `disposable`
+    (reason `DISPOSABLE_MAIL_SERVER`).
 
     ### Verdicts
     | verdict | meaning | suggested action |
     |---|---|---|
-    | `clean` | absent from our blocklist (and, with `check_dns`, not shown undeliverable) | normal email verification |
-    | `disposable` | domain or a parent is in our blocklist | block / ask for another address |
+    | `clean` | absent from our blocklist (and, with `check_dns`, not shown undeliverable or to use a disposable mail server) | normal email verification |
+    | `disposable` | domain or a parent is in our blocklist, or, with `check_dns`, its mail goes to a disposable email service | block / ask for another address |
     | `undeliverable` | `check_dns` only: the domain does not exist, has no MX, A or AAAA records, or publishes a null MX | reject / ask for a corrected address |
     | `invalid` | invalid input syntax | reject |
+
+    `relay` is part of Email Pro and Business, and of a Bundle; on other plans its
+    status is `plan_required`. It names the service when the address belongs to an
+    email relay, such as
+    Firefox Relay, Apple Hide My Email or SimpleLogin, which forwards mail to a
+    person's real inbox. It never changes the verdict: many real customers use
+    one, so refuse them only if your site needs to. With `check_dns` it also
+    finds people who use such a service with a domain of their own. Apple also
+    gives out plain `@icloud.com` addresses, which cannot be told apart.
 
     A DNS failure (timeout, resolver error, too many lookups) never makes a
     result `undeliverable`: the verdict stays `clean` with confidence `low` and
@@ -42,7 +55,7 @@ info:
     quota: **Email** (`/v1/check`, `/v1/check/batch`, `/v1/domains/{domain}`,
     counted per address checked), **IP** (`/v1/ip/lookup`,
     `/v1/ip/lookup/batch`, counted per address looked up) and **Messages**
-    (`/v1/messages/analyze`, counted per analysis that reaches the AI). The
+    (`/v1/messages/analyze`, counted per analysis the AI answers; a failed one is free). The
     tiers are free, pro, business and enterprise; a Bundle gives one tier to
     all three. `/v1/analyze` uses the products its selected features need.
     The Messages tier also sets the AI features, the AI rate limit and how
@@ -110,7 +123,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/FeatureNotInPlan' }
-        '413': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/TooLarge' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '502': { $ref: '#/components/responses/AnalysisFailure' }
         '503': { $ref: '#/components/responses/AnalysisFailure' }
@@ -130,7 +143,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/FeatureNotInPlan' }
-        '413': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/TooLarge' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '502': { $ref: '#/components/responses/AnalysisFailure' }
         '503': { $ref: '#/components/responses/AnalysisFailure' }
@@ -172,10 +185,12 @@ paths:
                   - { code: BLOCKLIST_MATCH, weight: 100, detail: "mailinator.com is listed in our blocklist." }
                 canonical: someone@mailinator.com
                 list_version: 3f1c0e9a2b7d4c18e5a6f0b9d2c7e1a4b8f3d6c0e9a2b5d8f1c4e7a0b3d6c9f2
+                relay: { status: none, service: null }
                 dns: null
                 request_id: req_0123456789abcdef
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/TooLarge' }
         '429': { $ref: '#/components/responses/RateLimited' }
   /v1/check/batch:
     post:
@@ -197,6 +212,7 @@ paths:
                 $ref: '#/components/schemas/BatchResponse'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/TooLarge' }
         '429': { $ref: '#/components/responses/RateLimited' }
   /v1/domains/{domain}:
     get:
@@ -259,6 +275,7 @@ paths:
                       request_id: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/TooLarge' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/GeoUnavailable' }
   /v1/ip/lookup/batch:
@@ -285,6 +302,7 @@ paths:
                   request_id: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/TooLarge' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/GeoUnavailable' }
   /v1/ip/country-database:
@@ -372,6 +390,7 @@ paths:
                   status: { type: string, example: accepted }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/TooLarge' }
   /v1/lists/refresh:
     post:
       summary: Refresh the GitHub blocklist now
@@ -561,6 +580,11 @@ components:
           schema: { $ref: '#/components/schemas/AnalysisResponse' }
     BadRequest:
       description: Malformed request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooLarge:
+      description: The request body is over 1 MiB (error code request_too_large).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -917,7 +941,8 @@ components:
           description: Where the tier comes from. free, no subscription in force; subscription, the product's own subscription; bundle, the Bundle subscription; static, an API_KEYS or ADMIN_API_KEYS entry, or no authentication.
         rate_limit: { $ref: '#/components/schemas/RateLimit' }
         quota_per_month: { type: [integer, 'null'], description: Usage allowed per UTC month; null for no cap. }
-        used_this_month: { type: integer, minimum: 0, description: 'Usage counted so far this UTC month: addresses checked (email), addresses looked up (ip), or analyses that reached the AI (messages).' }
+        used_this_month: { type: integer, minimum: 0, description: 'Usage counted so far this UTC month: addresses checked (email), addresses looked up (ip), or analyses the AI answered (messages).' }
+        relay_detection: { type: boolean, description: "Email only: whether answers name email relay services (relay)." }
         ai:
           type: object
           additionalProperties: false
@@ -976,7 +1001,9 @@ components:
           type: string
           description: |
             BLOCKLIST_MATCH (domain or a parent is in our blocklist),
-            BAD_SYNTAX (invalid input), and with check_dns: NO_MAIL_ROUTE
+            BAD_SYNTAX (invalid input), and with check_dns:
+            DISPOSABLE_MAIL_SERVER (the domain's MX belongs to a disposable
+            email service, which detail names), NO_MAIL_ROUTE
             (no such domain, or no MX, A or AAAA records), NULL_MX (the domain
             publishes a null MX and accepts no email) or DNS_UNKNOWN (the
             lookup timed out, failed, or was not attempted because too many
@@ -986,14 +1013,14 @@ components:
     Result:
       type: object
       additionalProperties: false
-      required: [input, domain, verdict, disposable, score, confidence, reasons, list_version, dns]
+      required: [input, domain, verdict, disposable, score, confidence, reasons, list_version, relay, dns]
       properties:
         input: { type: string }
         domain: { type: string, description: Normalized domain; empty for invalid input. }
         verdict:
           type: string
           enum: [clean, disposable, undeliverable, invalid]
-          description: clean means absent from our blocklist (and not shown undeliverable when check_dns is set), not proof of a legitimate mailbox. undeliverable appears only with check_dns.
+          description: clean means absent from our blocklist (and, when check_dns is set, not shown undeliverable or to use a disposable mail server), not proof of a legitimate mailbox. undeliverable appears only with check_dns.
         disposable: { type: boolean }
         score: { type: integer, enum: [0, 100] }
         confidence: { type: string, enum: [low, medium, high], description: low only when check_dns could not get a DNS answer. }
@@ -1005,6 +1032,21 @@ components:
           type: string
           description: Dedupe form (plus-tag removed, Gmail dots removed). Email checks only.
         list_version: { type: string, description: SHA-256 of the loaded domain list. }
+        relay: { $ref: '#/components/schemas/RelayResult' }
+    RelayResult:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      description: Whether the address belongs to an email relay service, which forwards to a real inbox. It never changes the verdict.
+      properties:
+        status:
+          type: string
+          enum: [found, none, plan_required]
+          description: |
+            found: service names it.
+            none: no relay service is known for the address.
+            plan_required: the key's Email tier does not include relay detection, so nothing is said about this address.
+        service: { type: [string, 'null'], example: Firefox Relay }
     DNSResult:
       type: [object, 'null']
       additionalProperties: false

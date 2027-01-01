@@ -26,7 +26,7 @@ class Comments extends Integration {
 	/**
 	 * Reasons that refuse the comment even when caught comments go to Spam.
 	 */
-	const REFUSE_REASONS = array( 'rate_limit', 'country', 'turnstile_missing', 'turnstile_failed', 'disposable_email', 'undeliverable_email' );
+	const REFUSE_REASONS = array( 'rate_limit', 'country', 'turnstile_missing', 'turnstile_failed', 'disposable_email', 'undeliverable_email', 'relay_email' );
 
 	/**
 	 * The comment types checked. WooCommerce turns a comment on a product into

@@ -106,6 +106,12 @@ class ContractTest extends TestCase {
 		}
 	}
 
+	public function test_the_contract_has_the_relay_fields_the_plugin_reads() {
+		$this->assertContains( 'relay', $this->required( 'Result' ) );
+		$this->assertContains( 'status', $this->required( 'RelayResult' ) );
+		$this->assertContains( 'service', $this->required( 'RelayResult' ) );
+	}
+
 	public function test_a_fixture_plan_is_summarized() {
 		Functions\when( 'update_option' )->justReturn( true );
 		$fixture = array(
@@ -115,6 +121,7 @@ class ContractTest extends TestCase {
 					'source'          => 'free',
 					'quota_per_month' => 500,
 					'used_this_month' => 12,
+					'relay_detection' => true,
 				),
 				'ip'       => array(
 					'tier'            => 'pro',
@@ -140,9 +147,10 @@ class ContractTest extends TestCase {
 		$this->assertTrue( $summary['ok'] );
 		$this->assertSame(
 			array(
-				'tier'  => 'free',
-				'quota' => 500,
-				'used'  => 12,
+				'tier'   => 'free',
+				'quota'  => 500,
+				'used'   => 12,
+				'relays' => true,
 			),
 			$summary['products']['email']
 		);

@@ -159,7 +159,9 @@ PHPCS's PHPCompatibilityWP checks this.
   `Custom` backs `classifence_form_fields()` / `classifence_check()` (src/functions.php).
 - `src/Checks/ClassifenceCheck.php` (id classifence, after every local check): one
   /v1/analyze per submission with only the parts on for the area
-  (disposable_email [+ check_dns], spam_detection, and for routing
+  (disposable_email [+ check_dns; its `relay` refuses only with
+  `cloud_block_relays`, off by default, and only paid Email plans
+  get it: `Upgrade::relay_note()`], spam_detection, and for routing
   ticket_classification + language_detection, with the form's profile from
   `form_profiles` lines `integration:form = profile`). Never login or lost
   password; never the IP. Unanswered = let through + `Connection::record_issue()`

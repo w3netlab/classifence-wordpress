@@ -254,16 +254,9 @@ class ClassifenceCheck implements Check {
 
 		$disposable = self::component( $data, 'disposable_email' );
 		if ( null !== $disposable ) {
-			$verdict = isset( $disposable['verdict'] ) ? (string) $disposable['verdict'] : '';
-			if ( ! empty( $disposable['disposable'] ) || 'undeliverable' === $verdict ) {
-				return Verdict::block(
-					'undeliverable' === $verdict ? 'undeliverable_email' : 'disposable_email',
-					Messages::get( $this->options, 'undeliverable' === $verdict ? Messages::UNDELIVERABLE : Messages::DISPOSABLE ),
-					array(
-						'domain'     => isset( $disposable['domain'] ) ? (string) $disposable['domain'] : '',
-						'request_id' => $request_id,
-					)
-				);
+			$refused = $this->refused_address( $disposable, $request_id );
+			if ( null !== $refused ) {
+				return $refused;
 			}
 		}
 
@@ -297,6 +290,33 @@ class ClassifenceCheck implements Check {
 			if ( '' !== $code && 'und' !== $code ) {
 				Stats::dimension( 'language', $code );
 			}
+		}
+		return null;
+	}
+
+	/**
+	 * The refusal of an email address, or null to go on.
+	 *
+	 * @param array<string, mixed> $disposable The disposable_email component's data.
+	 * @param string               $request_id The answer's request ID.
+	 * @return Verdict|null
+	 */
+	private function refused_address( array $disposable, $request_id ) {
+		$details = array(
+			'domain'     => isset( $disposable['domain'] ) ? (string) $disposable['domain'] : '',
+			'request_id' => $request_id,
+		);
+		if ( isset( $disposable['verdict'] ) && 'undeliverable' === $disposable['verdict'] ) {
+			return Verdict::block( 'undeliverable_email', Messages::get( $this->options, Messages::UNDELIVERABLE ), $details );
+		}
+		if ( ! empty( $disposable['disposable'] ) ) {
+			return Verdict::block( 'disposable_email', Messages::get( $this->options, Messages::DISPOSABLE ), $details );
+		}
+		// A relay forwards to a real inbox: refused only where the owner chose to.
+		// Without a paid Email plan the API names none (status plan_required).
+		$relay = isset( $disposable['relay']['service'] ) && is_string( $disposable['relay']['service'] ) ? $disposable['relay']['service'] : '';
+		if ( '' !== $relay && $this->options->get( 'cloud_block_relays' ) ) {
+			return Verdict::block( 'relay_email', Messages::get( $this->options, Messages::RELAY ), $details + array( 'relay' => $relay ) );
 		}
 		return null;
 	}

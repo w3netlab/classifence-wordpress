@@ -31,6 +31,26 @@ class UpgradeTest extends TestCase {
 		$this->as_admin();
 	}
 
+	public function test_the_relay_setting_says_which_plans_have_it() {
+		$this->on_plan( 'free' );
+		$note = Upgrade::relay_note( Connection::status() );
+		$this->assertStringContainsString( 'Email Pro or Business, or a Bundle', $note );
+		$this->assertStringContainsString( Upgrade::PRICING_URL, $note );
+
+		$paid                                = self::status( 'pro' );
+		$paid['products']['email']['relays'] = true;
+		$this->assertSame( '', Upgrade::relay_note( $paid ) );
+		// Last tested by 1.0.4, which did not save this: a paying customer must
+		// not read about the free plan until the daily refresh.
+		unset( $paid['products']['email']['relays'] );
+		$this->assertSame( '', Upgrade::relay_note( $paid ) );
+		$free = self::status( 'free' );
+		unset( $free['products']['email']['relays'] );
+		$this->assertNotSame( '', Upgrade::relay_note( $free ) );
+		// Not tested yet: say it rather than promise it.
+		$this->assertNotSame( '', Upgrade::relay_note( array() ) );
+	}
+
 	public function tear_down() {
 		unset( $_GET['tab'], $_GET['range'] );
 		delete_option( Options::KEY_OPTION );

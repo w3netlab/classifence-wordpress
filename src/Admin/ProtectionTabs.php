@@ -8,10 +8,12 @@
 namespace Classifence\Admin;
 
 use Classifence\Areas;
+use Classifence\Connection;
 use Classifence\Country\Countries;
 use Classifence\Country\CountryDb;
 use Classifence\Country\Resolver;
 use Classifence\Country\Updater;
+use Classifence\Html;
 use Classifence\Messages;
 use Classifence\Options;
 use Classifence\Plugin;
@@ -241,7 +243,10 @@ class ProtectionTabs {
 		$this->checkbox( 'cloud_disposable', __( 'Refuse temporary (disposable) email addresses', 'classifence' ) );
 		$this->areas( 'cloud_disposable_areas', Areas::cloud_slugs() );
 		$this->checkbox( 'cloud_check_dns', __( 'Also refuse addresses whose domain cannot receive email', 'classifence' ) );
+		$this->checkbox( 'cloud_block_relays', __( 'Also refuse email relay addresses, such as Firefox Relay and Apple Hide My Email', 'classifence' ) );
 		$this->description( __( 'Each checked address uses one email check of your plan (Free: 500 a month). The visitor sees the "temporary email" or "cannot receive mail" message from the Rules tab. Never used on login or lost password forms.', 'classifence' ) );
+		$this->description( __( 'Relay addresses forward to a real person\'s inbox, and some customers use one for privacy. Refuse them only if they trouble you, for example to stop one person signing up many times. Apple addresses that end in @icloud.com cannot be recognised.', 'classifence' ) );
+		echo wp_kses( Upgrade::relay_note( Connection::status() ), Html::allowed() );
 		$this->row_end();
 
 		$this->row_start( __( 'AI spam detection', 'classifence' ) );
@@ -546,6 +551,7 @@ class ProtectionTabs {
 			Messages::BLOCKED       => __( 'Refused (lists, traps, spam)', 'classifence' ),
 			Messages::DISPOSABLE    => __( 'A temporary (disposable) email address', 'classifence' ),
 			Messages::UNDELIVERABLE => __( 'An email domain that cannot receive mail', 'classifence' ),
+			Messages::RELAY         => __( 'An email relay address, if you refuse those', 'classifence' ),
 			Messages::COUNTRY       => __( 'Refused by the country rule', 'classifence' ),
 			Messages::RATE_LIMIT    => __( 'Too many attempts', 'classifence' ),
 			Messages::TURNSTILE     => __( 'Security check missing or failed', 'classifence' ),

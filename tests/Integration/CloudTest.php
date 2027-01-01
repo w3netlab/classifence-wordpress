@@ -371,7 +371,7 @@ class CloudTest extends TestCase {
 		$html = (string) ob_get_clean();
 		unset( $_GET['tab'] );
 		remove_all_filters( 'classifence_settings_tabs' );
-		foreach ( array( '[cloud_disposable]', '[cloud_check_dns]', '[cloud_spam]', '[routing_enabled]', '[routing_addresses][default][billing]', '[subject_tags]', 'Fetch profiles', 'value="cloud"' ) as $needle ) {
+		foreach ( array( '[cloud_disposable]', '[cloud_check_dns]', '[cloud_block_relays]', '[cloud_spam]', '[routing_enabled]', '[routing_addresses][default][billing]', '[subject_tags]', 'Fetch profiles', 'value="cloud"' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $html, $needle );
 		}
 	}

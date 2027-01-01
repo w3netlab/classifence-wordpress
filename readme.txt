@@ -4,7 +4,7 @@ Tags: antispam, disposable email, contact form spam, turnstile, bot protection
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ Classifence is an anti-spam plugin that protects WordPress contact forms, commen
 
 * **Bot protection:** Cloudflare Turnstile, a CAPTCHA alternative (with your own free keys), hidden bot traps, rate limits and login protection.
 * **Custom rules:** allow or block email addresses, domains and IP addresses, and block words or messages with too many links.
-* **Disposable email blocking:** refuse temporary email addresses on registrations, comments and contact forms. An optional check also refuses domains that cannot receive email (API key required).
+* **Disposable email blocking:** refuse temporary email addresses on registrations, comments and contact forms. An optional check also refuses domains that cannot receive email. You can also choose to refuse email relay addresses, such as Firefox Relay (API key required; relay detection needs a paid Email plan or a Bundle).
 * **AI spam detection:** reads comments and contact form messages, so it also catches spam that people send by hand. Spam comments go to the Spam folder; spam sent through a form is refused (API key required).
 * **Country rules:** accept only the countries you serve, or block some. The country database is kept on your site and updated through Classifence (API key required).
 
@@ -170,6 +170,9 @@ Visitors are let through when Cloudflare cannot be reached or stops accepting yo
 11. The weekly spam report by email.
 
 == Changelog ==
+
+= 1.0.5 (2027-01-01) =
+* New: you can choose to refuse email relay addresses, such as Firefox Relay and Apple Hide My Email. It is off until you turn it on, and needs a paid Email plan or a Bundle.
 
 = 1.0.4 (2026-12-24) =
 * New: WooCommerce product reviews are protected like comments. With an API key, each review uses one AI check.
